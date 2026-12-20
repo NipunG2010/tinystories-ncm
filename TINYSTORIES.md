@@ -1,0 +1,1545 @@
+# TinyStories generation study
+
+How do the released next-concept and next-token systems compare on short
+TinyStories passages? This study measures generation throughput, predictability
+under an independent language model, diversity and repeated words. The Sudoku runs
+remain archived separately. There is no unique correct completion to verify
+here, so neither system retries, reranks, or sees a reference story.
+
+**December 20 result.** Warming just the first two predictions raised
+direct NCM's Distinct-3 from 40.51% to **46.11%** at **13,733 words/s**
+per T4, 5.63× GPT-Neo. GPT-2 perplexity rose from 13.91 to 15.50.
+Across 26 NCM settings, none reached 55% Distinct-3 with perplexity
+at most 16. GPT-Neo reached 60.07% at 14.19. Matching its diversity
+to within one point cost direct NCM a rise to 45.41 perplexity.
+
+[Sweep results](#temperature-sweep-results) · [Length audit](#what-explains-the-original-gap) · [Direct results](#direct-decoding-results)
+· [CUDA graph controls](#cuda-graph-replay-and-concept-sampling)
+· [Earlier head-to-head](#head-to-head-with-tinystories-sncm)
+· [Short report](TINYSTORIES_REPORT.md)
+
+The Git repository includes selected summaries, audits and shuffled review samples. Full run folders, generated Kaggle scripts, trained checkpoints and older trial logs remain in the local archive. Kaggle links require access to the private notebooks.
+
+## Diversity at matched lengths
+
+**Protocol, December 20.** The [previous measurements](results/tinystories/replay-v2/pooled.json)
+give direct NCM with cleanup 100.89 words per excerpt and GPT-Neo 99.91.
+Distinct-3 counts unique lowercase word triples divided by all triples
+across the corpus. No triple crosses a passage boundary. Compare each
+system on all 2,048 excerpts and on the first 80 words of the same number
+of eligible passages. Check words 21–80 separately to remove the opening.
+Split repeated triples into those already seen within the same passage
+and those shared across passages. Retain short excerpts in the main scores.
+
+The [temperature sweep](kaggle/replay.py) runs on [Kaggle](https://www.kaggle.com/code/nipung2010/tinystories-ncm-diversity)
+using two T4s, seeds 13000–13127,
+16 passages per seed, reversed order on worker 1 and new GPT-Neo and
+SNCM controls. Hold the empirical first code, depth eight, early coupling,
+two learned edits and top-p 1 fixed. Compare refinement and direct decoding
+with the updated cleanup. Each uses its original ramp and 12 alternatives.
+
+* Set all seven predicted levels to 0.85, 0.95, 1.00, 1.05, 1.10, 1.20 or 1.35.
+* Set just the first two predictions to 1.00, 1.25 or 1.50, or just the
+  first four to 1.00 or 1.15. Keep the rest on the original ramp.
+
+Look for at least 55% corpus Distinct-3, ideally within one percentage
+point of GPT-Neo, with GPT-2 generation perplexity at most 16. Report
+space-separated repeats, repeated six-word phrases, throughput and the
+cost of reaching comparable diversity even if no setting meets both goals.
+This is an exploratory sweep. Choosing on these scores requires a separate
+replication. Save SNCM token IDs to compare the authors' detokenization
+with the common scorer. Inspect randomly selected raw excerpts directly.
+
+### Temperature sweep results
+
+[Kaggle v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-diversity)
+completed in about 997 seconds after queuing. The [pooled measurements](results/tinystories/diversity-v1/pooled.json)
+cover 57,344 excerpts across 28 settings. Each setting has 2,048 distinct
+texts. One GPT-Neo excerpt was too short for GPT-2 scoring. Each T4
+ran every setting on disjoint seeds. Rates divide total words by summed
+generation time, including text decoding, with batch size 16.
+
+| Setting | Words/s per T4 | GPT-2 PPL | Distinct-3 | First 80 words | Repeated pairs | Repeated phrases |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-Neo, cached FP16 | 2,440 | 14.19 | 60.07% | 59.94% | 20 | 69 |
+| SNCM, training bundle defaults | 12,495 | 247.93 | 63.95% | 65.61% | 7,657 | 0 |
+| Refined, original ramp | 10,109 | 13.63 | 41.21% | 40.31% | 107 | 72 |
+| **Refined, first two at 1.25** | **10,010** | **15.47** | **48.59%** | **48.62%** | **126** | **59** |
+| Direct with cleanup, original ramp | 13,837 | 13.91 | 40.51% | 39.73% | 221 | 75 |
+| **Direct with cleanup, first two at 1.00** | **13,733** | **15.50** | **46.11%** | **46.04%** | **211** | **72** |
+| Refined, all seven at 1.20 | 10,189 | 22.23 | 55.37% | 55.13% | 376 | 28 |
+| Direct with cleanup, all seven at 1.20 | 13,800 | 29.31 | 55.12% | 54.92% | 654 | 19 |
+| Refined, all seven at 1.35 | 10,167 | 28.07 | 58.61% | 58.12% | 613 | 25 |
+| Direct with cleanup, all seven at 1.35 | 13,570 | 45.41 | 59.33% | 59.13% | 1,227 | 10 |
+
+The [length audit](results/tinystories/diversity-v1/length-audit.json)
+uses 2,018 eligible passages per setting in the first-80 column. Pairs
+count adjacent equal words separated only by spaces or tabs. Phrases
+count passages containing a repeated six-word sequence, allowing overlaps.
+Fewer repeated phrases can also mean more broken sentences. The SNCM
+row illustrates why that count alone is insufficient.
+
+**Best observed diversity under PPL 16.** Refined NCM gained 7.38 points
+by warming just the predictions at widths 8 and 16. This left it 11.48
+points behind GPT-Neo. Direct NCM gained 5.60 points and retained 99.25%
+of its original throughput. The direct setting ran 5.63× as fast as
+GPT-Neo (95% batch bootstrap interval 5.59–5.66) and 1.099× as fast as
+default SNCM (1.095–1.103). Its change in repeated pairs was uncertain
+(−0.037 to +0.025 percentage points). The intervals are descriptive after
+selection. The faster unrestricted SNCM setting from replay v2 was not
+rerun here.
+
+**Cost of reaching 55%.** Only four settings cleared that threshold,
+all at uniform temperatures of 1.20 or 1.35. The lowest observed PPL
+among those was 22.23. At 1.35, direct NCM came within 0.74 points of
+GPT-Neo's diversity while producing over 60 times as many adjacent
+repeated pairs. In the [new random sample](results/tinystories/diversity-v1/random-review.json),
+13075/12 has Spot introduce himself as both dog and magic stone, and
+13102/3 repeats “the” five times. Among the more moderate settings,
+direct 13059/14 has Billy address himself and refined 13114/5 gives
+the puppy and his owner the same name. No reader preference study
+was conducted on the sweep.
+
+**Baseline verification.** The [SNCM audit](results/tinystories/diversity-v1/sncm-audit.json)
+recovered all 2,048 fresh texts from their raw IDs with the authors'
+decoder after trimming outer whitespace. No passage had padding before
+EOS. The ten new random SNCM excerpts scored 211.554 on CPU and 211.556
+in the archived GPU calculation. The [CPU pilot](results/tinystories/diversity-cpu/pilot.json)
+also found that raising all seven temperatures increased perplexity for
+both NCM decoders. Its 64 GPT-Neo excerpts already score 87.39%
+Distinct-3, illustrating the effect of sample count.
+
+**Next experiment.** Use the two highlighted settings as candidates
+for replication. Test whether matching the distribution of early concept
+choices to encoded training stories increases variety without disturbing
+later word choices. Hold the editor fixed and check character continuity
+on blinded fresh examples. The sweep provides no evidence of overall
+quality parity with GPT-Neo.
+
+### What explains the original gap?
+
+The [length audit](results/tinystories/replay-v2/length-audit.json) uses
+all 2,048 passages in the first two columns. For the last two, shuffle row
+indices once with seed 20261220 and take the first 2,033 passages per
+system with at least 80 words. GPT-Neo had the fewest eligible passages.
+This controls the count and length of passages, conditional on reaching
+80 words. Identical indices across systems do not imply shared plots.
+
+| Replay v2 | Mean words | Full Distinct-3 | Words 1–80 | Words 21–80 |
+|---|---:|---:|---:|---:|
+| GPT-Neo | 99.91 | 59.96% | 59.76% | 68.77% |
+| SNCM, released sampler | 103.18 | 63.92% | 65.41% | 72.81% |
+| NCM, refined | 101.88 | 41.25% | 40.28% | 48.88% |
+| NCM, direct with cleanup | 100.89 | 40.37% | 39.58% | 48.00% |
+| NCM, warmer direct with cleanup | 101.86 | 44.46% | 44.00% | 52.36% |
+
+**Cross-story reuse explains 18.70 of the 19.58 percentage points.**
+For each passage, count the second and subsequent uses of a triple as
+local repeats. Across passages, count each additional passage containing
+that triple once. These two counts plus the number of unique triples
+sum to the total number of triple occurrences. For direct NCM, 2.53%
+were local repeats and 57.09% were shared across stories. GPT-Neo scored
+1.65% and 38.39%. The gap persists well past “Once upon a time.” This
+measures phrase reuse. It cannot identify how many distinct plots a model
+can generate or establish that training collapsed.
+
+For context, [2,048 validation excerpts](results/tinystories/replay-v2/validation-diversity.json)
+averaged 103.28 words, scored 54.81% Distinct-3 and contained 66 passages
+with a repeated six-word phrase. They included 1,226 openings with
+“Once upon a time”, compared with 1,585 for direct NCM and 1,229 for
+GPT-Neo. The two GPU workers use the same 1,024 validation records, so
+this comparison sampled 2,048 distinct record IDs from the pinned split
+once, using the original length cap and seed 20261215. The 55% target
+is close to the dataset's own value. Higher diversity can also reflect noise.
+
+### Raw text and scorer checks
+
+I read the [30 random excerpts](results/tinystories/replay-v2/random-review.json)
+selected with seed 23122026. All ten SNCM samples lost sentence structure.
+For example, 11006/2 introduces Lucy clearly, then continues “She day
+outside outside”. Some examples also contained joined words. The
+[independent check](results/tinystories/replay-v2/sncm-audit.json) scored
+the ten one at a time with GPT-2's native causal loss on CPU. Their pooled
+PPL was 276.255 versus 276.257 in the saved GPU scores. The 247.81 value
+in the main table covers all 2,048 passages.
+
+I also scored the [authors' four saved step-7,500 samples](https://huggingface.co/skal65535/ncm-omp-xsum/blob/0b83cc42c129b6b016db8352f2847fcfe471a370/ts_omp_showcase/stage2_ts_omp_k6_s4_results.json)
+directly. Their pooled GPT-2 PPL was **272.26**. This check bypasses
+our sampler, BPE and GPU graphs. The pinned training bundle supplies its
+own PAD prefix and specifies the same TinyStories BPE files. Its decoder
+stops at EOS or PAD. Our shared decoder skips PAD and stops at EOS.
+Replay v2 only stored text, so I compared the decoders on a separate
+CPU batch of 16 at seed 42. All matched after trimming whitespace and
+none had padding before EOS. These checks support the result for the
+released K=6, sparsity-4 training sampler. The web demo additionally
+penalizes repeated tokens and is outside this comparison.
+
+The other 20 examples included five each from direct with cleanup, its
+warmer variant, refined NCM and GPT-Neo. Direct 11003/1 loops on “the top
+of the top”. Warmer 11122/11 calls the apparent protagonist Liam, Layla
+and Laura. Refined 11076/15 repeats “many legs”. GPT-Neo 11058/11 has
+the characters share apples after neither could reach them. These are
+unblinded observations by one AI reviewer. They illustrate failures
+that a count of adjacent duplicate words misses.
+
+### Reproducing the comparisons
+
+* Run `python tests/check_diversity.py results/tinystories/replay-v2` for
+  the archived length analysis and SNCM spot check.
+* Build the private job with `python kaggle/package_tinystories.py --diversity`.
+  The [packager](kaggle/package_tinystories.py) and
+  [input references](results/tinystories/diversity-v1/kernel-metadata.json)
+  record the experiment. Extract the worker archives into `worker0` and
+  `worker1` inside that run directory, then run
+  `python tests/check_diversity.py results/tinystories/diversity-v1`.
+* A separate CPU pilot uses four batches of 16 at seeds 15000–15003
+  and the first two saved GPT-Neo batches from each replay v2 worker.
+  To repeat in a fresh folder, run
+  `python tests/check_diversity.py --cpu results/tinystories/new-diversity-cpu`.
+  Its FP32 NCM results serve as a diagnostic. Distinct-3 depends strongly
+  on corpus size and the 64-passage values belong on a separate scale.
+
+## Which repeated words are likely mistakes?
+
+The original metric removes punctuation. In “a little boy named Tim. Tim
+loved to pretend,” it flags both mentions of Tim. The
+[additional audit](tests/analyze_repeats.py) counts only equal words
+separated by spaces or tabs, ignoring case. It keeps the original
+denominator of all within-passage word pairs. This narrower measure can
+still count intentional repetition and miss errors involving punctuation.
+
+| Setting, seeds 100–123 | All flagged pairs | Space or tab only | Rate | Passages affected by space or tab repeats |
+|---|---:|---:|---:|---:|
+| GPT-Neo | 109 | 3 | 0.008% | 2 / 384 |
+| Full NCM | 411 | 162 | 0.420% | 132 / 384 |
+| 10 then mean once | 472 | 225 | 0.583% | 167 / 384 |
+| 10 then mean twice | 377 | 123 | 0.319% | 104 / 384 |
+
+On the [same passages](results/tinystories/refinement-v3/repeat_audit.json),
+two mean passes reduced the rate by 24% relative to full NCM. The paired
+95% interval for the change was −0.149 to −0.057 percentage points,
+resampling 12 batches per T4 10,000 times. Throughput fell from 5,795 to
+5,638 words/s, still 2.36× GPT-Neo. The independent GPT-2 scores were
+close. This is an exploratory reanalysis, so confirm it on fresh seeds.
+The [learned correction](results/tinystories/residual-v3/repeat_audit.json)
+also fared worse under this measure. At nine levels the rate was 0.728%
+for the frozen mean, 0.945% for clean training and 1.917% for mixed training.
+
+Run `python tests/analyze_repeats.py results/tinystories/refinement-v3 results/tinystories/residual-v3`.
+The script checks every original count and writes a separate audit file.
+
+## Can neighboring concept choices improve generation?
+
+The [original generator](runtime/models/next_concept.py) uses attention
+within a level, then draws its codes independently given earlier levels.
+The [new experiment](kaggle/coupling.py) first samples even positions,
+then updates odd positions in parallel on levels 2 through 7. The
+[checkerboard model](https://arxiv.org/abs/2103.15306) uses a related
+two-pass factorization for image compression. Its results do not establish
+that this will improve text.
+
+Both cards keep the released generator, tokenizer and decoder fixed.
+A small convolution and attention layer see expected code embeddings at
+even and odd positions. Only worker 1 also sees how the chosen even
+embeddings differ from their expectations. During training these even
+codes come from real text. During generation the frozen model samples
+them. A zero-initialized projection adds a correction to the odd logits.
+Each update averages six odd-code cross-entropies, one per level, at
+unit temperature. Selection minimizes the same loss on 512 development
+windows. Generation keeps the original 0.5–1.0 temperatures.
+
+The primary comparison is worker 1 against worker 0 at full strength
+and 12 levels. The split baseline draws both halves separately without
+changing logits, keeping random numbers aligned. Original sampling uses
+a different random stream. Other comparisons include half strength,
+ten levels followed by one or two mean passes, and the fastest GPT-Neo
+precision per card. A separate probe retains five real levels and checks
+name edits under matched draws. These tests separate code prediction,
+free generation and reconstruction.
+
+Build with `python kaggle/package_tinystories.py --coupling-pilot` for
+64 steps and seeds 260–261. Use `--coupling` for seeds 300–323 and the
+additional two-pass cases. Extract worker archives separately and run
+`python tests/check_coupling.py <results-folder>`. Without an argument
+the test checks model behavior on CPU using the pinned checkpoints.
+
+### Dual-T4 results, December 19
+
+The pilot passed and the [monitor](kaggle/follow_coupling.py) submitted version 2.
+[Kaggle](https://www.kaggle.com/code/nipung2010/tinystories-ncm-coupling)
+reported version 2 complete. Its source matched the local package. A separate
+version 3 was cancelled. To retrieve these outputs again, set the Kaggle SDK
+request's `version_label` to `v2`. The default status refers to version 3.
+
+The run took 4 h 18 min. Both workers
+reached 12,000 steps of 192 windows and selected the final checkpoint.
+Each trained 1,119,488 parameters. Development cross-entropy fell from
+3.469 to [3.438 without neighboring choices](results/tinystories/coupling-v2/worker0/history.json)
+and [3.089 with them](results/tinystories/coupling-v2/worker1/history.json).
+Levels 2 and 3 accounted for 87% of that difference under equal level weighting.
+
+Each row covers 384 passages, seeds 300–323, batch 16. Timings below use
+worker 1 only, including its fastest GPT-Neo mode (FP16). Both workers
+generated identical texts for the uncorrected NCM controls. We counted
+those controls once. Repeats are adjacent equal words separated by spaces
+or tabs, divided by all within-passage word pairs.
+
+| Model | GPT-2 perplexity ↓ | Repeats ↓ | Words/s | Relative to GPT-Neo |
+|---|---:|---:|---:|---:|
+| GPT-Neo | 14.02 | 0.008% | 2,540 | 1.00× |
+| Original NCM | 15.64 | 0.387% | 5,514 | 2.17× |
+| 12 levels, split draws only | 15.68 | 0.491% | 5,519 | 2.17× |
+| 12 levels, half strength | 15.19 | 0.427% | 5,361 | 2.11× |
+| 12 levels, full strength | 15.19 | 0.555% | 5,396 | 2.12× |
+| 10 levels, full strength, one mean pass | 15.34 | 0.704% | 6,306 | 2.48× |
+| 10 levels, split draws only, two mean passes | 15.51 | 0.352% | 5,356 | 2.11× |
+| 10 levels, full strength, two mean passes | 15.11 | 0.461% | 5,301 | 2.09× |
+
+**Primary result.** At full strength and 12 levels, using the sampled
+neighbors lowered generation perplexity 5.0% versus the equally sized
+independent predictor (15.19 vs 16.00). The [paired 95% interval](results/tinystories/coupling-v2/paired.json)
+for the ratio was 0.925–0.976 over 10,000 resamples of 24 seed batches.
+The independent predictor itself scored worse than the unmodified model.
+Against original NCM, the full-strength ratio was 0.944–1.001 and
+[repetition](results/tinystories/coupling-v2/repeat_audit.json) increased
+by 0.168 percentage points (95% interval +0.057 to +0.287).
+
+**Exploratory results.** Half strength reduced perplexity 2.9% versus
+original NCM (ratio interval 0.945–0.996). Its repeat change was uncertain
+(−0.029 to +0.111 percentage points). The two-pass coupled model scored
+lowest on perplexity, but repeated more than the two-pass split control.
+Without a correction, two passes reduced repeats from 0.491% to 0.352%
+against matched split draws. Compared with original sampling, the interval
+included zero. These secondary intervals are unadjusted for multiple comparisons.
+
+The [name probe](results/tinystories/coupling-v2/worker1/edits.json)
+preserved both names in 334 of 629 pairs versus 330 with split draws.
+Only 58 pairs also preserved all other tokens across the two versions,
+down from 64. We have no clear evidence of better story consistency.
+GPT-2 perplexity measures predictability. Plot quality needs a separate check.
+
+## Does the early correction transfer to fresh stories?
+
+The [private T4 study](https://www.kaggle.com/code/nipung2010/tinystories-ncm-early)
+uses the [conditioned step-12,000 weights](kaggle/coupling.py)
+for both workers. Development cross-entropy fell only from 3.08984 to 3.08873
+over the last 2,000 updates. Hold capacity and data fixed while testing which
+corrections matter during generation. Each configuration gets 2,048 passages,
+16 per seed. GPU 0 uses 4000–4063 and GPU 1 uses 4064–4127, in reverse
+configuration order. Time GPT-Neo in three precisions and keep the fastest
+on each card. The shared validation sample counts once.
+
+The primary comparison is half strength on levels 2–3 with ten sampled
+levels and two final mean passes against original twelve-level NCM.
+Check GPT-2 perplexity, adjacent words repeated across spaces or tabs,
+and whether throughput remains at least twice GPT-Neo's. A better
+perplexity alone would be insufficient if repetition increased.
+
+For both endings, include original sampling, split draws without a
+correction, half strength at levels 2–7 and half strength at levels 2–3.
+Also repeat the previous best perplexity configuration at full strength
+with two mean passes. All split samplers take two draws at every level
+from 2 through 7. This isolates the correction from changes in random
+draw order. Use 10,000 whole-batch bootstrap replicates stratified by GPU.
+Treat other comparisons as exploratory. Report distinct word trigrams
+as a fraction of all trigrams within passages.
+
+The earlier name-edit test locks the first five levels and cannot measure
+the early changes. Instead, inspect 12 shuffled excerpts per system for
+the primary pair and GPT-Neo. Before opening the key, flag broken
+grammar and contradictions or unexplained character changes separately.
+Ignore an unfinished last sentence at the length cap. This small review
+is descriptive.
+
+Build with `python kaggle/package_tinystories.py --early`. The private
+input `nipung2010/tinystories-ncm-coupling-v2` contains the saved weights as
+`coupling-v2-worker1.pt`. Both workers verify SHA-256 before loading.
+Run `python tests/check_early.py` for CPU replay, or pass the directory
+containing both extracted workers to audit scores and produce
+`pooled.json`, `blind.json` and `key.json`.
+
+### Results on 2,048 fresh passages per setting
+
+Both cards selected native FP16 GPT-Neo. The [pooled scores](results/tinystories/early-v1/pooled.json)
+use wall time through text decoding, with 16 passages per batch. Repeats count
+identical adjacent words separated only by spaces or tabs. PPL is GPT-2
+generation perplexity. Distinct-3 is the fraction of unique word trigrams.
+
+| Sampler | PPL ↓ | Repeats ↓ | Distinct-3 | Words/s | vs GPT-Neo |
+|---|---:|---:|---:|---:|---:|
+| GPT-Neo | 14.183 | 0.0094% | 59.90% | 2,511 | 1.00× |
+| Original NCM | 15.644 | 0.4424% | 42.96% | 5,644 | 2.25× |
+| 12 levels, split | 15.668 | 0.4160% | 43.33% | 5,530 | 2.20× |
+| 12 levels, half | 15.259 | 0.4795% | 43.29% | 5,331 | 2.12× |
+| 12 levels, early | 15.315 | 0.4794% | 43.02% | 5,397 | 2.15× |
+| 10 levels, two passes, plain | 15.608 | 0.3649% | 42.92% | 5,455 | 2.17× |
+| 10 levels, two passes, split | 15.609 | 0.3214% | 43.28% | 5,512 | 2.19× |
+| 10 levels, two passes, half | 15.224 | 0.3796% | 43.27% | 5,462 | 2.17× |
+| **10 levels, two passes, early** | **15.241** | **0.3939%** | **42.99%** | **5,509** | **2.19×** |
+| 10 levels, two passes, full | 15.074 | 0.4286% | 43.65% | 5,408 | 2.15× |
+
+The primary configuration lowered PPL 2.6% and the repeat rate 11.0%
+relative to original NCM while giving up 2.4% of throughput. The 95% batch
+bootstrap intervals were 0.962–0.988 for the PPL ratio, −0.089 to −0.008
+percentage points for the change in repeats and 2.178–2.210× for speed
+against GPT-Neo.
+
+The matched split control isolates the contribution of the early correction.
+Adding it lowered PPL but **increased** repeats by 0.073 percentage points
+(95% interval +0.038 to +0.107). Limiting half-strength correction to
+levels 2–3 showed no clear quality advantage over levels 2–7. The best
+PPL and repeat rate occurred in different configurations.
+
+In a [blinded assistant review](results/tinystories/early-v1/ratings.json)
+of 12 passages per system, grammar issues occurred in 10 original, 10 early
+and 2 GPT-Neo excerpts. Continuity flags occurred in 10, 8 and 3. Missing
+words, duplicated words and abrupt character changes motivate the next test.
+This is a small diagnostic from one reviewer. See the [later SNCM comparison](#head-to-head-with-tinystories-sncm).
+
+## Can one parallel editing pass repair the draft?
+
+The [private experiment](https://www.kaggle.com/code/nipung2010/tinystories-ncm-edits)
+freezes NCM and the coupling checkpoint. Each T4 trains a separate
+[23.44M-parameter bidirectional editor](kaggle/edits.py) on the same
+2,581,548 deduplicated 128-token training windows. Both use the same
+initialization, data order and 512 development windows. GPU 0 trains on
+omissions and random additions and replacements from other stories.
+GPU 1 also learns from adjacent duplicates, within-story substitutions
+and single-token name swaps. Both see clean examples.
+
+The editor predicts keep, delete, replace or insert after each token.
+The default minimum action probability is 0.60. A conservative variant uses
+0.85. An insert or replacement also requires word probability at least 0.30.
+We allow at most 12 edits per passage and cap the result at 128 tokens.
+Select each checkpoint by lowest joint action and word loss on the same
+mixed development set. Report edits on untouched text separately.
+
+The primary test compares the two editors at 0.60 on identical ten-level
+early drafts with two mean passes. Compare each with the unedited draft too.
+Check for fewer repeats and grammar problems, including missing words, while
+tracking diversity, passage length, GPT-2 PPL and the 2× throughput target
+against each card's fastest GPT-Neo precision. All speed figures include
+the edit pass when enabled. Full coupling and a faster nine-level draft
+with one mean pass are exploratory. The shared seeds 5100–5227 yield
+2,048 passages per setting. Do not pool duplicate controls. Resample whole
+seed batches in pairs for corresponding drafts and independently for GPT-Neo.
+
+Build with `python kaggle/package_tinystories.py --edits-pilot` for the
+12-step pipeline check, or `--edits` for up to six epochs (80,670 updates).
+Training stops by 8 h 10 min from worker startup to reserve evaluation time
+within the nine-hour session. Run `python tests/check_edits.py` locally
+for the CPU checks, or pass a directory with extracted `worker0` and
+`worker1` folders to produce `editor_audit.json`.
+
+Run `python tests/probe_edits.py <results-folder>` on the saved weights
+to measure exact repairs separately from free generation. This CPU test
+uses 512 validation excerpts with one word duplicated, the same 512
+with one omitted, and 288 with a single occurrence of a recurring name
+replaced. It reserves one token for insertion. An exact repair restores
+all 127 original tokens and the padding slot. The untouched excerpts
+measure collateral changes. This synthetic test cannot measure plot quality.
+
+The [one-shot monitor](kaggle/follow_coupling.py) supports
+`--study edits --follow`. It checks the archived pilot source, version,
+privacy, accelerator and free quota, then validates both workers before
+submitting the long run. The submission marker prevents duplicate attempts.
+
+### Launch checks, December 20
+
+The [12-step pilot](results/tinystories/edits-v1/editor_audit.json) completed
+on two T4s. Both checkpoints left all 32 generated excerpts per setting
+unchanged at this stage. The pilot verified the data, scoring and timing
+paths. It provides no evidence for improvements in story quality.
+
+### Completed editor experiment, December 20
+
+The Kaggle script matched the
+submitted package. Both T4s finished 80,670 updates in an eight-hour session.
+Development loss reached 0.06763 at step 79,000 for the random editor
+and 0.05638 at step 80,670 for the targeted editor. Each editor adds
+23.44M trainable parameters to the frozen system. The ten-level recipe
+also uses 1.12M parameters for neighboring concepts. The next-token
+comparison uses a different tokenizer, architecture and training budget.
+
+The [audited results](results/tinystories/edits-v2/editor_audit.json) use
+2,048 passages per setting. Unedited texts matched across the two cards.
+Each speed ratio uses the fastest GPT-Neo precision on that card, FP16
+on both. The random editor row uses GPU 0. All other rows use GPU 1.
+Differences between cards can affect throughput. GPT-Neo had two unscored
+excerpts. All edited excerpts were scoreable.
+
+| Configuration | GPT-2 PPL ↓ | Space repeats | Rate ↓ | Distinct-3 | Words/s | vs GPT-Neo |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-Neo | 14.241 | 13 | 0.0064% | 59.94% | 2,344 | 1.00× |
+| Original NCM, 0.5–1.0 schedule | 15.798 | 941 | 0.4569% | 44.03% | 5,594 | 2.39× |
+| 10 early, two passes, draft | 15.276 | 823 | 0.3974% | 43.21% | 5,424 | 2.31× |
+| Same draft, random editor | 14.040 | 491 | 0.2379% | 42.27% | 4,842 | 2.00× |
+| **Same draft, targeted editor** | **13.808** | **22** | **0.0107%** | **42.04%** | **5,257** | **2.24×** |
+| Same draft, targeted at 0.85 | 14.065 | 49 | 0.0237% | 42.25% | 5,242 | 2.24× |
+| 10 full coupling, two passes, targeted | 13.645 | 28 | 0.0135% | 42.69% | 5,196 | 2.22× |
+| 9 early, one pass, draft | 15.921 | 1,672 | 0.8065% | 43.47% | 7,490 | 3.19× |
+| 9 early, one pass, targeted | 13.808 | 135 | 0.0655% | 41.86% | 7,162 | 3.05× |
+
+**Primary outcome.** On the same drafts the targeted editor reduced PPL
+by 1.65% and the space-repeat rate by 95.5% versus the random editor.
+The paired 95% intervals were 0.981–0.986 for the PPL ratio and −0.250
+to −0.205 percentage points for the repeat change. Against the unedited
+draft, it changed 1,411 passages, reduced PPL by 9.6% and reduced the repeat
+rate by 97.3% at a 3.1% cost in throughput. Against GPT-Neo, speed was
+2.224–2.260× and the PPL ratio was 0.956–0.984. The repeat difference
+interval included zero. The model used less varied phrases, and only
+one of 2,048 excerpts reached an end token versus 90 for GPT-Neo.
+These are short excerpts. A lower GPT-2 score alone cannot show that a
+story has a better plot.
+
+**Blinded review.** A single assistant scored [44 unique texts](results/tinystories/edits-v2/blind.json)
+from 24 matched sets, saving [ratings](results/tinystories/edits-v2/ratings.json)
+before checking the [key](results/tinystories/edits-v2/key.json). Excerpts
+with identical text shared a rating. Grammar flags fell from 22 of 24 drafts
+to 16 with random editing and 15 with targeted editing. Continuity flags
+remained 10 of 24 in all three groups. For example, the editor fixed
+“jump jump” and “looked and looked looked” in the Max excerpt. The bird
+that addresses itself as “little bird” still has the wrong speaker.
+The sample is too small to establish a reader preference.
+
+The CPU repair test scored
+exact restoration of every token after one synthetic error.
+
+| Editor | Duplicates / 512 | Omissions / 512 | Names / 288 | Clean changed / 512 ↓ |
+|---|---:|---:|---:|---:|
+| Random 0.60 | 62 | 356 | 198 | 93 |
+| Random 0.85 | 2 | 386 | 219 | 15 |
+| Targeted 0.60 | 495 | 379 | 257 | 55 |
+| Targeted 0.85 | 495 | 388 | 274 | 10 |
+
+This test leaves a padding slot on clean excerpts. During training clean
+examples always contain 128 tokens, so padding can signal an omission.
+The 0.85 threshold looks safer on short inputs. Both thresholds saw the
+same examples. Name swaps use a finite training dictionary, so the
+result does not establish general character tracking.
+
+### Fresh-seed verification
+
+The [follow-up](https://www.kaggle.com/code/nipung2010/tinystories-ncm-verify-edits)
+uses the same targeted checkpoint on both GPUs. It verifies its SHA-256
+before loading. Each GPU runs the same 11 configurations in opposite order
+on 64 distinct seeds. The combined range is 6000–6127. Check whether
+the nine-level editor retains its speed and PPL on these new passages.
+Compare both ten- and nine-level recipes with the original NCM and with
+the editor applied directly to the original NCM. Explore a second edit
+pass and starting temperatures 0.65 and 0.80 for nine-level full coupling.
+Measure clean-input changes at 128 tokens and at 127 plus one padding slot.
+
+Package with `python kaggle/package_tinystories.py --verify-edits`.
+Run `python tests/check_verify_edits.py` to replay the cases on CPU or
+pass the extracted results directory to audit both cards and pool scores.
+
+### Replication results, December 20
+
+Both workers completed all 11 configurations. Their 2,048 combined
+passages per setting were all scoreable. See the [pooled audit](results/tinystories/verify-edits-v1/pooled.json).
+
+| Setting | GPT-2 PPL ↓ | Space repeats | Rate ↓ | Distinct-3 | Words/s | vs GPT-Neo |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-Neo | 14.311 | 26 | 0.0128% | 59.87% | 2,408 | 1.00× |
+| Original NCM, 0.5–1.0 | 15.524 | 908 | 0.4409% | 43.04% | 5,618 | 2.33× |
+| Original NCM plus editor | 14.010 | 38 | 0.0185% | 41.89% | 5,428 | 2.25× |
+| 10 early, draft | 15.181 | 788 | 0.3807% | 43.01% | 5,403 | 2.24× |
+| 10 early, edited | 13.728 | 17 | 0.0082% | 41.86% | 5,235 | 2.17× |
+| 10 full, edited | 13.726 | 32 | 0.0154% | 42.49% | 5,200 | 2.16× |
+| 9 early, draft | 15.825 | 1,683 | 0.8123% | 43.22% | 7,485 | 3.11× |
+| 9 early, edited once | 13.694 | 82 | 0.0398% | 41.66% | 7,178 | 2.98× |
+| **9 early, edited twice** | **13.503** | **39** | **0.0189%** | **41.52%** | **7,021** | **2.92×** |
+| 9 full, edited once | 13.709 | 115 | 0.0556% | 42.30% | 7,146 | 2.97× |
+| 9 full, edited once, start 0.65 | 14.628 | 112 | 0.0539% | 45.53% | 7,020 | 2.92× |
+| 9 full, edited once, start 0.80 | 15.676 | 110 | 0.0527% | 48.16% | 6,974 | 2.90× |
+
+**Replication.** The single-edit nine-level candidate reached 2.98×
+GPT-Neo (95% interval 2.953–3.009×), following 3.05× in the training run.
+The interval supports a speedup close to threefold at batch size 16.
+The repeat rate remained above GPT-Neo's. Applying the editor directly to
+original NCM already cut repeats from 908 to 38. Reducing concept levels
+provided most of the additional throughput.
+
+**Exploratory choice.** Nine sampled levels with early coupling, one
+final mean pass and two applications of the same frozen editor changed
+1,659 drafts on pass one and 556 more versions on pass two. The second
+pass reduced the repeat rate by 52.5% and PPL by 1.39%, costing 2.2%
+of throughput. Against original NCM this setting was 25.0% faster
+(95% interval 24.1–25.8%) and lowered PPL by 13.0%. Its speed interval
+against GPT-Neo was 2.888–2.943×. The extra 13 repeats versus GPT-Neo
+gave a rate difference interval of −0.0022 to +0.0143 percentage points.
+These intervals describe sampled batches, with no correction for testing
+multiple recipes. This two-edit configuration still needs independent
+confirmation and a blinded quality comparison.
+
+**Limitations.** Only 3 of 2,048 two-edit passages ended naturally,
+compared with 71 GPT-Neo passages. The two-edit model began 1,529 passages
+with “Once upon a time” versus 1,192 for GPT-Neo. Some edits introduced
+new errors, such as inserting “and” in “hopped over to the boat named Sally”
+at seed 6059, position 5 (one-based). Increasing temperature recovered
+some diversity but worsened PPL. The clean checks also exposed a length
+effect. With 128 tokens the editor changed 2 of 1,024 excerpts at 0.60
+and 1 at 0.85. Replacing the last token with padding increased these
+counts to [127 and 21](results/tinystories/verify-edits-v1/clean_totals.json).
+The next training comparison should give clean and corrupted examples
+matched length distributions and test repairs on variable-length inputs.
+
+## Head-to-head with TinyStories SNCM
+
+The [private T4 comparison](https://www.kaggle.com/code/nipung2010/tinystories-ncm-compare-sncm)
+tests the frozen **nine-level, two-edit** candidate against Massimino's
+[six-level TinyStories SNCM](https://huggingface.co/skal65535/ncm-omp-xsum/tree/0b83cc42c129b6b016db8352f2847fcfe471a370/ts_omp_showcase).
+This uses the released 7,500-step generator and its own hybrid tokenizer.
+Table 10 of the [SNCM paper](https://huggingface.co/skal65535/ncm-omp-xsum/resolve/main/sncm.pdf)
+uses L40S hardware. Its 99.97% measures how accurately the tokenizer
+reconstructs known tokens. This experiment generates text from scratch.
+
+The [runner](kaggle/compare_sncm.py) verifies the authors' source archive
+and both weight files by SHA-256. It uses the training bundle's inference
+function with temperature 0.85, top-p 0.9, greedy tail slots and the
+published coherence threshold of 0.60. Both models use FP16 autocast on
+T4, a 128-token window and the same 8,192-token BPE. Only the final
+sequence is decoded to text. The web demo's intermediate previews and
+CPU repetition penalties are excluded. Our generator retains its original
+temperature schedule and sampling settings. The comparison covers two
+released systems with different training histories and parameter counts.
+
+Each card times 64 batches of 16 on disjoint seeds, 7000–7127 combined.
+The second card reverses model order. A separate test times 32 single
+requests per model per card on seeds 8000–8031 and 8064–8095. Timings
+include edits, device transfer and text decoding, and exclude model loading,
+warmup and external scoring. Confidence intervals resample batches within
+each GPU. Common seed numbers do not imply the same story across models.
+
+The extra settings are exploratory. SNCM gets a faster sampling option
+without nucleus filtering and another run with our same two editing passes.
+We also test eight sampled levels plus one mean refinement, and nine
+sampled levels with that refinement omitted. Both keep two editing passes.
+The SNCM repeat metric lowercases each story, splits on whitespace, counts
+equal neighbors as a fraction of all neighbors and averages across stories.
+It differs from the space-only measure used in earlier sections.
+
+For a small blinded check, choose 24 pairs of unrelated excerpts from
+the primary two systems, balanced by GPU and randomized by side. Judge
+readability and event or character continuity separately, allowing ties.
+Ignore a final sentence cut off by the token limit. Do not count minor
+punctuation choices or a fantasy premise as continuity errors. This is a
+single assistant's diagnostic and cannot establish human preference.
+
+Build with `python kaggle/package_tinystories.py --compare-sncm`.
+Run `python tests/check_sncm.py` for a CPU replay. Pass the extracted
+results directory to audit the two cards and regenerate scores and pairs.
+
+### Measured gap, December 20
+
+Kaggle version 1 completed
+in 503 seconds. The [pooled scores and intervals](results/tinystories/compare-sncm-v1/pooled.json)
+cover 2,048 fresh passages per setting. Throughput divides total words by
+summed device time, so it describes one card. Latency is the median of 64
+individual calls. Repeats use the SNCM definition in this table.
+
+| System | Words/s | Single ms | GPT-2 PPL ↓ | Repeats ↓ | Distinct-3 |
+|---|---:|---:|---:|---:|---:|
+| GPT-Neo | 2,330 | — | 14.21 | 0.009% | 59.99% |
+| Original NCM | 5,331 | 183.3 | 15.86 | 0.341% | 43.79% |
+| **SNCM, published sampler** | **10,582** | **98.6** | **249.86** | **3.244%** | **63.80%** |
+| SNCM, no nucleus filtering | 10,928 | 99.3 | 292.07 | 3.283% | 71.25% |
+| SNCM plus our editor twice | 9,765 | 108.1 | 139.44 | 1.563% | 59.85% |
+| **Ours, nine levels and two edits** | **6,730** | **166.5** | **13.57** | **0.052%** | **41.55%** |
+| Ours, eight levels and two edits | 7,781 | 152.0 | 13.57 | 0.067% | 41.43% |
+| Ours, nine levels without refinement, two edits | 8,345 | 155.1 | 13.66 | 0.234% | 41.01% |
+
+**The published SNCM sampler led in throughput on both cards.** It reached 10,623
+and 10,542 words/s, compared with 6,776 and 6,685 for nine levels.
+Matching SNCM requires a 57.2% throughput increase for that candidate
+(95% batch bootstrap interval 55.9–58.6%). Relative to original NCM,
+the two-edit result replicated at 1.26× speed and 14.5% lower PPL.
+
+**Eight levels were the fastest refined candidate in this run.** Throughput improved 15.6% versus
+nine. The GPT-2 PPL ratio interval was 0.997–1.003. Space-only repeats
+increased from 63 to 99. Dropping refinement at nine levels raised that
+count to 562. At eight levels, matching default SNCM requires 36.0% more
+throughput (34.7–37.3%), or cutting mean batch time from 209 to 154 ms at
+the same output length. Matching its fastest tested sampler requires 40.4%
+more throughput. Matching median single-request latency requires a 35.2%
+reduction. These estimates concern this setup only. A useful next test
+would replace the expensive final refinement with a smaller trained pass
+and independently check eight-level readability on fresh data.
+
+**Quality and limits.** In the [shuffled excerpts](results/tinystories/compare-sncm-v1/blind.json),
+the [assistant ratings](results/tinystories/compare-sncm-v1/ratings.json)
+favored the nine-level model for readability in 24 of 24 pairs and
+continuity in 22, with two ties, after [decoding the labels](results/tinystories/compare-sncm-v1/key.json).
+Formatting and fluency often made the systems easy to distinguish. Several
+nine-level passages still mixed up names, speakers and objects. This review
+did not include eight levels. GPT-2 PPL rewards predictable text and
+nonsensical sequences can inflate Distinct-3. All 2,048 default SNCM
+excerpts emitted EOS in the last slot, consistent with its training
+format. One nine-level excerpt did so. Neither result demonstrates
+natural endings. All NCM and SNCM passages were scoreable. One GPT-Neo
+passage provided no next-token observations.
+
+Our loaded modules contain 149.60M parameters including the codec,
+coupler and one shared editor. The SNCM generator and codec total 112.16M.
+The models differ in training data, sampling and model size. These
+results address released TinyStories checkpoints, without establishing
+which architecture would win at equal training compute or on translation
+and summarization.
+
+## CUDA graph replay and concept sampling
+
+The previous eight-level pipeline took 152 ms for one passage and 209 ms
+for 16. A large fixed cost could come from launching many small GPU
+operations. We can test this without changing the learned model. The
+[new runner](kaggle/replay.py) captures the GPU operations for one fixed
+batch shape and replays them on subsequent requests. It keeps the FP32
+first upsampler, the full-resolution mean refinement and both edits.
+
+**Primary comparison.** Run eight-level NCM and the released six-level
+SNCM both eagerly and with CUDA graphs. Check whether replay changes the
+text and compare the two graph implementations directly. The NCM unigram
+draw and transfer remain inside the timer. For SNCM, the graph uses the
+default CUDA random generator seeded by the benchmark. The eager control
+uses the authors' private generator. Both paths must match token for token
+on seeds 1729, 1730 and 1729 again before timing each captured shape. The
+two seeds must differ and the repeated seed must reproduce the first output.
+
+**Secondary comparisons.** With replay enabled, vary sampled depth from
+six to nine. At eight levels, separately omit refinement, remove the second
+edit or raise the temperatures at levels 2 and 3 from 0.50/0.55 to
+0.65/0.70 or 0.80/0.85. These levels receive the neighbor correction and
+can influence the premise before most words settle. Check the frequency
+of “Once upon a time” alongside Distinct-3, GPT-2 generation perplexity
+and both repeat definitions. Also time SNCM without nucleus filtering.
+These choices are exploratory and require fresh confirmation after selection.
+
+**Protocol.** Two T4s use opposite case orders. Seeds 9000–9127 supply
+2,048 passages per setting in batches of 16. Seeds 10000–10031 and
+10064–10095 supply 64 individual requests. Throughput includes sampling,
+editing, transfer and text decoding. Setup, graph capture, warmup and
+external scoring are excluded. Timings describe a warmed service with
+one graph per batch size. The standard GPT-Neo baseline retains KV
+caching and its fastest measured precision on each card. It has no
+CUDA graph implementation in this test.
+
+### Replay results, December 20
+
+The first run reproduced the
+text, token counts and EOS flags of **all 2,048 eager passages for each
+model**. CUDA graphs reduced median latency by 75.7% for our eight-level
+recipe and 65.5% for SNCM. Our throughput rose 19.2% (95% batch bootstrap
+interval 18.7–19.8%). This improvement comes from execution alone.
+The two graphs for batch 16 took 0.79 and 0.76 seconds to prepare on
+the two cards for eight-level NCM. A request with a new batch size needs
+its own capture.
+
+| System | Words/s ↑ | Single ms ↓ | GPT-2 PPL ↓ | Repeats ↓ | Distinct-3 |
+|---|---:|---:|---:|---:|---:|
+| GPT-Neo | 2,357 | — | 14.21 | 0.011% | 60.02% |
+| 8 levels, eager | 7,669 | 155.3 | 13.63 | 0.069% | 41.28% |
+| SNCM, eager | 10,563 | 102.8 | 250.34 | 3.264% | 64.22% |
+| SNCM, graph | 11,320 | 35.4 | 250.34 | 3.264% | 64.22% |
+| SNCM, graph without nucleus filtering | 12,098 | 35.0 | 290.64 | 3.329% | 71.00% |
+| 9 levels, graph | 7,912 | 41.7 | 13.59 | 0.048% | 41.42% |
+| **8 levels, graph** | **9,143** | **37.7** | **13.63** | **0.069%** | **41.28%** |
+| 7 levels, graph | 10,782 | 33.9 | 14.03 | 0.235% | 41.23% |
+| 6 levels, graph | 12,550 | 30.2 | 16.02 | 0.642% | 42.24% |
+| 8 levels, direct decode | 13,262 | 33.4 | 14.08 | 0.354% | 40.68% |
+| 8 levels, only one edit | 9,969 | 36.4 | 13.93 | 0.109% | 41.49% |
+| 8 levels, 0.65/0.70 | 9,581 | 37.8 | 14.11 | 0.076% | 43.65% |
+| 8 levels, 0.80/0.85 | 9,673 | 37.8 | 14.57 | 0.067% | 45.10% |
+
+All variants below the eager rows use graphs. Each NCM variant gets
+two edits and one mean refinement unless marked otherwise. Direct decoding
+skips the mean refinement. The repeat column uses the SNCM definition.
+The [pooled scores](results/tinystories/replay-v1/pooled.json) also report
+space-only repeats. Bootstrap intervals in `repeat_change_pp_95` refer
+to that separate measure. The intervals capture variation among batches
+on these two cards. They exclude run-to-run variation and model selection.
+
+**The largest removable cost was refinement.** At eight levels it added
+56 ms per batch. Direct decoding beat even the unrestricted SNCM sampler
+on both cards, with a pooled 9.6% lead. It also raised space-only repeats
+from 109 to 827. Retaining refinement and dropping to six levels gave
+1,426 such repeats. Warmer early sampling raised Distinct-3 by up to 3.82
+percentage points, while “Once upon a time” still opened 1,550 of 2,048
+hot samples versus 1,530 at the default. Small timing differences across
+temperature settings may reflect run order or GPU load.
+
+**Readability.** A single AI reviewer favored refined eight-level NCM
+for both readability and continuity in all 24 [shuffled comparisons](results/tinystories/replay-v1/blind.json)
+with default SNCM. [Ratings](results/tinystories/replay-v1/ratings.json)
+were recorded before opening the [key](results/tinystories/replay-v1/key.json).
+The systems were easy to distinguish. Even the preferred excerpts
+included changing ownership of a toy car (pair 3) and conflicting claims
+about an injured bird (pair 21). This relative comparison cannot establish
+human preference or the quality of the faster direct decoder.
+
+### Direct decoding and word repetitions
+
+The second run uses fresh
+seeds 11000–11127 and separate single-request seeds 12000–12031 and
+12064–12095. The main comparison is direct eight-level decoding with
+two edits and a whole-word cleanup against both SNCM samplers and
+refined eight-level NCM. The same-seed controls include direct decoding
+without cleanup, a third learned edit instead, direct nine-level decoding
+with and without cleanup, and warmer early sampling. The single-request
+and batch timers both include cleanup.
+
+The optional rule collapses an isolated pair of identical space-prefixed
+alphabetic tokens only when a following token confirms the word boundary.
+It skips longer runs, tokens after EOS, and an explicit list of common
+intentional repetitions. This is a decoding heuristic. Lower repetition
+is expected by construction, so check its effect on real text and review
+paired passages alongside the unfiltered scores. Applying it after all
+edits prevents its added padding from influencing the editor.
+
+**Clean-input check.** The submitted rule changed 7 of 27,630 real
+validation openings. Six
+deletions damaged intentional vehicle sounds. The [local implementation](kaggle/replay.py)
+now protects “vroom” and “zoom”. On the same validation records
+one change remains,
+“take take a closer look”. This recheck uses examples that informed the
+fix. The archived run retains the original exception list.
+
+### Direct decoding results
+
+Both [Kaggle workers](https://www.kaggle.com/code/nipung2010/tinystories-ncm-replay)
+finished the second study. The [audit](tests/check_replay.py) checked the
+checkpoints, sampling settings, seeds, timings and scores for 2,048
+passages per setting. The archived run compares the same concept draws decoded with and without refinement, the
+cleanup changes and independent SNCM and GPT-Neo samples. The table
+uses the submitted code, including its original sound-effect exceptions.
+
+| System | Words/s ↑ | Single ms ↓ | GPT-2 PPL ↓ | Repeats ↓ | Distinct-3 |
+|---|---:|---:|---:|---:|---:|
+| GPT-Neo, KV cache | 2,440 | — | 14.23 | 0.012% | 59.96% |
+| SNCM, published sampling settings | 11,834 | 35.4 | 247.81 | 3.283% | 63.92% |
+| SNCM, no nucleus filtering | 12,318 | 34.8 | 291.54 | 3.285% | 71.39% |
+| 8 levels, refined | 9,577 | 37.7 | 13.65 | 0.077% | 41.25% |
+| 8 levels, direct | 13,147 | 33.2 | 14.21 | 0.378% | 40.57% |
+| 8 levels, direct, third edit | 12,640 | 34.6 | 13.86 | 0.262% | 40.35% |
+| **8 levels, direct + cleanup** | **13,583** | **33.3** | **14.00** | **0.125%** | **40.37%** |
+| 8 levels, direct + cleanup, 0.80/0.85 | 13,642 | 33.3 | 14.98 | 0.101% | 44.46% |
+| 9 levels, direct | 11,180 | 37.2 | 13.86 | 0.276% | 40.78% |
+| 9 levels, direct + cleanup | 10,795 | 37.3 | 13.72 | 0.107% | 40.64% |
+
+NCM and SNCM both use CUDA graphs. NCM uses two learned edits unless
+marked otherwise. Throughput divides total words by summed generation
+time across the two cards. Single-request latency is the median of 64
+separate requests. Repeats use SNCM's mean per-story whitespace measure.
+One GPT-Neo excerpt was too short to score. All NCM and SNCM excerpts
+were scoreable. GPT-2 PPL measures predictability and can reward repetition.
+
+**Where the speed came from.** Skipping the full-resolution mean pass
+cut batch time from 170.2 to 123.2 ms before cleanup. Direct decoding
+alone beat both SNCM settings in both replay studies. With cleanup, the
+two T4s reached 13,514 and 13,653 words/s, ahead of unrestricted SNCM
+at 12,487 and 12,153. The [pooled speed ratios](results/tinystories/replay-v2/pooled.json)
+were 1.103× unrestricted SNCM (95% interval 1.098–1.108), 1.148×
+default SNCM (1.143–1.153), 1.418× refined NCM (1.414–1.423) and
+5.57× GPT-Neo (5.53–5.61). The intervals resample batches within
+each GPU 10,000 times. Run order and GPU load can affect the smaller
+differences between direct variants. The extra cleanup operation has
+no established speed benefit. Batch-16 capture took 0.61 and 0.63 s
+outside the timer for the main candidate.
+
+**What cleanup fixed.** The [paired check](results/tinystories/replay-v2/cleanup.json)
+verified every changed text against its direct output. The rule deleted
+660 duplicate words across 529 passages at eight levels and 453 across
+370 passages at nine levels. EOS flags stayed fixed. At eight levels,
+space-only repeats fell from 880 to 220, compared with 108 for refined
+NCM and 21 for GPT-Neo. These counts differ from the table's repeat
+metric. The bootstrap intervals for repeat changes use the space-only
+rate. The archived rule removed “zoom” in sample 1,479. Re-encoding the
+saved direct texts and applying the updated rule on CPU preserved that
+sound and changed only that sample at eight levels and two at nine
+levels relative to the archived cleanup. The GPU run saved text, so
+this recheck cannot verify the original token IDs or updated GPU timings.
+
+**What remains.** The fast setting repeated a [six-word phrase](results/tinystories/replay-v2/phrase_repeats.json)
+within 104 passages, versus 96 for refined NCM and 56 for GPT-Neo.
+The warmer setting cut this to 51, but 1,575 passages still began
+“Once upon a time”, close to 1,585 at the default and above GPT-Neo's
+1,229. Only 2 fast passages emitted EOS within the 128-token window,
+compared with 70 for GPT-Neo. Default SNCM emitted EOS in all 2,048
+passages. Emitting EOS does not guarantee a resolved plot.
+
+**Matched review.** I compared [24 shuffled pairs](results/tinystories/replay-v2/blind.json)
+with the same initial concept draws, recording [ratings](results/tinystories/replay-v2/ratings.json)
+before reading the [key](results/tinystories/replay-v2/key.json).
+Readability split 9 for direct with cleanup, 9 for refinement and
+6 ties. For continuity, refinement led 9 to 5 with 10 ties. In archived
+sample 1,710, the fast version has Tim looking for a bird already beside
+him. Refinement correctly has them looking for the bird's home. In sample
+1,152, direct decoding separates Mia's orange ball from the purple one
+the children seek. These are exploratory judgments by one AI reviewer.
+They cannot establish equal quality or a reliable preference.
+
+**How the fast decoder reads against the baselines.** I also ranked
+[24 shuffled trios](results/tinystories/replay-v2/systems/blind.json)
+from the same benchmark, drawing unrelated stories from each system.
+Each system supplied 12 passages per T4. The fast NCM passages were
+different from those in the matched review. I recorded
+[readability and continuity separately](results/tinystories/replay-v2/systems/ratings.json)
+before opening the [key](results/tinystories/replay-v2/systems/key.json).
+I checked all 72 excerpts against their saved source passages.
+
+| Fast NCM compared with | Criterion | Fast NCM preferred | Tie | Other system preferred |
+|---|---|---:|---:|---:|
+| Default SNCM | Readability | 24 | 0 | 0 |
+| Default SNCM | Continuity | 24 | 0 | 0 |
+| GPT-Neo | Readability | 2 | 5 | 17 |
+| GPT-Neo | Continuity | 3 | 4 | 17 |
+
+The writing and formatting often gave away the likely source. This is
+one AI review of the tested checkpoints, with no independent human
+ratings. The gap with GPT-Neo is visible even where the fast model has
+slightly lower GPT-2 PPL. In trio 16 the boy's mother suggests asking
+his mother, and the boy looking for the ball's owner becomes the owner.
+The NCM system loads 149.60M parameters, SNCM 112.16M and GPT-Neo
+68.51M. Training, tokenization and inference optimizations differ.
+These results cannot establish an architecture advantage at equal cost.
+
+**Decision.** Use eight-level direct decoding with cleanup as the
+throughput baseline. Keep the refined graph as the control for story
+quality. The next test should teach the editor to preserve names and
+object ownership across sentences. Compare it on the same concept
+draws, include unchanged stories to catch unnecessary edits, and have
+independent readers assess the result. The current speed margin over
+unrestricted SNCM allows roughly 12 ms of additional work per batch
+of 16 at the same output length.
+
+### Reproducing the replay studies
+
+Use `python kaggle/package_tinystories.py --replay` for the first design
+or `--direct` for the second with the current exception list. Exact submitted bundles remain in the local archive. [Kaggle](https://www.kaggle.com/code/nipung2010/tinystories-ncm-replay)
+uses the private coupling dataset and editor output. Run
+`python tests/check_replay.py` to compare the fixed inputs against the
+original samplers on CPU. After verifying and extracting both worker
+archives, append `results/tinystories/replay-v1` or
+`results/tinystories/replay-v2` to audit the run and regenerate the
+scores and shuffled samples. The second audit also reruns the current
+cleanup on the validation set. The review keys and passages are deterministic. The
+ratings are separate observations.
+
+## When does a story survive resampling?
+
+The [two-T4 study](https://www.kaggle.com/code/nipung2010/tinystories-ncm-semantics)
+used 1,024 validation windows and 1,024 unconditional generations. We held
+the first *d* levels fixed and resampled the rest with the original 0.5–1.0
+schedule. For real text, the retained levels encode **the entire 128-token
+excerpt**. These are reconstruction tests, not predictions from a text
+prompt. For generated text, two draws share the same first *d* levels.
+Agreement measures stability, including stability of mistakes.
+
+| Levels kept | Real tokens recovered | Generated token agreement | Real name + verb recall | All mentions correct in both versions | Also unchanged elsewhere |
+|---|---:|---:|---:|---:|---:|
+| 3 | 28.99% | 32.13% | 49.22% | 0 / 629 | 0 / 629 |
+| 4 | 54.56% | 52.75% | 73.80% | 42 / 629 | 2 / 629 |
+| 5 | 84.49% | 75.38% | 91.44% | 330 / 629 | 59 / 629 |
+| 6 | 95.10% | 87.99% | 98.18% | 530 / 629 | 272 / 629 |
+| 7 | 98.46% | 94.07% | 99.29% | 605 / 629 | 463 / 629 |
+| 8 | 99.45% | 97.50% | 99.74% | 620 / 629 | 566 / 629 |
+| 9 | 99.75% | 98.56% | 100.00% | 629 / 629 | 595 / 629 |
+| 12 | 99.99% | 100.00% | 100.00% | 629 / 629 | 626 / 629 |
+
+Of the validation windows, 629 had a recurring name eligible for a
+same-length replacement. We changed every occurrence of one name before
+encoding and reused the random draws between the two branches. The final
+column requires the expected mentions at every original position and
+identical tokens **between branches** everywhere else. Both branches may
+still share errors. At offset 5189391,
+Bob was a bunny. With six levels fixed, renaming him Max also turned him
+into a dog. With seven levels fixed, he stayed a bunny.
+
+Level four already preserves 91.41% of listed names somewhere in real
+passages, yet only 6.68% of edits preserve every mention in both versions.
+The [analysis](tests/analyze_semantics.py) counts exact lexical matches for
+names, locations, objects, name–verb pairs and speech verbs. These are
+limited proxies for events and speakers. They cannot verify dialogue or
+plot consistency. Rotating the real references by one story gives 1.6%
+name–verb recall. Token agreement counts all 128 positions. Word metrics
+stop at EOS. See the [full results](results/tinystories/semantics-v1/summary.json).
+
+The generator also shows different uncertainty on its own drafts. At the
+third level, mean predicted code entropy is 3.23 nats on generated inputs
+versus 2.11 on encoded inputs at the sampling temperature. The gap narrows
+to 0.86 versus 0.86 at level ten. This comparison does not identify a
+cause. By level nine, changing the suffix rarely changes who does what.
+A faster last pass can address wording while larger plot changes likely
+require intervening earlier.
+
+Run `python kaggle/package_tinystories.py --semantics` for the private
+package. Extract both worker archives under their own names, then run
+`python tests/analyze_semantics.py results/tinystories/semantics-v1`.
+With no argument, this test replays all 11 passes against the official CPU
+generator. The two-worker audit checks validation offsets, edit positions,
+code-prefix equality, coupled sampling, and the saved token sequences.
+
+## Why keep the original codebooks?
+
+The [Stanford post](https://scalingintelligence.stanford.edu/blogs/ncm/)
+compares wall-clock speed with diffusion baselines on an H100. Our
+GPT-Neo comparison uses a different baseline, hardware, batch and scorer.
+[Appendix F.3](https://arxiv.org/html/2610.14162) proposes training with
+errors produced by the generator itself.
+
+Massimino's [original paper](https://huggingface.co/skal65535/ncm-omp-xsum/resolve/main/paper.pdf)
+and [v3](https://huggingface.co/skal65535/ncm-omp-xsum/resolve/main/sncm.pdf)
+report 99.97% reconstruction accuracy and a 1.50× speedup on TinyStories
+with six levels, but favor the official 12-level system for grammar. The
+[training code](https://github.com/skal65535/ncm/blob/sncm/scripts/train_tinystories_omp_showcase.py)
+uses four single-code levels and two levels with four sparse atoms each.
+That requires a different tokenizer and predictor. A frozen-codebook
+reconstruction probe in the [demo](https://huggingface.co/spaces/skal65535/sncm-demo#tinystories)
+does not measure that model's generation. The demo also decodes intermediate
+levels and applies token penalties, which differ from our timed generation.
+
+## A learned final pass on real stories
+
+The [new trainer](kaggle/residual.py) keeps the sampled trajectory and
+codec frozen. A separate copy of the final pass shares the first eight
+Transformer blocks. Its last four blocks, final normalization and a new
+768-to-384 projection train together (28,648,448 parameters). All positions
+are updated in parallel. The projection starts at zero. Version 1 used
+only this projection to predict the residual. In the 20-step smoke
+test, nine levels plus this new pass
+scored 21.53 perplexity on 32 passages on both workers. The existing mean
+pass scored 15.15 on those passages. Twenty steps cannot tell us how either
+training method will perform after convergence.
+
+Starting in version 2, the projection adds a correction to the pretrained
+final mean. Both heads use the same hidden states. At initialization this
+reproduces the original result exactly in the CPU test. We minimize token
+cross-entropy through the frozen decoder plus mean squared error to the
+full 12-level latent. The mean head's weights stay fixed, but the trained
+blocks can change its inputs.
+
+The second 20-step pilot used the same
+32 samples as version 1. With nine levels, the clean and mixed training
+arms scored 15.17 and 15.20 respectively. The mean control scored 15.15.
+The pilot verified the starting point and memory budget. It did not
+demonstrate a quality gain. Both workers peaked at 8.38 GB of allocated
+PyTorch tensors using batches of 192. Each has its own T4.
+
+The pinned training stream supplies one 128-token window per eligible
+story. Deduplication removes exact repeated windows and exact matches
+with eligible validation windows. This cannot exclude near duplicates.
+Of the remaining examples, 512 are reserved for development and 2,581,548
+for training. Both workers see the same training order and the same draft
+depths (8, 9, 10 with probabilities 0.25, 0.50, 0.25). Worker 0 uses
+encoded drafts. Worker 1 replaces the last zero, one or two retained
+levels with samples from the frozen generator with probabilities 0.50,
+0.25 and 0.25. The earliest retained prefix is six real levels.
+An alternative continuation can be valid even when it differs from the
+source. Success on reconstruction alone cannot establish better writing.
+
+Checkpoint selection minimizes mean development token loss, equally
+weighting clean nine-level drafts and drafts with levels eight and nine
+resampled. The long run scores each selected checkpoint on 384 generated
+excerpts per setting (seeds 200–223, 16 excerpts per seed) on each T4.
+Count the shared NCM controls only once. GPT-Neo precision is selected
+separately on each card. The primary test compares nine levels plus
+the learned pass with nine levels plus the original mean. We also keep
+full NCM, ten plus mean and the fastest GPT-Neo precision on each card.
+The secondary name test uses the 629 diagnostic pairs with fresh draws
+at levels eight and nine. It measures all mentions and unintended changes.
+
+Build with `python kaggle/package_tinystories.py --residual-pilot` or
+`--residual` for the long job. Run the private `kaggle/tinystories-residual`
+package on two T4s. Training stops after one pass through the shuffled
+full batches of 192 or 19,200 seconds including data preparation, whichever
+comes first. A six-hour job cap allows extra time for scoring. The workers
+can stop at different steps. Extract each worker archive to its own
+directory. Version 3 of the [private run](https://www.kaggle.com/code/nipung2010/tinystories-ncm-residual)
+requested 13,445 updates on each card. Run `python tests/check_residual.py <results-folder>` to check
+both histories, weights, controls and scores. With no argument the test
+checks the original prediction, gradient flow, name intervention, frozen
+sampler and weight reload locally.
+
+### Completed final-pass experiment
+
+Both cards reached the time limit. On clean drafts the selected checkpoint
+was step 1,000 of 13,265. With mixed drafts it was step 12,126 of 12,126.
+The mixed model cut token cross-entropy on resampled development drafts
+from 0.23934 to 0.07357. On the name test it cut token errors from 1,907
+to 1,456 compared with the frozen mean. Both versions preserved all names
+in 604 of 629 pairs, compared with 603 for the frozen mean.
+
+| Generation on seeds 200–223 | GPT-2 perplexity | Adjacent repeats | Distinct trigrams |
+|---|---:|---:|---:|
+| GPT-Neo, worker 0 | 14.19 | 0.29% | — |
+| Frozen NCM, 12 levels | 15.66 | 1.14% | 58.64% |
+| 9 then frozen mean | 16.28 | 1.44% | 58.86% |
+| 9 then learned clean | 16.41 | 1.65% | 58.87% |
+| 9 then learned mixed | 18.91 | 2.66% | 59.53% |
+| 10 then frozen mean | 15.81 | 1.29% | 58.68% |
+| 10 then learned clean | 15.96 | 1.41% | 58.68% |
+| 10 then learned mixed | 17.05 | 1.89% | 59.05% |
+
+The [paired bootstrap](results/tinystories/residual-v3/paired.json) resamples
+24 whole seed batches 10,000 times. At nine levels the 95% interval for
+the mixed model's perplexity ratio to the frozen mean was 1.142–1.180.
+Repeated words rose by 1.05–1.40 percentage points. Clean training also
+increased repeats by 0.14–0.28 points. We dropped both learned final
+passes for generation. Predicting the source text from an encoded draft
+can reward undoing a reasonable new choice in a generated story.
+
+## Confirmation on fresh seeds
+
+The [private Kaggle run](https://www.kaggle.com/code/nipung2010/tinystories-ncm-refinement)
+finished on two T4s. Version 3
+used seeds 100–123, one 16-passage batch per seed, 384 excerpts per setting.
+The primary candidate kept ten levels, skipped the 108-position level and
+applied the 128-position level once using probability-weighted embeddings.
+We also tried applying that same final level twice, recomputing its input
+each time. No parameters changed.
+
+| System | GPT-2 perplexity | Adjacent repeats | Distinct trigrams | Words/s | Speed vs GPT-Neo |
+|---|---:|---:|---:|---:|---:|
+| GPT-Neo, native FP16 | 14.02 | 0.29% | 74.0% | 2,386 | 1.00× |
+| NCM, all 12 levels | 15.54 | 1.07% | 58.7% | 5,795 | 2.43× |
+| 10 then final mean once | 15.71 | 1.22% | 58.7% | 6,664 | 2.79× |
+| 10 then final mean twice | 15.51 | 0.98% | 58.7% | 5,638 | 2.36× |
+| 9 then final mean once | 16.15 | 1.38% | 58.8% | 7,509 | 3.15× |
+| 9 then final mean twice | 15.73 | 1.03% | 58.8% | 6,351 | 2.66× |
+
+All NCM rows use mixed precision with the first upsampler in FP32. GPT-Neo
+used the fastest of three modes on each device. Native FP16 gave 2,369 and
+2,402 words/s, FP32 gave 2,271 and 2,276, and autocast gave 1,777 and 1,757.
+Each reported rate divides total words by total elapsed generation time on
+the two workers. This estimates single-card throughput for this PyTorch
+and Transformers implementation. One GPT-Neo passage contained only
+newlines. It contributed to timing and sample count and had no tokens to score.
+
+The primary candidate's 95% batch bootstrap interval for perplexity was
+15.44–15.99. The speed ratio was 2.78× [2.69, 2.86] on
+[worker 0](results/tinystories/refinement-v3/worker0/amp-10-mean/comparison.json)
+and 2.81× [2.77, 2.85] on
+[worker 1](results/tinystories/refinement-v3/worker1/amp-10-mean/comparison.json).
+The faster nine-level draft missed the perplexity target on fresh seeds.
+The two-pass ten-level result was close to the full model, with a paired
+perplexity ratio interval of 0.994–1.002. Its small advantage is inconclusive.
+
+Keep the 12-level model as the quality reference. It already cleared the
+speed target. In the primary candidate, 273 excerpts contained adjacent
+repeats and only one ended before the cap. GPT-Neo had 96 with repeats and
+15 that ended early. The next priority is to find out how long the model
+keeps a character or event fixed when the remaining levels are resampled.
+Test that directly on held-out stories before spending hours on training.
+
+Use `python kaggle/package_tinystories.py --confirm` for this run.
+The [audit](tests/analyze_refinement.py) checks both workers against all
+three baseline timing records, raw passages, summaries and intervals.
+
+## Measuring the last two concept levels
+
+The [refinement study](kaggle/refinement.py) freezes all weights and
+disables repetition repair. The final level operates at 128 positions.
+The model uses block-diagonal attention and the same one-token prefix at
+every level. This lets us feed a draft directly to the last level and
+omit intermediate levels. We test the original sampling rule, the
+highest-probability code, and the probability-weighted average of the
+4,096 code embeddings at each position. The latter two choices apply
+only to the final pass. They leave earlier sampling unchanged.
+
+The study also measures three different quantities in FP32.
+
+* Encode real validation stories of at least 128 tokens, decode the
+  accumulated representation after each level and compare the first
+  128 reconstructed tokens with the original 128.
+* Generate a draft and measure which tokens change by the end of that
+  same trajectory. Changes can improve or harm the story.
+* Hold the first ten levels fixed and sample levels 11 and 12 again.
+  Compare both resulting token sequences. This measures uncertainty
+  in the old selector's training target. It does not measure accuracy.
+
+All three diagnostics include all 128 token positions. The generation
+benchmark still truncates at EOS. Each T4 uses 12 batches of 16 excerpts
+per setting, with a fresh seed per batch. Seeds 60–71 and 72–83 are
+disjoint. The workers reverse model order, precision order and variant
+order. Both systems use PyTorch FP16 autocast in the mixed-precision
+comparison. GPT-2 scoring stays FP32. The first learned NCM upsampler
+also stays FP32 because its input can exceed 10 billion. Version 1
+failed on these values in FP16 and is excluded from the benchmark.
+
+To reproduce, run `python kaggle/package_tinystories.py --refinement`
+and submit `kaggle/tinystories-refinement` to Kaggle with two T4s.
+Extract each worker archive under its own name in the results folder.
+Run `python tests/analyze_refinement.py <results-folder>` to check the
+artifacts, pool scores and compute paired bootstrap intervals within
+NCM. With no argument, the script runs a CPU replay and an FP16
+regression check using the official checkpoint.
+
+### First paired study
+
+Version 2 contains 384 samples
+per setting. The table pools token counts and generation seconds across
+the two workers. Rates describe a single card at batch 16.
+
+| System | Precision | GPT-2 perplexity | Adjacent repeats | Distinct trigrams | Words/s |
+|---|---|---:|---:|---:|---:|
+| GPT-Neo | FP32 | 14.35 | 0.27% | 75.0% | 2,309 |
+| GPT-Neo | Mixed | 14.32 | 0.26% | 75.1% | 1,753 |
+| NCM 12 | FP32 | 15.28 | 1.14% | 58.7% | 2,168 |
+| NCM 10 | FP32 | 18.91 | 3.20% | 59.3% | 3,364 |
+| NCM 12 | Mixed | 15.26 | 1.12% | 58.7% | 5,638 |
+| NCM 10 | Mixed | 18.73 | 3.11% | 59.2% | 7,955 |
+| 11 then final argmax | Mixed | 15.21 | 1.15% | 58.7% | 5,632 |
+| 11 then final mean | Mixed | 15.25 | 1.17% | 58.7% | 5,522 |
+| 10 then final mean | Mixed | 15.50 | 1.31% | 58.7% | 6,442 |
+| 9 then final mean | Mixed | 15.86 | 1.43% | 58.9% | 7,592 |
+
+Most of the speed gain came from mixed precision. Skipping level 11 and
+using the final mean gave another 14% throughput over sampled 12-level
+NCM at the same precision. Its perplexity ratio to full NCM had a paired
+95% interval of 1.010–1.021. Its absolute interval was 15.27–15.74.
+The nine-level draft with the final mean had an interval of 15.57–16.16.
+We selected the ten-level draft for confirmation against the fastest
+GPT-Neo precision per worker. Each interval uses 10,000 resamples of
+whole batches within GPU. They omit variation across jobs and selection.
+
+The real-story token reconstruction error fell from 1.44% at nine
+levels to 0.67% at ten, 0.43% at eleven and 2 out of 49,152 positions
+at twelve. Generated drafts changed at 5.95%, 3.91% and 2.81% of
+positions respectively by the end of the trajectory. Resampling just
+the last two levels changed 0.99% of positions. These different measures
+suggest investigating how the generator uses the available codes. They
+cannot assign a fraction of language errors to each component.
+
+The ten-level draft with final mean still produced adjacent repeats in
+288 of 384 passages. GPT-Neo in mixed precision produced them in 93.
+All 384 NCM excerpts reached the cap. In seed 60, excerpt 0,
+Lily appears to answer her own question to Ben. GPT-2 perplexity does
+not tell us whether the model can track a conversation.
+
+## Long training and delayed generalization
+
+The [training script](kaggle/grok.py) freezes NCM and learns a parallel
+selector over the four highest-scoring decoder tokens at each position.
+It uses the 10-level latent, candidate embeddings and decoder score gaps.
+The target is the 12-level token from the same trajectory. Targets outside
+the four candidates are ignored in training and counted as misses in accuracy.
+AdamW uses learning rate 0.001 and batches of 16. The validation set has
+128 independently generated examples. At each evaluation we test five
+decoder gap weights (0, 0.1, 0.25, 0.5, 1) and select by token agreement.
+The external GPT-2 scorer remains separate from optimization.
+
+The 8,000-step trial used 512 training
+passages. Accuracy on training tokens reached 99.52% while raw validation
+agreement ended at 95.60% without weight decay and 94.85% with decay 0.5.
+Plain 10-level decoding already agreed on 95.96%. No delayed improvement
+was apparent. On seeds 30–35 the validation-selected models scored 18.61
+and 18.67 perplexity respectively, versus 18.61 plain, 15.10 full and
+14.17 GPT-Neo. The best weight-decay checkpoint was at step 1,500.
+
+The [packager](kaggle/package_tinystories.py) without arguments produces a private
+two-T4 run with a 19,800-second worker budget including data preparation.
+Use a Kaggle timeout of 21,600 seconds to leave room for scoring. Both
+workers start from seed 10003 with weight decay 0.5. One uses 512
+training examples, the other uses 4096. Training and validation generation
+use seeds 10001 and 10002. The long run evaluates on seeds 50–55.
+Each worker saves history and a rolling checkpoint under its output
+directory. Kaggle controls availability of files after interruption.
+Audit downloaded results with `python tests/check_grok.py <output-directory>`.
+Look for a sustained rise in raw held-out accuracy after training accuracy
+saturates. A peak after searching many settings can reflect selection noise.
+Check final passage perplexity, repetition and throughput independently.
+
+### Overnight result
+
+The [5½-hour job](https://www.kaggle.com/code/nipung2010/tinystories-ncm-long-training)
+finished. These are the 4,096-example worker's results on 192 passages
+from seeds 50–55. Throughput includes conversion to text at batch 16.
+The reference model is GPT-2 base. The next-token competitor is GPT-Neo.
+
+| System | GPT-2 perplexity | Adjacent repeats | Words/s vs GPT-Neo |
+|---|---:|---:|---:|
+| GPT-Neo | 13.835 | 0.282% | 1.00× |
+| Full NCM | 15.318 | 1.142% | 0.78× |
+| 10 levels | 18.432 | 3.074% | 1.31× |
+| Selector at 8,000 steps | 17.754 | 2.672% | 1.30× |
+| [Selected at 2,240,000 steps](results/tinystories/long-v1/train4096/best/summary.json) | 17.487 | 2.595% | 1.32× |
+| Final at 5,345,639 steps | 17.759 | 2.616% | 1.30× |
+
+The history shows
+99.06% raw training agreement after just 8,000 steps. Raw validation
+agreement was 96.14% then and 95.67% at the end. Mixing in the original
+decoder scores improved the selected checkpoint to 96.56% on validation,
+versus 95.96% for plain decoding and a 99.44% top-four ceiling. Thus most
+of the possible improvements within the four candidates went unrealized.
+The 512-example worker peaked at step 1,500 and finished at 94.81% raw
+validation agreement. Neither curve shows sustained delayed generalization.
+
+Only 11 of 192 selected-model passages avoided adjacent word repeats.
+Full NCM had 58 and GPT-Neo had 144. Their pooled distinct trigram
+fractions were 65.2%, 64.8% and 79.6% respectively. A single input can
+have multiple reasonable completions, so the next experiment measures
+how much two sampled endings differ on the same first ten levels.
+
+## Where NCM spends its work
+
+1. The first code comes from a learned unigram. It can vary the story
+   but receives no user prompt in this benchmark.
+2. Each successive Transformer pass sees the prefix and a resized sum
+   of earlier code embeddings. Positions interact through attention,
+   then sample independently given the logits. Simultaneously sampled
+   choices cannot respond to each other until a subsequent pass.
+3. The quantizer adds each residual to a 128 × 384 latent. The training
+   configuration drops fine levels on some examples. This suggests testing
+   earlier exits. The first 7, 9 and 12 levels use 173, 313 and 641 codes.
+   Every exit pays for the full codec decoder.
+4. The decoder chooses tokens independently by argmax. The experimental
+   repair checks isolated pairs of identical space-prefixed alphabetic
+   tokens in parallel. It replaces the less certain one with its runner-up
+   only when the logit gap is within a threshold, both choices are eligible, the
+   replacement differs from both original neighbors and EOS has not occurred.
+   A token can be a word fragment. This heuristic can alter valid repetitions.
+
+Kaggle decoding version 5 used two workers at depths 12, 11 and 10.
+Use `--depth` for a shorter run, and `--repair --repair-margin 12` for
+the version 5 decoder rule. Full depth and plain argmax remain defaults.
+The [generator](runtime/models/next_concept.py) stops before computing
+unused levels. Keep the original temperature schedule at retained levels
+so the same seed gives the same prefix within the first batch. Later
+batches can diverge as the shorter runs consume fewer random draws.
+
+### Depth experiments
+
+Each configuration used 192 passages on a single T4 with a concurrent
+experiment on the other GPU. Both studies used seeds 20–25, 32 samples
+per seed, batch 16 and the 0.50 to 1.00 schedule. Shorter runs use only
+its prefix. GPT-Neo ran first. Speed ratios use that configuration's own
+GPT-Neo timing. Run `python tests/analyze_depth.py results/tinystories/t4-v4`
+or substitute `t4-v5` to audit saved observations and bootstrap 12 batches.
+
+Version 4 used a maximum logit gap of 4.
+
+| Levels | Repair | GPT-2 perplexity | Adjacent repeats | Words/s | Speed vs GPT-Neo |
+|---|---|---:|---:|---:|---:|
+| 12 | Off | 15.29 | 1.23% | 2415 | 0.97× |
+| 12 | On | 15.30 | 1.17% | 2472 | 1.00× |
+| 9 | Off | 21.23 | 3.83% | 4725 | 1.88× |
+| 9 | On | 20.06 | 2.62% | 4587 | 1.91× |
+| 7 | Off | 45.35 | 10.00% | 7434 | 3.02× |
+| 7 | On | 39.37 | 6.96% | 7557 | 3.02× |
+
+Repair changed 10, 130 and 187 passages respectively at depths 12, 9
+and 7. The improvement at 9 levels is measurable (paired 95% bootstrap
+perplexity ratio 0.937–0.953), but substantial errors remain.
+
+Version 5 tested intermediate exits and a
+gap of 12. All 192 full-depth plain texts matched version 4 exactly.
+
+| Levels | Repair | GPT-2 perplexity | Adjacent repeats | Words/s | Speed vs GPT-Neo |
+|---|---|---:|---:|---:|---:|
+| 12 | Off | 15.29 | 1.23% | 2563 | 1.06× |
+| 12 | On | 15.32 | 1.05% | 2524 | 1.05× |
+| 11 | Off | 17.71 | 2.77% | 2984 | 1.30× |
+| 11 | On | 16.94 | 1.83% | 3044 | 1.32× |
+| 10 | Off | 19.18 | 3.06% | 3683 | 1.50× |
+| 10 | On | 18.15 | 1.95% | 3609 | 1.51× |
+
+GPT-Neo scored 13.94 with 0.27% adjacent repetition. At full depth the
+speed ratio shifted from 0.97 to 1.06 across runs. At 11 levels with
+repair the within-run speed ratio interval was 1.26–1.37. These intervals
+exclude variability across runs. The wider rule changed “went for a a in
+the forest” to “went for a walk in the forest” but also changed “make make
+music” to “make and music”. Keep plain full depth for fluency. To reproduce
+the faster 11-level setting use the following in a fresh output directory.
+
+```powershell
+.\.venv\Scripts\python.exe kaggle/tinystories.py --out results/tinystories/new-depth11 --seeds 20 21 22 23 24 25 --samples 32 --batch 16 --ncm-temperature 0.5 --ncm-final-temperature 1.0 --depth 11 --repair --repair-margin 12 --ar-first
+```
+
+A training experiment could target the missing final residual directly.
+Freeze the generator and train a small parallel decoder head from the
+11-level latent to the full-depth decoder distribution. Evaluate on fresh
+seeds and include the new head in timing. This would test whether the
+last pass can be compressed while retaining its contextual corrections.
+
+## Level-dependent sampling on two T4s
+
+Kaggle version 3 used seeds 14–19, 32
+passages per seed and batch 16. The first code uses the frozen unigram.
+The next 11 temperatures interpolate linearly by level. For a single warming run add
+`--ncm-temperature 0.5 --ncm-final-temperature 1.0` to the benchmark.
+
+| Schedule | GPT-2 perplexity | Adjacent repeats | Distinct trigrams | NCM / GPT-Neo words per second |
+|---|---:|---:|---:|---:|
+| Fixed 0.90 | 18.25 | 0.85% | 72.5% | 2384 / 2435 |
+| Fixed 0.75 | 16.62 | 1.02% | 68.7% | 2230 / 2206 |
+| 0.50 to 1.00 | 15.80 | 1.09% | 66.1% | 2160 / 2061 |
+| 1.00 to 0.50 | 17.92 | 0.95% | 72.8% | 2391 / 2307 |
+
+Warming reduced perplexity by 4.9% versus the same mean temperature
+held fixed at 0.75. The exploratory 95% interval for the ratio was
+0.923–0.981 using 10,000 paired bootstrap draws of 12 corresponding
+seed/offset batches (NumPy default_rng seed 1). Warming reduced diversity
+and increased repetition, so it remains optional. GPT-Neo scored 13.73
+with 0.24% repeats and 79.6% distinct trigrams. Its passages and validation
+passages matched exactly across all four runs. The speed lead at fixed
+0.90 did not replicate. GPU and run order still vary across settings.
+
+## Earlier NCM decoding experiment
+
+The optional `--ncm-temperature 0.85` changes sampling after the first
+unigram draw. The original default is 1.0. Model weights, level schedule,
+codec and GPT-Neo sampling stay fixed. Using the six repeat seeds, the
+[CPU run](results/tinystories/cool85/summary.json) lowered GPT-2 perplexity
+from 19.97 to 17.02, improving four of six seeds. Adjacent repeats rose
+from 0.91% to 1.19%. Distinct three-word sequences fell from 84.3% to
+82.2% of all within-passage trigrams pooled over 48 passages, using the
+benchmark's lowercase word extraction. Lower perplexity can reward generic
+text. All 48 NCM passages still hit the cap.
+
+NCM produced 40.0 words/s versus GPT-Neo's 35.7 in this run. The 1.12×
+ratio had a 95% batch bootstrap interval of 0.87–1.47. CPU timing varies
+across runs, so these data cannot isolate the effect of temperature on speed.
+
+Reproduce with the new-repeat command below, adding `--ncm-temperature 0.85`
+and choosing a fresh output folder. For two T4s, run
+`python kaggle/package_tinystories.py` to build the private Kaggle script.
+Each GPU runs a separate benchmark at batch 16 on seeds 8–13, with 32
+passages per seed. Compare speed within each run.
+
+### Kaggle T4 results
+
+Version 2 completed on two Tesla T4s.
+Each benchmark used one GPU. Version 1 stopped before NCM generation
+because Hydra was missing and is excluded.
+
+| NCM temperature | GPT-2 perplexity | Adjacent repeats | Distinct trigrams | NCM words/s | GPT-Neo words/s |
+|---|---:|---:|---:|---:|---:|
+| 1.00 | 19.80 | 0.92% | 74.2% | 2452 | 2364 |
+| 0.95 | 18.82 | 0.92% | 74.0% | 2310 | 2272 |
+| 0.90 | 18.00 | 0.91% | 72.3% | 2467 | 2387 |
+| 0.85 | 17.78 | 0.80% | 72.1% | 2235 | 2316 |
+
+Try 0.90 for a balance of throughput and fluency. Its speed ratio was
+1.034× (95% batch bootstrap 1.022–1.046). This interval omits variation
+across devices and runs. Temperature was confounded with GPU and run order,
+so the small speed differences cannot be attributed to temperature alone.
+GPT-Neo scored 13.84 with 0.20% repeats and 79.9% distinct trigrams.
+Validation scored 13.45. Compare diversity only at matched sample counts.
+The GPU and CPU studies also differ in batch size, seeds and software.
+
+## Original results
+
+NCM generated more words per second in both runs. GPT-Neo produced text
+closer to real TinyStories excerpts on GPT-2 generation perplexity. The
+second run used six new seeds and reversed the order of the models.
+
+| Run | Source | Words/s | GPT-2 perplexity (lower is better) | Adjacent word repeats |
+|---|---|---:|---:|---:|
+| Pilot, 12 per group | NCM | 59.4 | 19.47 | 0.33% |
+| | GPT-Neo | 50.8 | 13.78 | 0.25% |
+| | Validation | — | 13.00 | 0.00% |
+| Repeat, 48 per group | NCM | 61.7 | 19.97 | 0.91% |
+| | GPT-Neo | 36.8 | 14.27 | 0.25% |
+| | Validation | — | 13.10 | 0.51% |
+
+On the repeat, NCM's throughput was 1.67 times GPT-Neo's (95% batch
+bootstrap interval 1.23–2.19). The pilot estimate was 1.17 (0.98–1.40).
+The size of the speed advantage is uncertain, particularly given the
+variation in GPT-Neo timing. Both runs used a Core i3-1215U, four PyTorch
+threads and batches of four. These timings apply to this CPU setup.
+
+NCM's perplexity was 1.40 times GPT-Neo's in the repeat (1.19–1.64)
+and 1.41 in the pilot (1.17–1.79). All 48 NCM passages and 45 of 48
+GPT-Neo passages hit the length cap in the repeat. Treat them as excerpts.
+The first NCM passage includes
+“She looked at it and looked at.” The first
+GPT-Neo passage describes a bird
+breaking repeatedly without explaining what that means. These examples
+illustrate why a fluency score alone cannot establish story coherence.
+
+Both runs passed the [artifact audit](tests/check_tinystories.py).
+See the [pilot scores](results/tinystories/pilot/summary.json),
+[pilot ratios](results/tinystories/pilot/comparison.json),
+[repeat scores](results/tinystories/repeat/summary.json) and
+[repeat ratios](results/tinystories/repeat/comparison.json).
+
+## Systems
+
+| | Next-concept | Next-token |
+|---|---|---|
+| Release | [HazyResearch NCM](https://huggingface.co/hazyresearch/ncm-checkpoints/tree/main/tinystories) | [TinyStories-33M](https://huggingface.co/roneneldan/TinyStories-33M) |
+| Generator | 12 layers, width 768 | GPT-Neo, 4 layers, width 768 |
+| Loaded parameters | 88.61M generator and 36.43M codec | 68.51M including embeddings |
+| Text vocabulary | 8,192 | 50,257 |
+| Generation | Sample one initial code, predict 11 parallel levels, decode | Sample one token per step with a KV cache |
+
+The NCM implementation, weights and configuration come from the official
+TinyStories release. The multiscale residual vector quantizer uses lengths
+1, 8, 16, 24, 32, 40, 52, 64, 76, 92, 108 and 128. Level zero comes from
+the checkpoint's empirical unigram. The frozen decoder produces text token
+IDs by argmax. See [the configuration](runtime/config/eval/tinystories.yaml).
+Parameter counts use PyTorch parameters, exclude buffers, and include
+loaded codec components even when generation uses only part of the codec.
+
+These are pretrained systems. Their training data preparation, optimization,
+compute, tokenizer and capacity may all affect the outcome. An architecture
+claim would need a new training experiment with the same corpus, tokenizer,
+parameter and compute budgets, including the cost of training NCM's codec.
+
+## Measurement
+
+* Start each passage from the model's own end-of-text token. The released
+  NCM only takes one prefix token. Use FP32, sampling at temperature 1,
+  no top-k or nucleus filtering, and at most 128 native output tokens.
+  Keep text up to the first end token. An excerpt can end mid-sentence.
+* Give each model the same batch size and number of samples per seed. A
+  shared seed does not create paired stories. Use one unmeasured warmup
+  batch. Time sampling, decoding and transfer to text. Model loading,
+  disk writes and scoring are excluded. Divide total word count by total
+  generation seconds. Different vocabularies make native token rates hard
+  to compare. Batch throughput does not measure single-request latency.
+* For each metric in `comparison.json`, divide NCM's result by GPT-Neo's.
+  For runs with at least two batches per model, calculate descriptive 95%
+  percentile intervals from 10,000 bootstrap replicates, independently
+  resampling whole batches for each model with seed 20261215. Recompute
+  token-weighted perplexity and words per second in each replicate. These
+  intervals describe variability in the observed batches. They do not cover
+  changes in hardware load across runs, retraining, or model selection.
+* Use the upstream [generation perplexity helper](runtime/evaluation/gen_ppl.py)
+  with independent [GPT-2 base](https://huggingface.co/openai-community/gpt2)
+  for all three groups, including randomly selected real validation stories.
+  Strip outer whitespace and use the first 128 GPT-2 tokens of each excerpt.
+  The first token has no preceding context. Exponentiate total negative
+  log likelihood divided by total scored tokens. Report unscored excerpts.
+  Lower values mean the text is more predictable to GPT-2. Repetitive
+  text can also score well. This is neither held-out model perplexity nor
+  a replication of the upstream GPT-2 Large scores.
+* Count adjacent equal words over all within-passage word pairs, ignoring
+  case and punctuation. Count English letter runs with internal apostrophes
+  as words. Inspect the samples for contradictions and broken sentences.
+  Neither metric establishes plot coherence or reader preference.
+* Use the [validation token stream](https://huggingface.co/datasets/hazyresearch/ncm-datasets/tree/main/tinystories)
+  only for context. Sample complete EOS-delimited records without replacement
+  using seed 20261215, then apply the NCM length cap. Do not select outputs
+  based on validation scores.
+
+## Running locally
+
+Run from the workspace root with PyTorch, NumPy, OmegaConf, hydra-core,
+regex, huggingface_hub and Transformers installed. The pilot used
+Transformers 5.27.1. The first run needs about 1.5 GB of cached downloads.
+Revision pins are in [the runner](kaggle/tinystories.py). It selects CUDA
+when available and otherwise uses up to four CPU threads.
+
+```powershell
+.\.venv\Scripts\python.exe kaggle/tinystories.py --out results/tinystories/new-pilot --samples 4 --batch 4 --seeds 42 0 1
+.\.venv\Scripts\python.exe kaggle/tinystories.py --out results/tinystories/new-repeat --samples 8 --batch 4 --seeds 2 3 4 5 6 7 --ar-first
+.\.venv\Scripts\python.exe tests/check_tinystories.py results/tinystories/new-repeat
+```
+
+Use a fresh output folder for each generation run. For cached runs set
+`$env:HF_HUB_OFFLINE='1'`. To repeat scoring without regenerating text,
+pass `--score-only` and the existing `--out` directory. Each run keeps the
+manifest, decoded texts, individual batch timings, per-passage scores and
+aggregate summary. A larger GPU evaluation can use
+`--samples 256 --batch 16 --seeds 42 0 1 2 3`. Keep hardware and batch size
+fixed within a comparison.

@@ -1,0 +1,272 @@
+{
+  "8-graph": {
+    "mean_words": 101.880859375,
+    "eligible": 2048,
+    "sampled": 2033,
+    "full": {
+      "total": 204556,
+      "unique": 84377,
+      "repeated_within": 5058,
+      "shared": 115121,
+      "distinct3": 0.4124885117033966
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 63881,
+      "repeated_within": 2927,
+      "shared": 91766,
+      "distinct3": 0.40284662050525305
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 57633,
+      "repeated_within": 2079,
+      "shared": 58202,
+      "distinct3": 0.48877147751751276
+    },
+    "repeated_six": 96
+  },
+  "6-sncm-graph": {
+    "mean_words": 103.17724609375,
+    "eligible": 2046,
+    "sampled": 2033,
+    "full": {
+      "total": 207211,
+      "unique": 132454,
+      "repeated_within": 716,
+      "shared": 74041,
+      "distinct3": 0.6392228211822731
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 103728,
+      "repeated_within": 360,
+      "shared": 54486,
+      "distinct3": 0.6541299330281131
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 85849,
+      "repeated_within": 240,
+      "shared": 31825,
+      "distinct3": 0.7280645216004885
+    },
+    "repeated_six": 0
+  },
+  "8-graph-direct": {
+    "mean_words": 101.2099609375,
+    "eligible": 2047,
+    "sampled": 2033,
+    "full": {
+      "total": 203182,
+      "unique": 82423,
+      "repeated_within": 5112,
+      "shared": 115647,
+      "distinct3": 0.40566093453160224
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 63021,
+      "repeated_within": 3004,
+      "shared": 92549,
+      "distinct3": 0.3974232850278104
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 56822,
+      "repeated_within": 2148,
+      "shared": 58944,
+      "distinct3": 0.48189358345913125
+    },
+    "repeated_six": 103
+  },
+  "9-graph-direct-fold": {
+    "mean_words": 101.21240234375,
+    "eligible": 2048,
+    "sampled": 2033,
+    "full": {
+      "total": 203187,
+      "unique": 82579,
+      "repeated_within": 5035,
+      "shared": 115573,
+      "distinct3": 0.4064187177329258
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 63115,
+      "repeated_within": 2975,
+      "shared": 92484,
+      "distinct3": 0.3980160682079029
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 56953,
+      "repeated_within": 2103,
+      "shared": 58858,
+      "distinct3": 0.48300456264735314
+    },
+    "repeated_six": 104
+  },
+  "8-graph-direct-three": {
+    "mean_words": 101.236328125,
+    "eligible": 2047,
+    "sampled": 2033,
+    "full": {
+      "total": 203236,
+      "unique": 82001,
+      "repeated_within": 5191,
+      "shared": 116044,
+      "distinct3": 0.40347674624574387
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 62683,
+      "repeated_within": 3052,
+      "shared": 92839,
+      "distinct3": 0.3952917880610945
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 56529,
+      "repeated_within": 2182,
+      "shared": 59203,
+      "distinct3": 0.4794087216106654
+    },
+    "repeated_six": 109
+  },
+  "6-sncm-full-graph": {
+    "mean_words": 100.26171875,
+    "eligible": 2037,
+    "sampled": 2033,
+    "full": {
+      "total": 201240,
+      "unique": 143659,
+      "repeated_within": 481,
+      "shared": 57100,
+      "distinct3": 0.7138690121248261
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 114473,
+      "repeated_within": 268,
+      "shared": 43833,
+      "distinct3": 0.7218900954759292
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 93926,
+      "repeated_within": 167,
+      "shared": 23821,
+      "distinct3": 0.7965635971979579
+    },
+    "repeated_six": 0
+  },
+  "8-graph-direct-hot-fold": {
+    "mean_words": 101.857421875,
+    "eligible": 2048,
+    "sampled": 2033,
+    "full": {
+      "total": 204508,
+      "unique": 90920,
+      "repeated_within": 4347,
+      "shared": 109241,
+      "distinct3": 0.4445791851663505
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 69773,
+      "repeated_within": 2484,
+      "shared": 86317,
+      "distinct3": 0.44000277472977917
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 61741,
+      "repeated_within": 1795,
+      "shared": 54378,
+      "distinct3": 0.5236104279390064
+    },
+    "repeated_six": 51
+  },
+  "8-graph-direct-fold": {
+    "mean_words": 100.8876953125,
+    "eligible": 2047,
+    "sampled": 2033,
+    "full": {
+      "total": 202522,
+      "unique": 81767,
+      "repeated_within": 5126,
+      "shared": 115629,
+      "distinct3": 0.40374379079803674
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 62771,
+      "repeated_within": 3041,
+      "shared": 92762,
+      "distinct3": 0.3958467340169258
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 56602,
+      "repeated_within": 2183,
+      "shared": 59129,
+      "distinct3": 0.48002781688349133
+    },
+    "repeated_six": 104
+  },
+  "9-graph-direct": {
+    "mean_words": 101.43359375,
+    "eligible": 2048,
+    "sampled": 2033,
+    "full": {
+      "total": 203640,
+      "unique": 83047,
+      "repeated_within": 5029,
+      "shared": 115564,
+      "distinct3": 0.4078128069141623
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 63287,
+      "repeated_within": 2961,
+      "shared": 92326,
+      "distinct3": 0.39910073530339146
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 57090,
+      "repeated_within": 2095,
+      "shared": 58729,
+      "distinct3": 0.48416642637854707
+    },
+    "repeated_six": 103
+  },
+  "GPT-Neo": {
+    "mean_words": 99.9052734375,
+    "eligible": 2033,
+    "sampled": 2033,
+    "full": {
+      "total": 200512,
+      "unique": 120219,
+      "repeated_within": 3315,
+      "shared": 76978,
+      "distinct3": 0.5995601260772423
+    },
+    "first80": {
+      "total": 158574,
+      "unique": 94760,
+      "repeated_within": 1984,
+      "shared": 61830,
+      "distinct3": 0.597575895165664
+    },
+    "words21_80": {
+      "total": 117914,
+      "unique": 81089,
+      "repeated_within": 1274,
+      "shared": 35551,
+      "distinct3": 0.6876961175093712
+    },
+    "repeated_six": 56
+  }
+}

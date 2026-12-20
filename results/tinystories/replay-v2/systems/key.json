@@ -1,0 +1,434 @@
+[
+  {
+    "id": 0,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11003,
+      "index": 15
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 11002,
+      "index": 0
+    },
+    "C": {
+      "model": "GPT-Neo",
+      "seed": 11004,
+      "index": 2
+    }
+  },
+  {
+    "id": 1,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11067,
+      "index": 7
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11068,
+      "index": 13
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11065,
+      "index": 10
+    }
+  },
+  {
+    "id": 2,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 11009,
+      "index": 0
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11007,
+      "index": 7
+    },
+    "C": {
+      "model": "8-graph-direct-fold",
+      "seed": 11007,
+      "index": 10
+    }
+  },
+  {
+    "id": 3,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11070,
+      "index": 3
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11070,
+      "index": 15
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11073,
+      "index": 0
+    }
+  },
+  {
+    "id": 4,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11014,
+      "index": 0
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11011,
+      "index": 4
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11013,
+      "index": 9
+    }
+  },
+  {
+    "id": 5,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11078,
+      "index": 9
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11077,
+      "index": 4
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11074,
+      "index": 4
+    }
+  },
+  {
+    "id": 6,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11016,
+      "index": 4
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 11019,
+      "index": 1
+    },
+    "C": {
+      "model": "8-graph-direct-fold",
+      "seed": 11019,
+      "index": 3
+    }
+  },
+  {
+    "id": 7,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11082,
+      "index": 7
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 11083,
+      "index": 15
+    },
+    "C": {
+      "model": "8-graph-direct-fold",
+      "seed": 11081,
+      "index": 7
+    }
+  },
+  {
+    "id": 8,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 11021,
+      "index": 14
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11021,
+      "index": 6
+    },
+    "C": {
+      "model": "GPT-Neo",
+      "seed": 11020,
+      "index": 8
+    }
+  },
+  {
+    "id": 9,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11085,
+      "index": 5
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11086,
+      "index": 3
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11086,
+      "index": 0
+    }
+  },
+  {
+    "id": 10,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11026,
+      "index": 14
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11028,
+      "index": 12
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11027,
+      "index": 7
+    }
+  },
+  {
+    "id": 11,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11092,
+      "index": 7
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11089,
+      "index": 3
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11093,
+      "index": 5
+    }
+  },
+  {
+    "id": 12,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11032,
+      "index": 3
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11034,
+      "index": 15
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11031,
+      "index": 15
+    }
+  },
+  {
+    "id": 13,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11098,
+      "index": 12
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11097,
+      "index": 2
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11097,
+      "index": 14
+    }
+  },
+  {
+    "id": 14,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11039,
+      "index": 2
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 11039,
+      "index": 3
+    },
+    "C": {
+      "model": "8-graph-direct-fold",
+      "seed": 11035,
+      "index": 1
+    }
+  },
+  {
+    "id": 15,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11099,
+      "index": 5
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11101,
+      "index": 11
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11099,
+      "index": 0
+    }
+  },
+  {
+    "id": 16,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11042,
+      "index": 11
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 11044,
+      "index": 13
+    },
+    "C": {
+      "model": "GPT-Neo",
+      "seed": 11044,
+      "index": 1
+    }
+  },
+  {
+    "id": 17,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 11107,
+      "index": 2
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11106,
+      "index": 15
+    },
+    "C": {
+      "model": "8-graph-direct-fold",
+      "seed": 11105,
+      "index": 14
+    }
+  },
+  {
+    "id": 18,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11045,
+      "index": 0
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11047,
+      "index": 8
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11048,
+      "index": 15
+    }
+  },
+  {
+    "id": 19,
+    "A": {
+      "model": "GPT-Neo",
+      "seed": 11111,
+      "index": 4
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11111,
+      "index": 7
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11113,
+      "index": 2
+    }
+  },
+  {
+    "id": 20,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11052,
+      "index": 11
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11053,
+      "index": 8
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11054,
+      "index": 7
+    }
+  },
+  {
+    "id": 21,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 11117,
+      "index": 7
+    },
+    "B": {
+      "model": "8-graph-direct-fold",
+      "seed": 11115,
+      "index": 10
+    },
+    "C": {
+      "model": "GPT-Neo",
+      "seed": 11115,
+      "index": 11
+    }
+  },
+  {
+    "id": 22,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11057,
+      "index": 14
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11059,
+      "index": 4
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11056,
+      "index": 7
+    }
+  },
+  {
+    "id": 23,
+    "A": {
+      "model": "8-graph-direct-fold",
+      "seed": 11121,
+      "index": 15
+    },
+    "B": {
+      "model": "GPT-Neo",
+      "seed": 11123,
+      "index": 12
+    },
+    "C": {
+      "model": "6-sncm-graph",
+      "seed": 11123,
+      "index": 8
+    }
+  }
+]

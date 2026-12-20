@@ -1,0 +1,382 @@
+[
+  {
+    "id": 0,
+    "seed": 5185,
+    "index": 13,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 1,
+    "seed": 5170,
+    "index": 3,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 2,
+    "seed": 5170,
+    "index": 3,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 3,
+    "seed": 5170,
+    "index": 3,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 4,
+    "seed": 5152,
+    "index": 5,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 5,
+    "seed": 5152,
+    "index": 5,
+    "models": [
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 6,
+    "seed": 5175,
+    "index": 4,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 7,
+    "seed": 5175,
+    "index": 4,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 8,
+    "seed": 5175,
+    "index": 4,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 9,
+    "seed": 5140,
+    "index": 9,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 10,
+    "seed": 5140,
+    "index": 9,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 11,
+    "seed": 5140,
+    "index": 9,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 12,
+    "seed": 5166,
+    "index": 12,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 13,
+    "seed": 5118,
+    "index": 4,
+    "models": [
+      "draft",
+      "targeted"
+    ]
+  },
+  {
+    "id": 14,
+    "seed": 5118,
+    "index": 4,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 15,
+    "seed": 5146,
+    "index": 13,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 16,
+    "seed": 5146,
+    "index": 13,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 17,
+    "seed": 5146,
+    "index": 13,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 18,
+    "seed": 5190,
+    "index": 12,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 19,
+    "seed": 5191,
+    "index": 0,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 20,
+    "seed": 5191,
+    "index": 0,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 21,
+    "seed": 5191,
+    "index": 0,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 22,
+    "seed": 5124,
+    "index": 9,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 23,
+    "seed": 5124,
+    "index": 9,
+    "models": [
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 24,
+    "seed": 5209,
+    "index": 3,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 25,
+    "seed": 5186,
+    "index": 14,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 26,
+    "seed": 5195,
+    "index": 3,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 27,
+    "seed": 5195,
+    "index": 3,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 28,
+    "seed": 5195,
+    "index": 3,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 29,
+    "seed": 5217,
+    "index": 3,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 30,
+    "seed": 5217,
+    "index": 3,
+    "models": [
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 31,
+    "seed": 5158,
+    "index": 5,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 32,
+    "seed": 5158,
+    "index": 5,
+    "models": [
+      "draft",
+      "random"
+    ]
+  },
+  {
+    "id": 33,
+    "seed": 5222,
+    "index": 5,
+    "models": [
+      "draft"
+    ]
+  },
+  {
+    "id": 34,
+    "seed": 5222,
+    "index": 5,
+    "models": [
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 35,
+    "seed": 5151,
+    "index": 0,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 36,
+    "seed": 5189,
+    "index": 4,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 37,
+    "seed": 5221,
+    "index": 8,
+    "models": [
+      "draft",
+      "targeted"
+    ]
+  },
+  {
+    "id": 38,
+    "seed": 5221,
+    "index": 8,
+    "models": [
+      "random"
+    ]
+  },
+  {
+    "id": 39,
+    "seed": 5109,
+    "index": 2,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 40,
+    "seed": 5105,
+    "index": 10,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  },
+  {
+    "id": 41,
+    "seed": 5122,
+    "index": 11,
+    "models": [
+      "targeted"
+    ]
+  },
+  {
+    "id": 42,
+    "seed": 5122,
+    "index": 11,
+    "models": [
+      "draft",
+      "random"
+    ]
+  },
+  {
+    "id": 43,
+    "seed": 5107,
+    "index": 4,
+    "models": [
+      "draft",
+      "random",
+      "targeted"
+    ]
+  }
+]

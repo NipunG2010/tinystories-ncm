@@ -1,0 +1,114 @@
+"""Build a private Kaggle script from the benchmark and upstream runtime."""
+import base64
+import argparse
+import io
+import json
+from pathlib import Path
+import zipfile
+
+parser = argparse.ArgumentParser(description=__doc__)
+study = parser.add_mutually_exclusive_group()
+study.add_argument("--refinement", action="store_true", help="Run the inference-only paired study")
+study.add_argument("--confirm", action="store_true", help="Confirm on fresh seeds and tune baseline precision")
+study.add_argument("--semantics", action="store_true", help="Resample suffixes on held-out and generated stories")
+study.add_argument("--residual-pilot", action="store_true", help="Test training and evaluation on two GPUs")
+study.add_argument("--residual", action="store_true", help="Train final passes on clean and sampled drafts")
+study.add_argument("--coupling-pilot", action="store_true", help="Smoke-test within-level conditioning")
+study.add_argument("--coupling", action="store_true", help="Train paired and independent concept predictors")
+study.add_argument("--early", action="store_true", help="Evaluate the saved coupling v2 predictor on fresh seeds")
+study.add_argument("--edits-pilot", action="store_true", help="Smoke-test parallel editing on both T4s")
+study.add_argument("--edits", action="store_true", help="Train random and story-specific parallel editors")
+study.add_argument("--verify-edits", action="store_true", help="Replicate the frozen editor on fresh seeds")
+study.add_argument("--compare-sncm", action="store_true", help="Compare released TinyStories SNCM on two T4s")
+study.add_argument("--replay", action="store_true", help="Benchmark fixed-batch CUDA graphs for NCM and SNCM")
+study.add_argument("--direct", action="store_true", help="Test direct decoding and duplicate cleanup on fresh seeds")
+study.add_argument("--diversity", action="store_true", help="Sweep concept temperatures for refined and direct NCM")
+args = parser.parse_args()
+refinement = args.refinement or args.confirm
+replay = args.replay or args.direct or args.diversity
+with_sncm = args.compare_sncm or replay
+with_editor = args.verify_edits or with_sncm
+root = Path(__file__).resolve().parents[1]
+if args.edits or args.edits_pilot or with_editor:
+    runner = "edits"
+elif args.coupling or args.coupling_pilot or args.early:
+    runner = "coupling"
+elif args.residual or args.residual_pilot:
+    runner = "residual"
+elif args.semantics:
+    runner = "semantics"
+else:
+    runner = "refinement" if refinement else "grok"
+name = next((label for flag, label in [(args.diversity, "diversity"), (replay, "replay"), (args.compare_sncm, "compare-sncm"),
+                                       (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
+out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
+out.mkdir(exist_ok=True)
+archive = io.BytesIO()
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+    files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
+    if runner in ("semantics", "residual", "coupling", "edits"):
+        files.append("kaggle/refinement.py")
+    if runner in ("residual", "coupling", "edits"):
+        files.append("kaggle/semantics.py")
+    if runner in ("coupling", "edits"):
+        files.append("kaggle/residual.py")
+    if runner == "edits":
+        files.append("kaggle/coupling.py")
+    if with_editor:
+        files.append("kaggle/verify_edits.py")
+    if with_sncm:
+        files.append("kaggle/compare_sncm.py")
+    if replay:
+        files.append("kaggle/replay.py")
+    for pattern in [*files, "runtime/LICENSE", "runtime/config/eval/tinystories.yaml",
+                    "runtime/models/*.py", "runtime/utils/*.py", "runtime/kernels/*.py",
+                    "runtime/evaluation/*.py", "runtime/tokenization/*.py"]:
+        for path in root.glob(pattern):
+            bundle.write(path, path.relative_to(root))
+
+script = """import base64, io, os, shutil, subprocess, sys, zipfile
+import torch
+assert torch.cuda.device_count() == 2 and all('T4' in torch.cuda.get_device_name(i) for i in range(2))
+subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'hydra-core', 'einops', 'transformers==4.57.3'])
+with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
+    bundle.extractall('/tmp/study')
+commands = COMMANDS
+jobs = []
+for gpu, args in enumerate(commands):
+    cmd = [sys.executable, '/tmp/study/kaggle/' + args[0], *args[1:]]
+    jobs.append(subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu),
+                                 HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='120', OMP_NUM_THREADS='2')))
+if any([job.wait() for job in jobs]):
+    raise RuntimeError('Study failed')
+"""
+if runner != "grok":
+    title = "TinyStories NCM " + name.title()
+    extra = [] if args.semantics else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
+                                             or args.edits_pilot))]
+    if args.early:
+        extra = ["early"]
+    if args.verify_edits:
+        title = "TinyStories NCM Verify Edits"
+        runner, extra = "verify_edits", []
+    if args.compare_sncm:
+        title = "TinyStories NCM Compare SNCM"
+        runner, extra = "compare_sncm", []
+    if replay:
+        runner, extra = "replay", ["diversity"] if args.diversity else ["direct"] if args.direct else []
+    commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
+    script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
+else:
+    title = "TinyStories NCM Long Training"
+    commands = [["grok.py", "train"+count, "0.5", count, "100000", "19800"]
+                for count in ("512", "4096")]
+script = script.replace("COMMANDS", repr(commands))
+(out / "study.py").write_text(script.replace("PAYLOAD", repr(base64.b64encode(archive.getvalue()))))
+metadata = dict(id="nipung2010/" + title.lower().replace(" ", "-"), title=title,
+                code_file="study.py", language="python", kernel_type="script",
+                is_private=True, enable_gpu=True, enable_internet=True,
+                dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])
+if args.early or runner == "edits" or with_editor:
+    metadata["dataset_sources"] = ["nipung2010/tinystories-ncm-coupling-v2"]
+if with_editor:
+    metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-edits"]
+(out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))

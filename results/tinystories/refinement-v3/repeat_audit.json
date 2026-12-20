@@ -1,0 +1,85 @@
+{
+  "amp-10-mean": {
+    "samples": 384,
+    "word_pairs": 38578,
+    "all_repeats": 472,
+    "space_repeats": 225,
+    "other_repeats": 247,
+    "space_pct": 0.5832339675462699,
+    "affected": 167,
+    "change_vs_full_pp_95": [
+      0.09866801146647672,
+      0.2275975485016311
+    ]
+  },
+  "amp-10-twice": {
+    "samples": 384,
+    "word_pairs": 38564,
+    "all_repeats": 377,
+    "space_repeats": 123,
+    "other_repeats": 254,
+    "space_pct": 0.3189503163572244,
+    "affected": 104,
+    "change_vs_full_pp_95": [
+      -0.14852151891633858,
+      -0.05680309573352211
+    ]
+  },
+  "amp-12-plain": {
+    "samples": 384,
+    "word_pairs": 38570,
+    "all_repeats": 411,
+    "space_repeats": 162,
+    "other_repeats": 249,
+    "space_pct": 0.4200155561317086,
+    "affected": 132,
+    "change_vs_full_pp_95": [
+      0.0,
+      0.0
+    ]
+  },
+  "amp-9-mean": {
+    "samples": 384,
+    "word_pairs": 38566,
+    "all_repeats": 533,
+    "space_repeats": 274,
+    "other_repeats": 259,
+    "space_pct": 0.7104703624954624,
+    "affected": 198,
+    "change_vs_full_pp_95": [
+      0.20327415338434768,
+      0.3715519812108655
+    ]
+  },
+  "amp-9-twice": {
+    "samples": 384,
+    "word_pairs": 38558,
+    "all_repeats": 397,
+    "space_repeats": 139,
+    "other_repeats": 258,
+    "space_pct": 0.3604958763421339,
+    "affected": 120,
+    "change_vs_full_pp_95": [
+      -0.12679610010986136,
+      0.002604854581962774
+    ]
+  },
+  "GPT-Neo": {
+    "samples": 384,
+    "word_pairs": 37926,
+    "all_repeats": 109,
+    "space_repeats": 3,
+    "other_repeats": 106,
+    "space_pct": 0.00791014080050625,
+    "affected": 2
+  },
+  "validation": {
+    "samples": 192,
+    "word_pairs": 19727,
+    "all_repeats": 95,
+    "space_repeats": 0,
+    "other_repeats": 95,
+    "space_pct": 0.0,
+    "affected": 0
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "ncm": {
+    "samples": 12,
+    "scored_tokens": 1515,
+    "unscored": 0,
+    "gen_ppl": 19.47468084631305,
+    "words_per_sample": 103.16666666666667,
+    "eos_fraction": 0.0,
+    "adjacent_repeat_fraction": 0.0032626427406199023,
+    "unique_texts": 12,
+    "seconds": 20.842156499857083,
+    "words_per_second": 59.39884387723934,
+    "samples_per_second": 0.5757561603609629
+  },
+  "ar": {
+    "samples": 12,
+    "scored_tokens": 1483,
+    "unscored": 0,
+    "gen_ppl": 13.775659612643045,
+    "words_per_sample": 99.66666666666667,
+    "eos_fraction": 0.08333333333333333,
+    "adjacent_repeat_fraction": 0.002533783783783784,
+    "unique_texts": 12,
+    "seconds": 23.553176100132987,
+    "words_per_second": 50.77871429803673,
+    "samples_per_second": 0.509485427739499
+  },
+  "validation": {
+    "samples": 12,
+    "scored_tokens": 1494,
+    "unscored": 0,
+    "gen_ppl": 12.999605068689345,
+    "words_per_sample": 102.91666666666667,
+    "eos_fraction": 0.08333333333333333,
+    "adjacent_repeat_fraction": 0.0,
+    "unique_texts": 12
+  }
+}

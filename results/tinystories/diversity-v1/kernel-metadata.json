@@ -1,0 +1,18 @@
+{
+  "id": "nipung2010/tinystories-ncm-diversity",
+  "title": "TinyStories NCM Diversity",
+  "code_file": "study.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "nipung2010/tinystories-ncm-coupling-v2"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "nipung2010/tinystories-ncm-edits"
+  ],
+  "model_sources": []
+}

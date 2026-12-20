@@ -1,0 +1,14 @@
+{
+  "split": {
+    "pairs": 629,
+    "both": 330,
+    "clean": 64,
+    "token_errors": 21757
+  },
+  "coupled": {
+    "pairs": 629,
+    "both": 334,
+    "clean": 58,
+    "token_errors": 21565
+  }
+}

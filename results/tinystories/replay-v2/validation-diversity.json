@@ -1,0 +1,13 @@
+{
+  "samples": 2048,
+  "mean_words": 103.27978515625,
+  "full": {
+    "total": 207421,
+    "unique": 113679,
+    "repeated_within": 4581,
+    "shared": 89161,
+    "distinct3": 0.5480592611162804
+  },
+  "repeated_six": 66,
+  "once_upon_a_time": 1226
+}

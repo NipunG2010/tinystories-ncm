@@ -1,0 +1,150 @@
+{
+  "reviewer": "One assistant, model labels hidden. Shuffled unrelated unconditional excerpts. An easily recognizable difference in fluency may reveal the system. These are relative judgments, not human ratings or absolute pass rates.",
+  "rubric": "Favor readable sentences and separately the more traceable chain of characters and events. T indicates a tie. Ignore the cut-off final sentence, small punctuation differences and fantasy premises.",
+  "ratings": [
+    {
+      "id": 0,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The twins argue over the red ball. The flowers phrase repeats."
+    },
+    {
+      "id": 1,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The visit to the dog is clear, although Anna addresses herself and Ben answers himself."
+    },
+    {
+      "id": 2,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Lily's spoon and the cake carry through, with an abrupt change to baking in the park."
+    },
+    {
+      "id": 3,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tim rescues the cat. The sudden waking and return home are unexplained."
+    },
+    {
+      "id": 4,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tim plays with a talking ball. The ending repeats the same activity."
+    },
+    {
+      "id": 5,
+      "readability": "A",
+      "continuity": "T",
+      "note": "The sentences are readable in A, but the hat changes owners and Ben talks to himself. Neither side sustains clear roles."
+    },
+    {
+      "id": 6,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lucy opens the sack of toys and plays with its contents. The opening repeats."
+    },
+    {
+      "id": 7,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The beach trip is recognizable, though Josh becomes Jay."
+    },
+    {
+      "id": 8,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Jack investigates the glow and finds toys. He addresses himself."
+    },
+    {
+      "id": 9,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The friends open a box. What happened to the folder remains unclear."
+    },
+    {
+      "id": 10,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Spot and Cat keep trying to make music, despite a guitar interrupting the piano lesson."
+    },
+    {
+      "id": 11,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Amy gets her flute back. The broken flute is still unresolved."
+    },
+    {
+      "id": 12,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The competitive prince tries to join a game. Several pronouns are unclear."
+    },
+    {
+      "id": 13,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The brothers quarrel over Tim's toy car despite the tangled first sentence."
+    },
+    {
+      "id": 14,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tim tries to reach the ball and his mother helps. The foot movements make little sense."
+    },
+    {
+      "id": 15,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tom helps Sue pack. Spot disappears and Sue's arrival lacks context."
+    },
+    {
+      "id": 16,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lucy asks to buy a blouse. Her mother's answer contradicts itself."
+    },
+    {
+      "id": 17,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tom talks with Sue but both the girl and bird are named Sue."
+    },
+    {
+      "id": 18,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The thirsty mouse tries jumping and a mug to reach the water."
+    },
+    {
+      "id": 19,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The cat meets a bird. The whistle lesson switches to a bow and jumping."
+    },
+    {
+      "id": 20,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lily offers to help Tom recover a passport, despite a malformed line of dialogue."
+    },
+    {
+      "id": 21,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B has a readable opening, then the birthday gift vanishes and the speakers collapse. Neither side sustains clear roles."
+    },
+    {
+      "id": 22,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The friends speculate about a box and plan to open it, despite a confusing reference to finding it."
+    },
+    {
+      "id": 23,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The children dig and find a log. The final disagreement and pronouns are confusing."
+    }
+  ]
+}

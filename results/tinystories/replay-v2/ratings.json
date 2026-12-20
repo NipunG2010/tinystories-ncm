@@ -1,0 +1,150 @@
+{
+  "reviewer": "One AI assistant, model labels hidden. The writing can reveal the system. This is a small diagnostic, without independent human ratings.",
+  "rubric": "Choose the more readable passage and separately the easier sequence of characters and events to follow. T allows a tie, including when both passages have problems. Ignore final truncation, minor punctuation and fantasy premises. Each pair shares an initial draft.",
+  "ratings": [
+    {
+      "id": 0,
+      "readability": "A",
+      "continuity": "T",
+      "note": "A has two speech tags, but the fairy's introduction reads better. The invitation and play are clear in both."
+    },
+    {
+      "id": 1,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B fixes the plant list. Both garble the bird's intentions and the ending."
+    },
+    {
+      "id": 2,
+      "readability": "A",
+      "continuity": "B",
+      "note": "A avoids the doubled preposition. B keeps the suit's color more consistent despite the vest."
+    },
+    {
+      "id": 3,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A separates Mia's orange ball from the purple toy being sought."
+    },
+    {
+      "id": 4,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B avoids repeating yellow. Both lose the thread between the shiny object and the oysters."
+    },
+    {
+      "id": 5,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B finishes the sentence about opening something. Both use the key before finding it."
+    },
+    {
+      "id": 6,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A introduces the birds and squirrels together and avoids the confusing reason for the boy's sadness. A later sentence breaks off."
+    },
+    {
+      "id": 7,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B varies the dialogue and shortens the warning's aftermath. Both shift toy ownership."
+    },
+    {
+      "id": 8,
+      "readability": "T",
+      "continuity": "A",
+      "note": "A names the speaker as Tom. Both greetings are readable."
+    },
+    {
+      "id": 9,
+      "readability": "T",
+      "continuity": "A",
+      "note": "A repeats phrases but keeps the ball of thread in view. B has a broken verb phrase and introduces cloth."
+    },
+    {
+      "id": 10,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B has a clearer sentence about the happy bird. Neither explains the salt's role well."
+    },
+    {
+      "id": 11,
+      "readability": "T",
+      "continuity": "T",
+      "note": "A opens more naturally, B names the object more simply. Both confuse who objects and what cracks."
+    },
+    {
+      "id": 12,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A introduces the tree before referring to it and avoids calling the bird cold and warm at once."
+    },
+    {
+      "id": 13,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A has fewer broken names. Neither tracks the main character consistently."
+    },
+    {
+      "id": 14,
+      "readability": "B",
+      "continuity": "B",
+      "note": "B makes the hug understandable. Both move the search outdoors without explanation."
+    },
+    {
+      "id": 15,
+      "readability": "T",
+      "continuity": "T",
+      "note": "A has a repetitive list of roles. B has broken phrases about the walls and dog. Both retain the basic sequence."
+    },
+    {
+      "id": 16,
+      "readability": "B",
+      "continuity": "B",
+      "note": "B describes holding the acorn more clearly. Leaves relate to the acorn more closely than a gem does. Both lessons break down."
+    },
+    {
+      "id": 17,
+      "readability": "T",
+      "continuity": "B",
+      "note": "B makes the search for a home explicit but leaves a fragment about the mother. A has a broken sentence about the search."
+    },
+    {
+      "id": 18,
+      "readability": "A",
+      "continuity": "T",
+      "note": "A describes the birds clearly. Both tell the same chase."
+    },
+    {
+      "id": 19,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A avoids duplicating Mia in the scene and introduces Tom clearly."
+    },
+    {
+      "id": 20,
+      "readability": "A",
+      "continuity": "A",
+      "note": "A introduces a mouse with the article and the cat meows. Both introduce Max without explanation."
+    },
+    {
+      "id": 21,
+      "readability": "T",
+      "continuity": "A",
+      "note": "B completes the sentence about helping people but switches from dog to bird. A keeps the friends consistent."
+    },
+    {
+      "id": 22,
+      "readability": "A",
+      "continuity": "B",
+      "note": "A is more consistent in tense. B keeps the dog on the sign consistent."
+    },
+    {
+      "id": 23,
+      "readability": "B",
+      "continuity": "T",
+      "note": "B removes the doubled fear description. Both have the same confusing conversation at the temple."
+    }
+  ]
+}

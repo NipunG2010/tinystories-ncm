@@ -1,0 +1,8 @@
+torch>=2.6
+numpy
+omegaconf
+hydra-core
+regex
+einops
+huggingface_hub
+transformers==4.57.3

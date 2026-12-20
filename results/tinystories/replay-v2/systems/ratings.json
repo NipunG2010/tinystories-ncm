@@ -1,0 +1,150 @@
+{
+  "reviewer": "One AI assistant. Model labels were hidden. Fluency and formatting often revealed the likely source. These are exploratory judgments on previously benchmarked outputs.",
+  "rubric": "Rank each trio of unrelated excerpts by readability and separately by character and event continuity. The symbol > indicates a preference and = indicates a tie. Ignore minor punctuation, fantasy premises and the cut at the token limit. An excerpt can rank first and still have serious problems.",
+  "ratings": [
+    {
+      "id": 0,
+      "readability": "C>A>B",
+      "continuity": "C>A>B",
+      "note": "C follows the lost balloon through its return. A jumps from packing to cleaning. B loses its cast."
+    },
+    {
+      "id": 1,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A returns to the train. B mixes up who owns the toy. C quickly loses the superhero."
+    },
+    {
+      "id": 2,
+      "readability": "B>C>A",
+      "continuity": "B=C>A",
+      "note": "B doubles a word but reaches a garden. C has a broken transition to speech, yet the magic car is easy to follow. A shifts subjects."
+    },
+    {
+      "id": 3,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A follows Tim's encounter with bees. B alternates between a missing toy and mother. C has few complete clauses."
+    },
+    {
+      "id": 4,
+      "readability": "A=B>C",
+      "continuity": "B>A>C",
+      "note": "A reads simply but has Tim teaching a flying bird to fly. B stays with the leaves despite the repeated bug description. C loses Sarah."
+    },
+    {
+      "id": 5,
+      "readability": "A=B>C",
+      "continuity": "A=B>C",
+      "note": "A picks up a stuck carrot too soon. B has a toy giving problem. Both retain their aims better than C."
+    },
+    {
+      "id": 6,
+      "readability": "A=C>B",
+      "continuity": "A>C>B",
+      "note": "A describes the robot consistently. C also reads smoothly but switches the ball's owner. B has fragmented dialogue."
+    },
+    {
+      "id": 7,
+      "readability": "A>C>B",
+      "continuity": "A>C>B",
+      "note": "A repeats a sentence but follows a seed through rain and growth. C confuses the pill and the car. B loses the flea."
+    },
+    {
+      "id": 8,
+      "readability": "C>B>A",
+      "continuity": "C>B>A",
+      "note": "C has a clear pirate game despite a name change. B keeps the toys in view but repeats fragments. A changes protagonists abruptly."
+    },
+    {
+      "id": 9,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A follows a shared ball game. B triples a word and reunites friends already together. C has little connected speech."
+    },
+    {
+      "id": 10,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A has a clear first flight despite the mother helping take off. B confuses who is sad. C loses its protagonist."
+    },
+    {
+      "id": 11,
+      "readability": "A>B>C",
+      "continuity": "A=B>C",
+      "note": "A is easier to read but confuses the judge, letter and target. B contradicts itself about the flower and garbles the ending. C has unclear actions."
+    },
+    {
+      "id": 12,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A follows a robot sharing a truck. B has an unclear door mechanism and sudden chickens. C loses the bunny."
+    },
+    {
+      "id": 13,
+      "readability": "A>B>C",
+      "continuity": "A=B>C",
+      "note": "A reads more easily but reverses the sharing decision. B contradicts Sara's feelings toward jazz. C has no stable game."
+    },
+    {
+      "id": 14,
+      "readability": "A>C>B",
+      "continuity": "A>C>B",
+      "note": "A connects hearing a bird and whistling. C confuses the car's features. B has broken clauses throughout."
+    },
+    {
+      "id": 15,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A returns to the decision to settle. B has a confusing argument over the spoon. C moves between unrelated characters."
+    },
+    {
+      "id": 16,
+      "readability": "C>A>B",
+      "continuity": "C>A>B",
+      "note": "C follows the children watching a pigeon. A loses track of the mother and owner. B breaks down after the ant."
+    },
+    {
+      "id": 17,
+      "readability": "B=C>A",
+      "continuity": "B>C>A",
+      "note": "B has awkward teasing and a confused final speaker. C switches the food between mushroom and radish. A repeatedly loses the subject."
+    },
+    {
+      "id": 18,
+      "readability": "B>A>C",
+      "continuity": "B>A>C",
+      "note": "B develops the pony's fear despite an unrelated question. A introduces a fire without cause. C rarely completes a thought."
+    },
+    {
+      "id": 19,
+      "readability": "A>B>C",
+      "continuity": "A>B>C",
+      "note": "A shows Lily learning to use the hammer. B repeats the rainbow description and mixes up speakers. C loses the performer."
+    },
+    {
+      "id": 20,
+      "readability": "B>A>C",
+      "continuity": "B>A>C",
+      "note": "B keeps the park and duck in view despite a new name. A loses the goal in repeated verbs. C's events are hard to identify."
+    },
+    {
+      "id": 21,
+      "readability": "C>B>A",
+      "continuity": "C>B>A",
+      "note": "C returns to the marker. B confuses the animals after the warning. A shifts from wave to knight without a clear action."
+    },
+    {
+      "id": 22,
+      "readability": "A=B>C",
+      "continuity": "A>B>C",
+      "note": "A has a broken sentence but follows the blanket search. B shifts from paint to baking. C loses the boy immediately."
+    },
+    {
+      "id": 23,
+      "readability": "B>A>C",
+      "continuity": "A>B>C",
+      "note": "B reads more smoothly but introduces a monkey without warning. A has a missing verb yet stays with Lucy and the sandcastle. C switches names and fragments."
+    }
+  ]
+}

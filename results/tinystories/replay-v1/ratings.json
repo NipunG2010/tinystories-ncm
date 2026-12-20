@@ -1,0 +1,150 @@
+{
+  "reviewer": "One AI assistant, model labels hidden. The writing can reveal the system. This is a small diagnostic, without independent human ratings.",
+  "rubric": "Choose the more readable passage and separately the easier sequence of characters and events to follow. T allows a tie. Ignore final truncation, minor punctuation and fantasy premises. Each pair contains unrelated excerpts.",
+  "ratings": [
+    {
+      "id": 0,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Mia and the flower carry through, although the bird's speech breaks down."
+    },
+    {
+      "id": 1,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Tim finds gold and loses it to a dog. The link to baseball is unclear."
+    },
+    {
+      "id": 2,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lily remains the subject despite the broken bee sentence and unexplained trap."
+    },
+    {
+      "id": 3,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The dispute is readable but ownership of the car shifts."
+    },
+    {
+      "id": 4,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tim asks to play with the dog. Pronouns in the dog's reply are wrong."
+    },
+    {
+      "id": 5,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Mia invites Tim to play with the ball and they play together."
+    },
+    {
+      "id": 6,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Tim and Sam discuss the cloud before an abrupt switch from fort to monster."
+    },
+    {
+      "id": 7,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The trip becomes a shopping errand, but Tom and the food remain identifiable."
+    },
+    {
+      "id": 8,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lily invites her mother to play. A dog takes the same ball."
+    },
+    {
+      "id": 9,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Lily's ice cream melts. The dialogue near the end is badly garbled."
+    },
+    {
+      "id": 10,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Anna and Ben see a star and make a wish. The list repeats bridges."
+    },
+    {
+      "id": 11,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The bird keeps trying to get the cake despite an odd note and broken description."
+    },
+    {
+      "id": 12,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Tom hears a voice and discovers a talking toy in the box. How he unlocked it is unclear."
+    },
+    {
+      "id": 13,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Tim and Sam discuss the rock. Their sadness is poorly motivated."
+    },
+    {
+      "id": 14,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The wind carries away the veil used in Lily's game."
+    },
+    {
+      "id": 15,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Lily and Tom stay in the scene. The cleaning task abruptly becomes drawing."
+    },
+    {
+      "id": 16,
+      "readability": "A",
+      "continuity": "A",
+      "note": "The rock draws both friends' attention before a frog jumps out."
+    },
+    {
+      "id": 17,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lily shows the nail to her mother. A clause repeats."
+    },
+    {
+      "id": 18,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The friends argue over taking turns on a slide. Verb forms deteriorate."
+    },
+    {
+      "id": 19,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Sue questions Tim about the football. Sadness switches characters."
+    },
+    {
+      "id": 20,
+      "readability": "B",
+      "continuity": "B",
+      "note": "The twins try to open the car, with several repeated phrases."
+    },
+    {
+      "id": 21,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Tim tries to help a bird despite contradictory claims about its injury."
+    },
+    {
+      "id": 22,
+      "readability": "B",
+      "continuity": "B",
+      "note": "Tim and Sue play in the wheat. The ending confuses their mothers."
+    },
+    {
+      "id": 23,
+      "readability": "A",
+      "continuity": "A",
+      "note": "Lily and Tom search for the journal before the frog appears."
+    }
+  ]
+}

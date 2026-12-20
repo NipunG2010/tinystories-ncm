@@ -1,0 +1,1101 @@
+{
+  "code_metrics": {
+    "unit_nll": [
+      7.476780891418457,
+      4.801212310791016,
+      3.447849750518799,
+      2.215470314025879,
+      1.3350790739059448,
+      0.8533732891082764,
+      0.2504250109195709,
+      0.6624900698661804,
+      0.8828707337379456,
+      0.9925175309181213,
+      0.14715322852134705
+    ],
+    "sampling_nll": [
+      7.909972190856934,
+      5.688870906829834,
+      4.042586326599121,
+      2.498487949371338,
+      1.4558870792388916,
+      0.8900920748710632,
+      0.25329408049583435,
+      0.6614575386047363,
+      0.8759125471115112,
+      0.9866052865982056,
+      0.14715322852134705
+    ],
+    "real_entropy": [
+      6.437933921813965,
+      2.1123180389404297,
+      1.533650279045105,
+      1.1237263679504395,
+      0.7626635432243347,
+      0.5744428038597107,
+      0.19690139591693878,
+      0.5791612863540649,
+      0.8592451214790344,
+      1.053045392036438,
+      0.16833223402500153
+    ],
+    "generated_entropy": [
+      6.4374895095825195,
+      3.2288310527801514,
+      1.8305162191390991,
+      1.3663971424102783,
+      1.0061918497085571,
+      0.7308827638626099,
+      0.3079487681388855,
+      0.625392735004425,
+      0.8627055287361145,
+      1.0351797342300415,
+      0.18231278657913208
+    ],
+    "unit_top1": [
+      0.0172119140625,
+      0.21734619140625,
+      0.3430582284927368,
+      0.49517822265625,
+      0.653979480266571,
+      0.7457932829856873,
+      0.916351318359375,
+      0.7838197350502014,
+      0.7253310084342957,
+      0.6970396637916565,
+      0.9439849853515625
+    ]
+  },
+  "real": {
+    "shuffled": {
+      "names": {
+        "hits": 85,
+        "total": 955,
+        "recall": 0.08900523560209424
+      },
+      "places": {
+        "hits": 119,
+        "total": 1101,
+        "recall": 0.1080835603996367
+      },
+      "objects": {
+        "hits": 135,
+        "total": 1481,
+        "recall": 0.09115462525320729
+      },
+      "actions": {
+        "hits": 24,
+        "total": 1542,
+        "recall": 0.01556420233463035
+      },
+      "speakers": {
+        "hits": 4,
+        "total": 240,
+        "recall": 0.016666666666666666
+      },
+      "trigrams": {
+        "hits": 2252,
+        "total": 102906,
+        "recall": 0.021884049520922006
+      }
+    },
+    "depths": [
+      {
+        "depth": 1,
+        "markers": {
+          "names": {
+            "hits": 172,
+            "total": 955,
+            "recall": 0.18010471204188483
+          },
+          "places": {
+            "hits": 135,
+            "total": 1101,
+            "recall": 0.1226158038147139
+          },
+          "objects": {
+            "hits": 164,
+            "total": 1481,
+            "recall": 0.11073598919648886
+          },
+          "actions": {
+            "hits": 50,
+            "total": 1542,
+            "recall": 0.0324254215304799
+          },
+          "speakers": {
+            "hits": 19,
+            "total": 240,
+            "recall": 0.07916666666666666
+          },
+          "trigrams": {
+            "hits": 3496,
+            "total": 102906,
+            "recall": 0.0339727518317688
+          }
+        },
+        "token_match": 0.05431365966796875,
+        "adjacent": 0.011383945916543632,
+        "edits": {
+          "count": 629,
+          "success": 0,
+          "exact_pair": 0,
+          "other_positions_changed": 4.871224165341812
+        }
+      },
+      {
+        "depth": 2,
+        "markers": {
+          "names": {
+            "hits": 535,
+            "total": 955,
+            "recall": 0.5602094240837696
+          },
+          "places": {
+            "hits": 556,
+            "total": 1101,
+            "recall": 0.5049954586739328
+          },
+          "objects": {
+            "hits": 857,
+            "total": 1481,
+            "recall": 0.5786630654962863
+          },
+          "actions": {
+            "hits": 471,
+            "total": 1542,
+            "recall": 0.30544747081712065
+          },
+          "speakers": {
+            "hits": 84,
+            "total": 240,
+            "recall": 0.35
+          },
+          "trigrams": {
+            "hits": 18701,
+            "total": 102906,
+            "recall": 0.18172895652342916
+          }
+        },
+        "token_match": 0.13913726806640625,
+        "adjacent": 0.011795418118299693,
+        "edits": {
+          "count": 629,
+          "success": 0,
+          "exact_pair": 0,
+          "other_positions_changed": 37.09856915739269
+        }
+      },
+      {
+        "depth": 3,
+        "markers": {
+          "names": {
+            "hits": 690,
+            "total": 955,
+            "recall": 0.7225130890052356
+          },
+          "places": {
+            "hits": 732,
+            "total": 1101,
+            "recall": 0.6648501362397821
+          },
+          "objects": {
+            "hits": 1079,
+            "total": 1481,
+            "recall": 0.7285617825793382
+          },
+          "actions": {
+            "hits": 759,
+            "total": 1542,
+            "recall": 0.49221789883268485
+          },
+          "speakers": {
+            "hits": 125,
+            "total": 240,
+            "recall": 0.5208333333333334
+          },
+          "trigrams": {
+            "hits": 33289,
+            "total": 102906,
+            "recall": 0.3234893980914621
+          }
+        },
+        "token_match": 0.289886474609375,
+        "adjacent": 0.010639312977099236,
+        "edits": {
+          "count": 629,
+          "success": 0,
+          "exact_pair": 0,
+          "other_positions_changed": 35.62162162162162
+        }
+      },
+      {
+        "depth": 4,
+        "markers": {
+          "names": {
+            "hits": 873,
+            "total": 955,
+            "recall": 0.9141361256544502
+          },
+          "places": {
+            "hits": 908,
+            "total": 1101,
+            "recall": 0.8247048138056312
+          },
+          "objects": {
+            "hits": 1253,
+            "total": 1481,
+            "recall": 0.8460499662390277
+          },
+          "actions": {
+            "hits": 1138,
+            "total": 1542,
+            "recall": 0.7380025940337225
+          },
+          "speakers": {
+            "hits": 191,
+            "total": 240,
+            "recall": 0.7958333333333333
+          },
+          "trigrams": {
+            "hits": 54896,
+            "total": 102906,
+            "recall": 0.5334577186947311
+          }
+        },
+        "token_match": 0.5456466674804688,
+        "adjacent": 0.009418150652318828,
+        "edits": {
+          "count": 629,
+          "success": 42,
+          "exact_pair": 2,
+          "other_positions_changed": 26.07154213036566
+        }
+      },
+      {
+        "depth": 5,
+        "markers": {
+          "names": {
+            "hits": 943,
+            "total": 955,
+            "recall": 0.987434554973822
+          },
+          "places": {
+            "hits": 1036,
+            "total": 1101,
+            "recall": 0.9409627611262489
+          },
+          "objects": {
+            "hits": 1381,
+            "total": 1481,
+            "recall": 0.9324780553679946
+          },
+          "actions": {
+            "hits": 1410,
+            "total": 1542,
+            "recall": 0.914396887159533
+          },
+          "speakers": {
+            "hits": 220,
+            "total": 240,
+            "recall": 0.9166666666666666
+          },
+          "trigrams": {
+            "hits": 78871,
+            "total": 102906,
+            "recall": 0.7664373311565895
+          }
+        },
+        "token_match": 0.8448638916015625,
+        "adjacent": 0.006669711328043234,
+        "edits": {
+          "count": 629,
+          "success": 330,
+          "exact_pair": 59,
+          "other_positions_changed": 7.960254372019078
+        }
+      },
+      {
+        "depth": 6,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1083,
+            "total": 1101,
+            "recall": 0.9836512261580381
+          },
+          "objects": {
+            "hits": 1450,
+            "total": 1481,
+            "recall": 0.9790681971640783
+          },
+          "actions": {
+            "hits": 1514,
+            "total": 1542,
+            "recall": 0.9818417639429312
+          },
+          "speakers": {
+            "hits": 231,
+            "total": 240,
+            "recall": 0.9625
+          },
+          "trigrams": {
+            "hits": 93012,
+            "total": 102906,
+            "recall": 0.9038540026820594
+          }
+        },
+        "token_match": 0.9509963989257812,
+        "adjacent": 0.005476326297775242,
+        "edits": {
+          "count": 629,
+          "success": 530,
+          "exact_pair": 272,
+          "other_positions_changed": 1.9141494435612083
+        }
+      },
+      {
+        "depth": 7,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1094,
+            "total": 1101,
+            "recall": 0.9936421435059037
+          },
+          "objects": {
+            "hits": 1466,
+            "total": 1481,
+            "recall": 0.9898717083051992
+          },
+          "actions": {
+            "hits": 1531,
+            "total": 1542,
+            "recall": 0.9928664072632944
+          },
+          "speakers": {
+            "hits": 236,
+            "total": 240,
+            "recall": 0.9833333333333333
+          },
+          "trigrams": {
+            "hits": 98905,
+            "total": 102906,
+            "recall": 0.9611198569568344
+          }
+        },
+        "token_match": 0.9846420288085938,
+        "adjacent": 0.004868215874947705,
+        "edits": {
+          "count": 629,
+          "success": 605,
+          "exact_pair": 463,
+          "other_positions_changed": 0.43243243243243246
+        }
+      },
+      {
+        "depth": 8,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1100,
+            "total": 1101,
+            "recall": 0.9990917347865577
+          },
+          "objects": {
+            "hits": 1478,
+            "total": 1481,
+            "recall": 0.9979743416610398
+          },
+          "actions": {
+            "hits": 1538,
+            "total": 1542,
+            "recall": 0.9974059662775616
+          },
+          "speakers": {
+            "hits": 237,
+            "total": 240,
+            "recall": 0.9875
+          },
+          "trigrams": {
+            "hits": 101309,
+            "total": 102906,
+            "recall": 0.984480982644355
+          }
+        },
+        "token_match": 0.9945220947265625,
+        "adjacent": 0.004583491821985546,
+        "edits": {
+          "count": 629,
+          "success": 620,
+          "exact_pair": 566,
+          "other_positions_changed": 0.12241653418124006
+        }
+      },
+      {
+        "depth": 9,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1101,
+            "total": 1101,
+            "recall": 1.0
+          },
+          "objects": {
+            "hits": 1480,
+            "total": 1481,
+            "recall": 0.9993247805536799
+          },
+          "actions": {
+            "hits": 1542,
+            "total": 1542,
+            "recall": 1.0
+          },
+          "speakers": {
+            "hits": 240,
+            "total": 240,
+            "recall": 1.0
+          },
+          "trigrams": {
+            "hits": 102136,
+            "total": 102906,
+            "recall": 0.9925174431034147
+          }
+        },
+        "token_match": 0.997528076171875,
+        "adjacent": 0.0044118206366713575,
+        "edits": {
+          "count": 629,
+          "success": 629,
+          "exact_pair": 595,
+          "other_positions_changed": 0.06041335453100159
+        }
+      },
+      {
+        "depth": 10,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1101,
+            "total": 1101,
+            "recall": 1.0
+          },
+          "objects": {
+            "hits": 1480,
+            "total": 1481,
+            "recall": 0.9993247805536799
+          },
+          "actions": {
+            "hits": 1542,
+            "total": 1542,
+            "recall": 1.0
+          },
+          "speakers": {
+            "hits": 240,
+            "total": 240,
+            "recall": 1.0
+          },
+          "trigrams": {
+            "hits": 102550,
+            "total": 102906,
+            "recall": 0.9965405321361243
+          }
+        },
+        "token_match": 0.9988555908203125,
+        "adjacent": 0.004450192080940245,
+        "edits": {
+          "count": 629,
+          "success": 629,
+          "exact_pair": 613,
+          "other_positions_changed": 0.025437201907790145
+        }
+      },
+      {
+        "depth": 11,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1101,
+            "total": 1101,
+            "recall": 1.0
+          },
+          "objects": {
+            "hits": 1481,
+            "total": 1481,
+            "recall": 1.0
+          },
+          "actions": {
+            "hits": 1542,
+            "total": 1542,
+            "recall": 1.0
+          },
+          "speakers": {
+            "hits": 240,
+            "total": 240,
+            "recall": 1.0
+          },
+          "trigrams": {
+            "hits": 102726,
+            "total": 102906,
+            "recall": 0.9982508308553437
+          }
+        },
+        "token_match": 0.9994659423828125,
+        "adjacent": 0.004374037236369169,
+        "edits": {
+          "count": 629,
+          "success": 629,
+          "exact_pair": 618,
+          "other_positions_changed": 0.017488076311605722
+        }
+      },
+      {
+        "depth": 12,
+        "markers": {
+          "names": {
+            "hits": 955,
+            "total": 955,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1101,
+            "total": 1101,
+            "recall": 1.0
+          },
+          "objects": {
+            "hits": 1481,
+            "total": 1481,
+            "recall": 1.0
+          },
+          "actions": {
+            "hits": 1542,
+            "total": 1542,
+            "recall": 1.0
+          },
+          "speakers": {
+            "hits": 240,
+            "total": 240,
+            "recall": 1.0
+          },
+          "trigrams": {
+            "hits": 102883,
+            "total": 102906,
+            "recall": 0.9997764950537383
+          }
+        },
+        "token_match": 0.9999237060546875,
+        "adjacent": 0.004298212248003043,
+        "edits": {
+          "count": 629,
+          "success": 629,
+          "exact_pair": 626,
+          "other_positions_changed": 0.0047694753577106515
+        }
+      }
+    ]
+  },
+  "generated": {
+    "shuffled": {
+      "names": {
+        "hits": 245,
+        "total": 1378,
+        "recall": 0.17779390420899854
+      },
+      "places": {
+        "hits": 194,
+        "total": 1256,
+        "recall": 0.15445859872611464
+      },
+      "objects": {
+        "hits": 167,
+        "total": 1570,
+        "recall": 0.10636942675159236
+      },
+      "actions": {
+        "hits": 65,
+        "total": 2136,
+        "recall": 0.030430711610486893
+      },
+      "speakers": {
+        "hits": 42,
+        "total": 500,
+        "recall": 0.084
+      },
+      "trigrams": {
+        "hits": 4286,
+        "total": 100760,
+        "recall": 0.042536720921000394
+      }
+    },
+    "depths": [
+      {
+        "depth": 1,
+        "markers": {
+          "names": {
+            "hits": 279,
+            "total": 1378,
+            "recall": 0.20246734397677793
+          },
+          "places": {
+            "hits": 189,
+            "total": 1256,
+            "recall": 0.15047770700636942
+          },
+          "objects": {
+            "hits": 174,
+            "total": 1570,
+            "recall": 0.11082802547770701
+          },
+          "actions": {
+            "hits": 79,
+            "total": 2136,
+            "recall": 0.03698501872659176
+          },
+          "speakers": {
+            "hits": 39,
+            "total": 500,
+            "recall": 0.078
+          },
+          "trigrams": {
+            "hits": 4929,
+            "total": 100760,
+            "recall": 0.04891822151647479
+          }
+        },
+        "token_match": 0.06452178955078125,
+        "adjacent": 0.011350088687712633
+      },
+      {
+        "depth": 2,
+        "markers": {
+          "names": {
+            "hits": 741,
+            "total": 1378,
+            "recall": 0.5377358490566038
+          },
+          "places": {
+            "hits": 605,
+            "total": 1256,
+            "recall": 0.48168789808917195
+          },
+          "objects": {
+            "hits": 730,
+            "total": 1570,
+            "recall": 0.46496815286624205
+          },
+          "actions": {
+            "hits": 519,
+            "total": 2136,
+            "recall": 0.24297752808988765
+          },
+          "speakers": {
+            "hits": 165,
+            "total": 500,
+            "recall": 0.33
+          },
+          "trigrams": {
+            "hits": 19300,
+            "total": 100760,
+            "recall": 0.19154426359666535
+          }
+        },
+        "token_match": 0.16649627685546875,
+        "adjacent": 0.011356116928107118
+      },
+      {
+        "depth": 3,
+        "markers": {
+          "names": {
+            "hits": 1046,
+            "total": 1378,
+            "recall": 0.7590711175616836
+          },
+          "places": {
+            "hits": 850,
+            "total": 1256,
+            "recall": 0.6767515923566879
+          },
+          "objects": {
+            "hits": 1025,
+            "total": 1570,
+            "recall": 0.6528662420382165
+          },
+          "actions": {
+            "hits": 1026,
+            "total": 2136,
+            "recall": 0.4803370786516854
+          },
+          "speakers": {
+            "hits": 251,
+            "total": 500,
+            "recall": 0.502
+          },
+          "trigrams": {
+            "hits": 33584,
+            "total": 100760,
+            "recall": 0.3333068678046844
+          }
+        },
+        "token_match": 0.32132720947265625,
+        "adjacent": 0.011240099394315887
+      },
+      {
+        "depth": 4,
+        "markers": {
+          "names": {
+            "hits": 1203,
+            "total": 1378,
+            "recall": 0.8730043541364296
+          },
+          "places": {
+            "hits": 1026,
+            "total": 1256,
+            "recall": 0.8168789808917197
+          },
+          "objects": {
+            "hits": 1203,
+            "total": 1570,
+            "recall": 0.7662420382165606
+          },
+          "actions": {
+            "hits": 1431,
+            "total": 2136,
+            "recall": 0.6699438202247191
+          },
+          "speakers": {
+            "hits": 368,
+            "total": 500,
+            "recall": 0.736
+          },
+          "trigrams": {
+            "hits": 49022,
+            "total": 100760,
+            "recall": 0.48652242953553
+          }
+        },
+        "token_match": 0.5275344848632812,
+        "adjacent": 0.011040319050629833
+      },
+      {
+        "depth": 5,
+        "markers": {
+          "names": {
+            "hits": 1330,
+            "total": 1378,
+            "recall": 0.965166908563135
+          },
+          "places": {
+            "hits": 1163,
+            "total": 1256,
+            "recall": 0.9259554140127388
+          },
+          "objects": {
+            "hits": 1397,
+            "total": 1570,
+            "recall": 0.8898089171974523
+          },
+          "actions": {
+            "hits": 1791,
+            "total": 2136,
+            "recall": 0.8384831460674157
+          },
+          "speakers": {
+            "hits": 439,
+            "total": 500,
+            "recall": 0.878
+          },
+          "trigrams": {
+            "hits": 66711,
+            "total": 100760,
+            "recall": 0.6620782056371576
+          }
+        },
+        "token_match": 0.7538070678710938,
+        "adjacent": 0.01084556499071075
+      },
+      {
+        "depth": 6,
+        "markers": {
+          "names": {
+            "hits": 1363,
+            "total": 1378,
+            "recall": 0.9891146589259797
+          },
+          "places": {
+            "hits": 1220,
+            "total": 1256,
+            "recall": 0.9713375796178344
+          },
+          "objects": {
+            "hits": 1494,
+            "total": 1570,
+            "recall": 0.9515923566878981
+          },
+          "actions": {
+            "hits": 1979,
+            "total": 2136,
+            "recall": 0.9264981273408239
+          },
+          "speakers": {
+            "hits": 463,
+            "total": 500,
+            "recall": 0.926
+          },
+          "trigrams": {
+            "hits": 80106,
+            "total": 100760,
+            "recall": 0.7950178642318381
+          }
+        },
+        "token_match": 0.8799209594726562,
+        "adjacent": 0.010696435169878839
+      },
+      {
+        "depth": 7,
+        "markers": {
+          "names": {
+            "hits": 1367,
+            "total": 1378,
+            "recall": 0.9920174165457184
+          },
+          "places": {
+            "hits": 1236,
+            "total": 1256,
+            "recall": 0.9840764331210191
+          },
+          "objects": {
+            "hits": 1518,
+            "total": 1570,
+            "recall": 0.9668789808917198
+          },
+          "actions": {
+            "hits": 2041,
+            "total": 2136,
+            "recall": 0.9555243445692884
+          },
+          "speakers": {
+            "hits": 478,
+            "total": 500,
+            "recall": 0.956
+          },
+          "trigrams": {
+            "hits": 87559,
+            "total": 100760,
+            "recall": 0.8689857086145296
+          }
+        },
+        "token_match": 0.940673828125,
+        "adjacent": 0.010771101921673559
+      },
+      {
+        "depth": 8,
+        "markers": {
+          "names": {
+            "hits": 1374,
+            "total": 1378,
+            "recall": 0.9970972423802612
+          },
+          "places": {
+            "hits": 1247,
+            "total": 1256,
+            "recall": 0.9928343949044586
+          },
+          "objects": {
+            "hits": 1546,
+            "total": 1570,
+            "recall": 0.9847133757961783
+          },
+          "actions": {
+            "hits": 2100,
+            "total": 2136,
+            "recall": 0.9831460674157303
+          },
+          "speakers": {
+            "hits": 490,
+            "total": 500,
+            "recall": 0.98
+          },
+          "trigrams": {
+            "hits": 93874,
+            "total": 100760,
+            "recall": 0.9316593886462882
+          }
+        },
+        "token_match": 0.9749755859375,
+        "adjacent": 0.01088193249117484
+      },
+      {
+        "depth": 9,
+        "markers": {
+          "names": {
+            "hits": 1374,
+            "total": 1378,
+            "recall": 0.9970972423802612
+          },
+          "places": {
+            "hits": 1253,
+            "total": 1256,
+            "recall": 0.9976114649681529
+          },
+          "objects": {
+            "hits": 1560,
+            "total": 1570,
+            "recall": 0.9936305732484076
+          },
+          "actions": {
+            "hits": 2120,
+            "total": 2136,
+            "recall": 0.9925093632958801
+          },
+          "speakers": {
+            "hits": 494,
+            "total": 500,
+            "recall": 0.988
+          },
+          "trigrams": {
+            "hits": 96417,
+            "total": 100760,
+            "recall": 0.9568975784041286
+          }
+        },
+        "token_match": 0.985595703125,
+        "adjacent": 0.01098174248835196
+      },
+      {
+        "depth": 10,
+        "markers": {
+          "names": {
+            "hits": 1373,
+            "total": 1378,
+            "recall": 0.9963715529753265
+          },
+          "places": {
+            "hits": 1253,
+            "total": 1256,
+            "recall": 0.9976114649681529
+          },
+          "objects": {
+            "hits": 1562,
+            "total": 1570,
+            "recall": 0.9949044585987261
+          },
+          "actions": {
+            "hits": 2128,
+            "total": 2136,
+            "recall": 0.9962546816479401
+          },
+          "speakers": {
+            "hits": 497,
+            "total": 500,
+            "recall": 0.994
+          },
+          "trigrams": {
+            "hits": 97705,
+            "total": 100760,
+            "recall": 0.9696804287415641
+          }
+        },
+        "token_match": 0.9905242919921875,
+        "adjacent": 0.01103774227114919
+      },
+      {
+        "depth": 11,
+        "markers": {
+          "names": {
+            "hits": 1376,
+            "total": 1378,
+            "recall": 0.9985486211901307
+          },
+          "places": {
+            "hits": 1254,
+            "total": 1256,
+            "recall": 0.9984076433121019
+          },
+          "objects": {
+            "hits": 1565,
+            "total": 1570,
+            "recall": 0.9968152866242038
+          },
+          "actions": {
+            "hits": 2131,
+            "total": 2136,
+            "recall": 0.9976591760299626
+          },
+          "speakers": {
+            "hits": 499,
+            "total": 500,
+            "recall": 0.998
+          },
+          "trigrams": {
+            "hits": 98712,
+            "total": 100760,
+            "recall": 0.9796744739976181
+          }
+        },
+        "token_match": 0.993865966796875,
+        "adjacent": 0.010940919037199124
+      },
+      {
+        "depth": 12,
+        "markers": {
+          "names": {
+            "hits": 1378,
+            "total": 1378,
+            "recall": 1.0
+          },
+          "places": {
+            "hits": 1256,
+            "total": 1256,
+            "recall": 1.0
+          },
+          "objects": {
+            "hits": 1570,
+            "total": 1570,
+            "recall": 1.0
+          },
+          "actions": {
+            "hits": 2136,
+            "total": 2136,
+            "recall": 1.0
+          },
+          "speakers": {
+            "hits": 500,
+            "total": 500,
+            "recall": 1.0
+          },
+          "trigrams": {
+            "hits": 100760,
+            "total": 100760,
+            "recall": 1.0
+          }
+        },
+        "token_match": 1.0,
+        "adjacent": 0.010971161795457861
+      }
+    ]
+  }
+}

@@ -1,0 +1,1060 @@
+{
+  "worker0/GPT-Neo": {
+    "samples": 2048,
+    "scored_tokens": 254507,
+    "unscored": 2,
+    "gen_ppl": 14.2407658997624,
+    "words_per_sample": 99.701171875,
+    "eos_fraction": 0.0439453125,
+    "adjacent_repeat_fraction": 0.002616972227444074,
+    "unique_texts": 2047,
+    "seconds": 84.44008656597725,
+    "words_per_second": 2418.140581138056,
+    "samples_per_second": 24.253883235894072,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 202142,
+      "all_repeats": 529,
+      "space_repeats": 13,
+      "other_repeats": 516,
+      "space_pct": 0.006431122676138556,
+      "affected": 13
+    },
+    "distinct3": 0.5993822964976812
+  },
+  "worker0/12-plain": {
+    "samples": 2048,
+    "scored_tokens": 258261,
+    "unscored": 0,
+    "gen_ppl": 15.797798309131847,
+    "words_per_sample": 101.55908203125,
+    "eos_fraction": 0.00390625,
+    "adjacent_repeat_fraction": 0.011541916531112676,
+    "unique_texts": 2048,
+    "seconds": 40.0816048200104,
+    "words_per_second": 5189.238328505282,
+    "samples_per_second": 51.095758495616764,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 205945,
+      "all_repeats": 2377,
+      "space_repeats": 941,
+      "other_repeats": 1436,
+      "space_pct": 0.4569181092039137,
+      "affected": 743
+    },
+    "distinct3": 0.44031054895363836,
+    "speed_vs_gpt": 2.145962219476527,
+    "comparisons": {
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0935826129676627,
+          1.1252355724060843
+        ],
+        "repeat_change_pp_95": [
+          0.42057295592316457,
+          0.47981295570188787
+        ],
+        "speed_ratio_95": [
+          2.1338872450913056,
+          2.15844667274635
+        ]
+      }
+    }
+  },
+  "worker0/10-twice-early": {
+    "samples": 2048,
+    "scored_tokens": 258341,
+    "unscored": 0,
+    "gen_ppl": 15.276379007968599,
+    "words_per_sample": 102.1328125,
+    "eos_fraction": 0.00244140625,
+    "adjacent_repeat_fraction": 0.01089223638470452,
+    "unique_texts": 2048,
+    "seconds": 41.356361467009265,
+    "words_per_second": 5057.698322103533,
+    "samples_per_second": 49.52079746265221,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207120,
+      "all_repeats": 2256,
+      "space_repeats": 823,
+      "other_repeats": 1433,
+      "space_pct": 0.3973541908072615,
+      "affected": 661
+    },
+    "distinct3": 0.4321409066084107,
+    "speed_vs_gpt": 2.0915650485974706,
+    "comparisons": {
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0563298190189918,
+          1.0890236506422177
+        ],
+        "repeat_change_pp_95": [
+          0.36260927373304297,
+          0.4207823139809472
+        ],
+        "speed_ratio_95": [
+          2.080209539856137,
+          2.1029786779568664
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.9540488588849536,
+          0.9798877956985316
+        ],
+        "repeat_change_pp_95": [
+          -0.10022821099457319,
+          -0.017344961239124074
+        ],
+        "speed_ratio_95": [
+          0.9699354940753373,
+          0.9793436499145168
+        ]
+      }
+    }
+  },
+  "worker0/10-twice-early-edit": {
+    "samples": 2048,
+    "scored_tokens": 257512,
+    "unscored": 0,
+    "gen_ppl": 14.040492938294449,
+    "words_per_sample": 101.7548828125,
+    "eos_fraction": 0.0009765625,
+    "adjacent_repeat_fraction": 0.009290221278822949,
+    "unique_texts": 2048,
+    "seconds": 43.0358063489839,
+    "words_per_second": 4842.33984859262,
+    "samples_per_second": 47.588279940486224,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206346,
+      "all_repeats": 1917,
+      "space_repeats": 491,
+      "other_repeats": 1426,
+      "space_pct": 0.23794985122076512,
+      "affected": 425
+    },
+    "distinct3": 0.4227158366699625,
+    "speed_vs_gpt": 2.0025055145113426,
+    "changed_passages": 1319,
+    "comparisons": {
+      "worker0/10-twice-early": {
+        "ppl_ratio_95": [
+          0.9153641011984851,
+          0.9228428248799553
+        ],
+        "repeat_change_pp_95": [
+          -0.17713357681302866,
+          -0.14233805603344357
+        ],
+        "speed_ratio_95": [
+          0.9542303522166153,
+          0.9605599241436966
+        ]
+      },
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9713499917760383,
+          1.0003491133202702
+        ],
+        "repeat_change_pp_95": [
+          0.2091932934583276,
+          0.2548480253024379
+        ],
+        "speed_ratio_95": [
+          1.9914644360342992,
+          2.0136392096570033
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.8772856268671246,
+          0.9001429516256938
+        ],
+        "repeat_change_pp_95": [
+          -0.25693173708181694,
+          -0.18063559970834137
+        ],
+        "speed_ratio_95": [
+          0.929345637919212,
+          0.9368970774600714
+        ]
+      }
+    }
+  },
+  "worker0/10-twice-early-strict": {
+    "samples": 2048,
+    "scored_tokens": 257843,
+    "unscored": 0,
+    "gen_ppl": 14.381347805732426,
+    "words_per_sample": 101.93212890625,
+    "eos_fraction": 0.00146484375,
+    "adjacent_repeat_fraction": 0.010546226821280157,
+    "unique_texts": 2048,
+    "seconds": 42.59341620100531,
+    "words_per_second": 4901.156531207582,
+    "samples_per_second": 48.08254849376609,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206709,
+      "all_repeats": 2180,
+      "space_repeats": 744,
+      "other_repeats": 1436,
+      "space_pct": 0.35992627316662557,
+      "affected": 611
+    },
+    "distinct3": 0.42569419674486103,
+    "speed_vs_gpt": 2.0268286175905197,
+    "changed_passages": 1057,
+    "comparisons": {
+      "worker0/10-twice-early": {
+        "ppl_ratio_95": [
+          0.9382994548190938,
+          0.9444999528049964
+        ],
+        "repeat_change_pp_95": [
+          -0.04675061035412723,
+          -0.0287412450102395
+        ],
+        "speed_ratio_95": [
+          0.9659639623191014,
+          0.972060473372438
+        ]
+      },
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9951044976845679,
+          1.024653130182834
+        ],
+        "repeat_change_pp_95": [
+          0.3258365979585581,
+          0.3818151568252717
+        ],
+        "speed_ratio_95": [
+          2.0151882563940773,
+          2.038360946192787
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.8986603955263168,
+          0.9218752865578748
+        ],
+        "repeat_change_pp_95": [
+          -0.13755702549753068,
+          -0.0552755123713424
+        ],
+        "speed_ratio_95": [
+          0.9397940222403747,
+          0.9491441353113474
+        ]
+      }
+    }
+  },
+  "worker0/10-twice-coupled": {
+    "samples": 2048,
+    "scored_tokens": 258371,
+    "unscored": 0,
+    "gen_ppl": 15.049742015677326,
+    "words_per_sample": 102.62646484375,
+    "eos_fraction": 0.0009765625,
+    "adjacent_repeat_fraction": 0.01106995113654381,
+    "unique_texts": 2048,
+    "seconds": 42.25734483400447,
+    "words_per_second": 4973.786233508667,
+    "samples_per_second": 48.46494752675457,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 208131,
+      "all_repeats": 2304,
+      "space_repeats": 912,
+      "other_repeats": 1392,
+      "space_pct": 0.43818556582152585,
+      "affected": 728
+    },
+    "distinct3": 0.4387940781141579,
+    "speed_vs_gpt": 2.056863969078192,
+    "comparisons": {
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0423555819672348,
+          1.0712542733506911
+        ],
+        "repeat_change_pp_95": [
+          0.40631793414606154,
+          0.4582872426387152
+        ],
+        "speed_ratio_95": [
+          2.0456770708768524,
+          2.068377459778637
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.9405416666949006,
+          0.9648968492892037
+        ],
+        "repeat_change_pp_95": [
+          -0.058492350442729824,
+          0.02191686524479119
+        ],
+        "speed_ratio_95": [
+          0.9539597747144835,
+          0.962958156593963
+        ]
+      }
+    }
+  },
+  "worker0/10-twice-coupled-edit": {
+    "samples": 2048,
+    "scored_tokens": 257675,
+    "unscored": 0,
+    "gen_ppl": 13.882271097824347,
+    "words_per_sample": 102.291015625,
+    "eos_fraction": 0.0,
+    "adjacent_repeat_fraction": 0.009520641715354505,
+    "unique_texts": 2048,
+    "seconds": 43.65324827200675,
+    "words_per_second": 4799.001409806648,
+    "samples_per_second": 46.91517999390914,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207444,
+      "all_repeats": 1975,
+      "space_repeats": 601,
+      "other_repeats": 1374,
+      "space_pct": 0.2897167428318004,
+      "affected": 509
+    },
+    "distinct3": 0.42967243763267055,
+    "speed_vs_gpt": 1.9845832981091946,
+    "changed_passages": 1279,
+    "comparisons": {
+      "worker0/10-twice-coupled": {
+        "ppl_ratio_95": [
+          0.918716510887416,
+          0.9260398802426343
+        ],
+        "repeat_change_pp_95": [
+          -0.16436085967839023,
+          -0.13330081681987793
+        ],
+        "speed_ratio_95": [
+          0.9616938710698434,
+          0.9681268354827128
+        ]
+      },
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9617603190425271,
+          0.987772767586976
+        ],
+        "repeat_change_pp_95": [
+          0.2607009172023644,
+          0.30629199454921113
+        ],
+        "speed_ratio_95": [
+          1.9739544758066203,
+          1.9954293588716505
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.86818792513955,
+          0.8894740665169246
+        ],
+        "repeat_change_pp_95": [
+          -0.20465516100955647,
+          -0.1293788120892803
+        ],
+        "speed_ratio_95": [
+          0.9207343243174715,
+          0.9287485005100354
+        ]
+      }
+    }
+  },
+  "worker0/9-early": {
+    "samples": 2048,
+    "scored_tokens": 258219,
+    "unscored": 0,
+    "gen_ppl": 15.921266177264542,
+    "words_per_sample": 102.22314453125,
+    "eos_fraction": 0.00244140625,
+    "adjacent_repeat_fraction": 0.015180531101517089,
+    "unique_texts": 2048,
+    "seconds": 29.35501240997837,
+    "words_per_second": 7131.763293986434,
+    "samples_per_second": 69.76662013959302,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207305,
+      "all_repeats": 3147,
+      "space_repeats": 1672,
+      "other_repeats": 1475,
+      "space_pct": 0.8065410868044669,
+      "affected": 1123
+    },
+    "distinct3": 0.4346891945219895,
+    "speed_vs_gpt": 2.9492757160669267,
+    "comparisons": {
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.100131025098593,
+          1.1359751739825121
+        ],
+        "repeat_change_pp_95": [
+          0.7619625336480285,
+          0.8392168128305421
+        ],
+        "speed_ratio_95": [
+          2.932265291879243,
+          2.9666392428294683
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.9931424822444944,
+          1.022245521796537
+        ],
+        "repeat_change_pp_95": [
+          0.30404294948009086,
+          0.39626425158095124
+        ],
+        "speed_ratio_95": [
+          1.3678303570562167,
+          1.3805594096580835
+        ]
+      }
+    }
+  },
+  "worker0/9-early-edit": {
+    "samples": 2048,
+    "scored_tokens": 257356,
+    "unscored": 0,
+    "gen_ppl": 14.206374611057601,
+    "words_per_sample": 101.69873046875,
+    "eos_fraction": 0.0009765625,
+    "adjacent_repeat_fraction": 0.011312557278003793,
+    "unique_texts": 2048,
+    "seconds": 30.693664298982185,
+    "words_per_second": 6785.73265059482,
+    "samples_per_second": 66.72386783313821,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206231,
+      "all_repeats": 2333,
+      "space_repeats": 874,
+      "other_repeats": 1459,
+      "space_pct": 0.4237966164155728,
+      "affected": 672
+    },
+    "distinct3": 0.42260129393730134,
+    "speed_vs_gpt": 2.806177896986135,
+    "changed_passages": 1526,
+    "comparisons": {
+      "worker0/9-early": {
+        "ppl_ratio_95": [
+          0.8875978335408233,
+          0.8969681377685461
+        ],
+        "repeat_change_pp_95": [
+          -0.4122089706580073,
+          -0.354539194758012
+        ],
+        "speed_ratio_95": [
+          0.947013687796888,
+          0.9558330988598123
+        ]
+      },
+      "worker0/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9824341342095639,
+          1.0123100448165891
+        ],
+        "repeat_change_pp_95": [
+          0.3880263937549348,
+          0.44630005417195295
+        ],
+        "speed_ratio_95": [
+          2.7892440970430883,
+          2.8226735656601685
+        ]
+      },
+      "worker0/12-plain": {
+        "ppl_ratio_95": [
+          0.8875427104165681,
+          0.910893366218661
+        ],
+        "repeat_change_pp_95": [
+          -0.07288652479375028,
+          0.008058827165287958
+        ],
+        "speed_ratio_95": [
+          1.3007393894948152,
+          1.3143621238271668
+        ]
+      }
+    }
+  },
+  "worker1/GPT-Neo": {
+    "samples": 2048,
+    "scored_tokens": 254507,
+    "unscored": 2,
+    "gen_ppl": 14.2407658997624,
+    "words_per_sample": 99.701171875,
+    "eos_fraction": 0.0439453125,
+    "adjacent_repeat_fraction": 0.002616972227444074,
+    "unique_texts": 2047,
+    "seconds": 87.09393378300956,
+    "words_per_second": 2344.4571984625795,
+    "samples_per_second": 23.514840942912233,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 202142,
+      "all_repeats": 529,
+      "space_repeats": 13,
+      "other_repeats": 516,
+      "space_pct": 0.006431122676138556,
+      "affected": 13
+    },
+    "distinct3": 0.5993822964976812
+  },
+  "worker1/12-plain": {
+    "samples": 2048,
+    "scored_tokens": 258261,
+    "unscored": 0,
+    "gen_ppl": 15.797798309131847,
+    "words_per_sample": 101.55908203125,
+    "eos_fraction": 0.00390625,
+    "adjacent_repeat_fraction": 0.011541916531112676,
+    "unique_texts": 2048,
+    "seconds": 37.17883092399279,
+    "words_per_second": 5594.393229448613,
+    "samples_per_second": 55.085110238857844,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 205945,
+      "all_repeats": 2377,
+      "space_repeats": 941,
+      "other_repeats": 1436,
+      "space_pct": 0.4569181092039137,
+      "affected": 743
+    },
+    "distinct3": 0.44031054895363836,
+    "speed_vs_gpt": 2.386221097624319,
+    "comparisons": {
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0935826129676627,
+          1.1252355724060843
+        ],
+        "repeat_change_pp_95": [
+          0.42057295592316457,
+          0.47981295570188787
+        ],
+        "speed_ratio_95": [
+          2.3667616907899496,
+          2.405605550014106
+        ]
+      }
+    }
+  },
+  "worker1/10-twice-early": {
+    "samples": 2048,
+    "scored_tokens": 258341,
+    "unscored": 0,
+    "gen_ppl": 15.276379007968599,
+    "words_per_sample": 102.1328125,
+    "eos_fraction": 0.00244140625,
+    "adjacent_repeat_fraction": 0.01089223638470452,
+    "unique_texts": 2048,
+    "seconds": 38.56236889498905,
+    "words_per_second": 5424.148100693579,
+    "samples_per_second": 53.10877051088335,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207120,
+      "all_repeats": 2256,
+      "space_repeats": 823,
+      "other_repeats": 1433,
+      "space_pct": 0.3973541908072615,
+      "affected": 661
+    },
+    "distinct3": 0.4321409066084107,
+    "speed_vs_gpt": 2.3136050870327525,
+    "comparisons": {
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0563298190189918,
+          1.0890236506422177
+        ],
+        "repeat_change_pp_95": [
+          0.36260927373304297,
+          0.4207823139809472
+        ],
+        "speed_ratio_95": [
+          2.2938593505792855,
+          2.332622027996102
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.9540488588849536,
+          0.9798877956985316
+        ],
+        "repeat_change_pp_95": [
+          -0.10022821099457319,
+          -0.017344961239124074
+        ],
+        "speed_ratio_95": [
+          0.9640893716447524,
+          0.9747193980569939
+        ]
+      }
+    }
+  },
+  "worker1/10-twice-early-edit": {
+    "samples": 2048,
+    "scored_tokens": 257586,
+    "unscored": 0,
+    "gen_ppl": 13.808227918441046,
+    "words_per_sample": 101.76025390625,
+    "eos_fraction": 0.00048828125,
+    "adjacent_repeat_fraction": 0.006983043948109345,
+    "unique_texts": 2048,
+    "seconds": 39.64454233601282,
+    "words_per_second": 5256.839598087286,
+    "samples_per_second": 51.65906526658554,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206357,
+      "all_repeats": 1441,
+      "space_repeats": 22,
+      "other_repeats": 1419,
+      "space_pct": 0.01066113579864022,
+      "affected": 21
+    },
+    "distinct3": 0.42037795691819746,
+    "speed_vs_gpt": 2.2422416589795513,
+    "changed_passages": 1411,
+    "comparisons": {
+      "worker1/10-twice-early": {
+        "ppl_ratio_95": [
+          0.8996316024563499,
+          0.9080442770785496
+        ],
+        "repeat_change_pp_95": [
+          -0.4160072887560413,
+          -0.35911027113496435
+        ],
+        "speed_ratio_95": [
+          0.9648246620155095,
+          0.9737925020614286
+        ]
+      },
+      "worker0/10-twice-early-edit": {
+        "ppl_ratio_95": [
+          0.9807292843937946,
+          0.9860961767178036
+        ],
+        "repeat_change_pp_95": [
+          -0.25011565304781497,
+          -0.20544963453581971
+        ],
+        "speed_ratio_95": [
+          1.081404389527597,
+          1.0894616473054155
+        ]
+      },
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9555372782008721,
+          0.9838858995926404
+        ],
+        "repeat_change_pp_95": [
+          -0.0016689616719684352,
+          0.010112736690490187
+        ],
+        "speed_ratio_95": [
+          2.2237989919655483,
+          2.260445178118011
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.862868562302342,
+          0.8852085358725138
+        ],
+        "repeat_change_pp_95": [
+          -0.4759950634391065,
+          -0.4161702404661707
+        ],
+        "speed_ratio_95": [
+          0.9346584597324165,
+          0.9443740477482953
+        ]
+      }
+    }
+  },
+  "worker1/10-twice-early-strict": {
+    "samples": 2048,
+    "scored_tokens": 257641,
+    "unscored": 0,
+    "gen_ppl": 14.065437265411656,
+    "words_per_sample": 101.77685546875,
+    "eos_fraction": 0.0009765625,
+    "adjacent_repeat_fraction": 0.007117558420667568,
+    "unique_texts": 2048,
+    "seconds": 39.76298435401986,
+    "words_per_second": 5242.036114397629,
+    "samples_per_second": 51.50518838742435,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206391,
+      "all_repeats": 1469,
+      "space_repeats": 49,
+      "other_repeats": 1420,
+      "space_pct": 0.023741345310599783,
+      "affected": 41
+    },
+    "distinct3": 0.42247104133735924,
+    "speed_vs_gpt": 2.235927411187199,
+    "changed_passages": 1286,
+    "comparisons": {
+      "worker1/10-twice-early": {
+        "ppl_ratio_95": [
+          0.9170663964400507,
+          0.9243411834231927
+        ],
+        "repeat_change_pp_95": [
+          -0.40117603155663406,
+          -0.3478643183894179
+        ],
+        "speed_ratio_95": [
+          0.9583527337208175,
+          0.9728538222655141
+        ]
+      },
+      "worker0/10-twice-early-strict": {
+        "ppl_ratio_95": [
+          0.9753961918851344,
+          0.9806168779050587
+        ],
+        "repeat_change_pp_95": [
+          -0.36304354543218353,
+          -0.31020138301278344
+        ],
+        "speed_ratio_95": [
+          1.061092268363956,
+          1.0758259006765416
+        ]
+      },
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9732188732024726,
+          1.002248613617745
+        ],
+        "repeat_change_pp_95": [
+          0.008556202590014461,
+          0.02698182544353141
+        ],
+        "speed_ratio_95": [
+          2.2125085400616014,
+          2.257238799114003
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.8787308610299304,
+          0.9017485641753359
+        ],
+        "repeat_change_pp_95": [
+          -0.46411940973647886,
+          -0.4020742339767651
+        ],
+        "speed_ratio_95": [
+          0.9294075184178245,
+          0.9431832058790127
+        ]
+      }
+    }
+  },
+  "worker1/10-twice-coupled": {
+    "samples": 2048,
+    "scored_tokens": 258371,
+    "unscored": 0,
+    "gen_ppl": 15.049742015677326,
+    "words_per_sample": 102.62646484375,
+    "eos_fraction": 0.0009765625,
+    "adjacent_repeat_fraction": 0.01106995113654381,
+    "unique_texts": 2048,
+    "seconds": 39.261004677005985,
+    "words_per_second": 5353.378033219197,
+    "samples_per_second": 52.16371860191987,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 208131,
+      "all_repeats": 2304,
+      "space_repeats": 912,
+      "other_repeats": 1392,
+      "space_pct": 0.43818556582152585,
+      "affected": 728
+    },
+    "distinct3": 0.4387940781141579,
+    "speed_vs_gpt": 2.2834189665436297,
+    "comparisons": {
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.0423555819672348,
+          1.0712542733506911
+        ],
+        "repeat_change_pp_95": [
+          0.40631793414606154,
+          0.4582872426387152
+        ],
+        "speed_ratio_95": [
+          2.2654058619953674,
+          2.3015003620642394
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.9405416666949006,
+          0.9648968492892037
+        ],
+        "repeat_change_pp_95": [
+          -0.058492350442729824,
+          0.02191686524479119
+        ],
+        "speed_ratio_95": [
+          0.953095890678171,
+          0.9610525665492302
+        ]
+      }
+    }
+  },
+  "worker1/10-twice-coupled-edit": {
+    "samples": 2048,
+    "scored_tokens": 257622,
+    "unscored": 0,
+    "gen_ppl": 13.64475154419629,
+    "words_per_sample": 102.22705078125,
+    "eos_fraction": 0.0,
+    "adjacent_repeat_fraction": 0.00673860298196447,
+    "unique_texts": 2048,
+    "seconds": 40.28974766200554,
+    "words_per_second": 5196.38399714858,
+    "samples_per_second": 50.831790190915655,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207313,
+      "all_repeats": 1397,
+      "space_repeats": 28,
+      "other_repeats": 1369,
+      "space_pct": 0.013506147709019695,
+      "affected": 26
+    },
+    "distinct3": 0.4269018098555526,
+    "speed_vs_gpt": 2.216455050045786,
+    "changed_passages": 1402,
+    "comparisons": {
+      "worker1/10-twice-coupled": {
+        "ppl_ratio_95": [
+          0.902544439964345,
+          0.9105590590466747
+        ],
+        "repeat_change_pp_95": [
+          -0.4516884590797509,
+          -0.3994237199706802
+        ],
+        "speed_ratio_95": [
+          0.9675301483207726,
+          0.9737276259626655
+        ]
+      },
+      "worker0/10-twice-coupled-edit": {
+        "ppl_ratio_95": [
+          0.9801666610446657,
+          0.9854731559180707
+        ],
+        "repeat_change_pp_95": [
+          -0.2992223657753829,
+          -0.25397716367965434
+        ],
+        "speed_ratio_95": [
+          1.0791310342254679,
+          1.086187647834918
+        ]
+      },
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9456053036416371,
+          0.9707793832394468
+        ],
+        "repeat_change_pp_95": [
+          0.0007667665968755197,
+          0.013318899901405406
+        ],
+        "speed_ratio_95": [
+          2.1986209988528658,
+          2.234078133853422
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.8534926394013314,
+          0.8741003106696834
+        ],
+        "repeat_change_pp_95": [
+          -0.47366968075540644,
+          -0.41298022732659306
+        ],
+        "speed_ratio_95": [
+          0.9247385569045528,
+          0.9330192058074541
+        ]
+      }
+    }
+  },
+  "worker1/9-early": {
+    "samples": 2048,
+    "scored_tokens": 258219,
+    "unscored": 0,
+    "gen_ppl": 15.921266177264542,
+    "words_per_sample": 102.22314453125,
+    "eos_fraction": 0.00244140625,
+    "adjacent_repeat_fraction": 0.015180531101517089,
+    "unique_texts": 2048,
+    "seconds": 27.952748024988978,
+    "words_per_second": 7489.531970625723,
+    "samples_per_second": 73.26649952874563,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 207305,
+      "all_repeats": 3147,
+      "space_repeats": 1672,
+      "other_repeats": 1475,
+      "space_pct": 0.8065410868044669,
+      "affected": 1123
+    },
+    "distinct3": 0.4346891945219895,
+    "speed_vs_gpt": 3.194569717688649,
+    "comparisons": {
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          1.100131025098593,
+          1.1359751739825121
+        ],
+        "repeat_change_pp_95": [
+          0.7619625336480285,
+          0.8392168128305421
+        ],
+        "speed_ratio_95": [
+          3.167146454019064,
+          3.2216446379636507
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.9931424822444944,
+          1.022245521796537
+        ],
+        "repeat_change_pp_95": [
+          0.30404294948009086,
+          0.39626425158095124
+        ],
+        "speed_ratio_95": [
+          1.3318880938716107,
+          1.3455065217559383
+        ]
+      }
+    }
+  },
+  "worker1/9-early-edit": {
+    "samples": 2048,
+    "scored_tokens": 257299,
+    "unscored": 0,
+    "gen_ppl": 13.808240840836543,
+    "words_per_sample": 101.62255859375,
+    "eos_fraction": 0.0,
+    "adjacent_repeat_fraction": 0.007637995875288123,
+    "unique_texts": 2048,
+    "seconds": 29.059921821994067,
+    "words_per_second": 7161.856844448964,
+    "samples_per_second": 70.47506915348845,
+    "repeats": {
+      "samples": 2048,
+      "word_pairs": 206075,
+      "all_repeats": 1574,
+      "space_repeats": 135,
+      "other_repeats": 1439,
+      "space_pct": 0.06551012980710906,
+      "affected": 114
+    },
+    "distinct3": 0.41860636092281905,
+    "speed_vs_gpt": 3.0548038365321752,
+    "changed_passages": 1660,
+    "comparisons": {
+      "worker1/9-early": {
+        "ppl_ratio_95": [
+          0.8626871928887341,
+          0.871885297186498
+        ],
+        "repeat_change_pp_95": [
+          -0.7779076624355749,
+          -0.704981524924332
+        ],
+        "speed_ratio_95": [
+          0.9508051711916999,
+          0.9613546796052745
+        ]
+      },
+      "worker0/9-early-edit": {
+        "ppl_ratio_95": [
+          0.9684608062017039,
+          0.9753891240201492
+        ],
+        "repeat_change_pp_95": [
+          -0.38853658495160864,
+          -0.32851415241926846
+        ],
+        "speed_ratio_95": [
+          1.0500179652371,
+          1.060441631991469
+        ]
+      },
+      "worker1/GPT-Neo": {
+        "ppl_ratio_95": [
+          0.9554190142621749,
+          0.9841135703684202
+        ],
+        "repeat_change_pp_95": [
+          0.0454366670417148,
+          0.07311530947710719
+        ],
+        "speed_ratio_95": [
+          3.028452790294118,
+          3.0808010190827173
+        ]
+      },
+      "worker1/12-plain": {
+        "ppl_ratio_95": [
+          0.8626931146045543,
+          0.8852799704445632
+        ],
+        "repeat_change_pp_95": [
+          -0.42337272466903575,
+          -0.35851457231095624
+        ],
+        "speed_ratio_95": [
+          1.2732885230792452,
+          1.286804166856902
+        ]
+      }
+    }
+  }
+}

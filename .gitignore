@@ -1,0 +1,39 @@
+# Model downloads, environments, credentials and generated outputs
+.cache/
+.venv/
+.env*
+.kaggle/
+kaggle.json
+__pycache__/
+*.py[cod]
+*.pt
+*.bin
+*.safetensors
+*.pickle
+*.zip
+*.log
+*.html
+/kaggle/*/
+# Only selected, reviewed reports are added explicitly to Git.
+/results/
+
+# Older experiments and local documents share this workspace.
+/*_PROTOCOL.txt
+/*.pdf
+/*.docx
+/*.png
+/make_printable_tracker.py
+/kaggle/kernel-metadata.json
+/kaggle/experiment.py
+/kaggle/inspect_sessions.py
+/kaggle/research.py
+/kaggle/*stage3b*.py
+/tests/*stage3b*.py
+/tests/check_official_cpu.py
+/tests/check_research.py
+/tests/check_results.py
+/tests/run_cpu_fallback.py
+/tests/view_edits.py
+
+# The separate upstream checkout retains its own Git history.
+/upstream/

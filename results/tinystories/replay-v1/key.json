@@ -1,0 +1,314 @@
+[
+  {
+    "id": 0,
+    "A": {
+      "model": "8-graph",
+      "seed": 9004,
+      "index": 8
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9001,
+      "index": 3
+    }
+  },
+  {
+    "id": 1,
+    "A": {
+      "model": "8-graph",
+      "seed": 9064,
+      "index": 2
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9068,
+      "index": 15
+    }
+  },
+  {
+    "id": 2,
+    "A": {
+      "model": "8-graph",
+      "seed": 9009,
+      "index": 12
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9009,
+      "index": 2
+    }
+  },
+  {
+    "id": 3,
+    "A": {
+      "model": "8-graph",
+      "seed": 9069,
+      "index": 12
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9070,
+      "index": 8
+    }
+  },
+  {
+    "id": 4,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9012,
+      "index": 8
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9010,
+      "index": 2
+    }
+  },
+  {
+    "id": 5,
+    "A": {
+      "model": "8-graph",
+      "seed": 9074,
+      "index": 5
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9074,
+      "index": 10
+    }
+  },
+  {
+    "id": 6,
+    "A": {
+      "model": "8-graph",
+      "seed": 9018,
+      "index": 3
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9019,
+      "index": 3
+    }
+  },
+  {
+    "id": 7,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9082,
+      "index": 12
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9083,
+      "index": 7
+    }
+  },
+  {
+    "id": 8,
+    "A": {
+      "model": "8-graph",
+      "seed": 9023,
+      "index": 3
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9020,
+      "index": 4
+    }
+  },
+  {
+    "id": 9,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9085,
+      "index": 15
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9088,
+      "index": 7
+    }
+  },
+  {
+    "id": 10,
+    "A": {
+      "model": "8-graph",
+      "seed": 9025,
+      "index": 12
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9029,
+      "index": 5
+    }
+  },
+  {
+    "id": 11,
+    "A": {
+      "model": "8-graph",
+      "seed": 9091,
+      "index": 7
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9091,
+      "index": 3
+    }
+  },
+  {
+    "id": 12,
+    "A": {
+      "model": "8-graph",
+      "seed": 9033,
+      "index": 2
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9030,
+      "index": 5
+    }
+  },
+  {
+    "id": 13,
+    "A": {
+      "model": "8-graph",
+      "seed": 9098,
+      "index": 8
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9098,
+      "index": 5
+    }
+  },
+  {
+    "id": 14,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9037,
+      "index": 10
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9037,
+      "index": 0
+    }
+  },
+  {
+    "id": 15,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9102,
+      "index": 14
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9099,
+      "index": 15
+    }
+  },
+  {
+    "id": 16,
+    "A": {
+      "model": "8-graph",
+      "seed": 9042,
+      "index": 7
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9043,
+      "index": 3
+    }
+  },
+  {
+    "id": 17,
+    "A": {
+      "model": "8-graph",
+      "seed": 9104,
+      "index": 8
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9108,
+      "index": 3
+    }
+  },
+  {
+    "id": 18,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9048,
+      "index": 1
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9045,
+      "index": 12
+    }
+  },
+  {
+    "id": 19,
+    "A": {
+      "model": "8-graph",
+      "seed": 9109,
+      "index": 7
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9113,
+      "index": 11
+    }
+  },
+  {
+    "id": 20,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9053,
+      "index": 9
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9053,
+      "index": 3
+    }
+  },
+  {
+    "id": 21,
+    "A": {
+      "model": "8-graph",
+      "seed": 9116,
+      "index": 13
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9114,
+      "index": 10
+    }
+  },
+  {
+    "id": 22,
+    "A": {
+      "model": "6-sncm-graph",
+      "seed": 9055,
+      "index": 0
+    },
+    "B": {
+      "model": "8-graph",
+      "seed": 9056,
+      "index": 14
+    }
+  },
+  {
+    "id": 23,
+    "A": {
+      "model": "8-graph",
+      "seed": 9123,
+      "index": 5
+    },
+    "B": {
+      "model": "6-sncm-graph",
+      "seed": 9123,
+      "index": 6
+    }
+  }
+]

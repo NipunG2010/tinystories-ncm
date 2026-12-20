@@ -1,0 +1,758 @@
+{
+  "8-graph": {
+    "mean_words": 101.85302734375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 204499,
+      "unique": 84282,
+      "repeated_within": 4803,
+      "shared": 115414,
+      "distinct3": 0.4121389346647172
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 63444,
+      "repeated_within": 2803,
+      "shared": 91157,
+      "distinct3": 0.4030647251658154
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 57109,
+      "repeated_within": 1951,
+      "shared": 57984,
+      "distinct3": 0.48792761696456033
+    },
+    "repeated_six": 72
+  },
+  "6-sncm-graph": {
+    "mean_words": 103.2802734375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207422,
+      "unique": 132647,
+      "repeated_within": 718,
+      "shared": 74057,
+      "distinct3": 0.6395030421073946
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 103278,
+      "repeated_within": 357,
+      "shared": 53769,
+      "distinct3": 0.6561332621788518
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 85533,
+      "repeated_within": 249,
+      "shared": 31262,
+      "distinct3": 0.7307764601346503
+    },
+    "repeated_six": 0
+  },
+  "8-graph-direct-fold": {
+    "mean_words": 100.8759765625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 202498,
+      "unique": 82027,
+      "repeated_within": 4787,
+      "shared": 115684,
+      "distinct3": 0.4050756056849944
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 62538,
+      "repeated_within": 2862,
+      "shared": 92004,
+      "distinct3": 0.39730883586185867
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 56292,
+      "repeated_within": 2039,
+      "shared": 58713,
+      "distinct3": 0.4809473360445644
+    },
+    "repeated_six": 75
+  },
+  "8-graph-flat85": {
+    "mean_words": 103.13525390625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207125,
+      "unique": 98830,
+      "repeated_within": 3845,
+      "shared": 104450,
+      "distinct3": 0.4771514785757393
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 74451,
+      "repeated_within": 2174,
+      "shared": 80779,
+      "distinct3": 0.4729930624380575
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 65512,
+      "repeated_within": 1548,
+      "shared": 49984,
+      "distinct3": 0.55972113051502
+    },
+    "repeated_six": 50
+  },
+  "8-graph-direct-flat85-fold": {
+    "mean_words": 102.0908203125,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 204986,
+      "unique": 96070,
+      "repeated_within": 3826,
+      "shared": 105090,
+      "distinct3": 0.46866615281043583
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 73196,
+      "repeated_within": 2202,
+      "shared": 82006,
+      "distinct3": 0.4650199486671241
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 64373,
+      "repeated_within": 1598,
+      "shared": 51073,
+      "distinct3": 0.5499897474454052
+    },
+    "repeated_six": 55
+  },
+  "8-graph-flat95": {
+    "mean_words": 103.31298828125,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207489,
+      "unique": 103713,
+      "repeated_within": 3570,
+      "shared": 100206,
+      "distinct3": 0.49984818472304554
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 77888,
+      "repeated_within": 1972,
+      "shared": 77544,
+      "distinct3": 0.4948285939366217
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 68201,
+      "repeated_within": 1371,
+      "shared": 47472,
+      "distinct3": 0.5826953966029869
+    },
+    "repeated_six": 36
+  },
+  "8-graph-direct-flat95-fold": {
+    "mean_words": 102.19140625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 205192,
+      "unique": 100958,
+      "repeated_within": 3491,
+      "shared": 100743,
+      "distinct3": 0.4920172326406488
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 76882,
+      "repeated_within": 1990,
+      "shared": 78532,
+      "distinct3": 0.4884373967624711
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 67198,
+      "repeated_within": 1389,
+      "shared": 48457,
+      "distinct3": 0.5741259697207888
+    },
+    "repeated_six": 29
+  },
+  "8-graph-flat100": {
+    "mean_words": 103.36572265625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207597,
+      "unique": 105723,
+      "repeated_within": 3421,
+      "shared": 98453,
+      "distinct3": 0.5092703651786875
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 79375,
+      "repeated_within": 1853,
+      "shared": 76176,
+      "distinct3": 0.504275621966405
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 69284,
+      "repeated_within": 1260,
+      "shared": 46500,
+      "distinct3": 0.5919483271248419
+    },
+    "repeated_six": 39
+  },
+  "8-graph-direct-flat100-fold": {
+    "mean_words": 102.11572265625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 205037,
+      "unique": 102836,
+      "repeated_within": 3308,
+      "shared": 98893,
+      "distinct3": 0.5015485010022581
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 78483,
+      "repeated_within": 1865,
+      "shared": 77056,
+      "distinct3": 0.49860867576427537
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 68482,
+      "repeated_within": 1283,
+      "shared": 47279,
+      "distinct3": 0.5850962031372817
+    },
+    "repeated_six": 42
+  },
+  "8-graph-flat105": {
+    "mean_words": 103.3505859375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207566,
+      "unique": 108183,
+      "repeated_within": 3322,
+      "shared": 96061,
+      "distinct3": 0.5211980767563088
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 81328,
+      "repeated_within": 1851,
+      "shared": 74225,
+      "distinct3": 0.5166831846712917
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 70580,
+      "repeated_within": 1259,
+      "shared": 45205,
+      "distinct3": 0.6030210860872834
+    },
+    "repeated_six": 41
+  },
+  "8-graph-direct-flat105-fold": {
+    "mean_words": 101.95361328125,
+    "eligible": 2047,
+    "sampled": 2018,
+    "full": {
+      "total": 204705,
+      "unique": 105339,
+      "repeated_within": 3145,
+      "shared": 96221,
+      "distinct3": 0.5145892870227889
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 80498,
+      "repeated_within": 1802,
+      "shared": 75104,
+      "distinct3": 0.5114101293486824
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 69919,
+      "repeated_within": 1214,
+      "shared": 45911,
+      "distinct3": 0.5973736372646185
+    },
+    "repeated_six": 36
+  },
+  "8-graph-flat110": {
+    "mean_words": 103.478515625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207828,
+      "unique": 110759,
+      "repeated_within": 3152,
+      "shared": 93917,
+      "distinct3": 0.5329358892930692
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 83327,
+      "repeated_within": 1751,
+      "shared": 72326,
+      "distinct3": 0.5293829889964677
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 72213,
+      "repeated_within": 1168,
+      "shared": 43663,
+      "distinct3": 0.6169731041317795
+    },
+    "repeated_six": 27
+  },
+  "8-graph-direct-flat110-fold": {
+    "mean_words": 101.837890625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 204468,
+      "unique": 107748,
+      "repeated_within": 2988,
+      "shared": 93732,
+      "distinct3": 0.5269675450437232
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 82472,
+      "repeated_within": 1718,
+      "shared": 73214,
+      "distinct3": 0.5239511067063098
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 71548,
+      "repeated_within": 1159,
+      "shared": 44337,
+      "distinct3": 0.6112914801271316
+    },
+    "repeated_six": 28
+  },
+  "8-graph-flat120": {
+    "mean_words": 103.36474609375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207595,
+      "unique": 114940,
+      "repeated_within": 2813,
+      "shared": 89842,
+      "distinct3": 0.5536742214407862
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 86772,
+      "repeated_within": 1544,
+      "shared": 69088,
+      "distinct3": 0.5512693451246474
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 74690,
+      "repeated_within": 1007,
+      "shared": 41347,
+      "distinct3": 0.6381360855746557
+    },
+    "repeated_six": 28
+  },
+  "8-graph-direct-flat120-fold": {
+    "mean_words": 101.13232421875,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 203023,
+      "unique": 111901,
+      "repeated_within": 2560,
+      "shared": 88562,
+      "distinct3": 0.5511740049156992
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 86447,
+      "repeated_within": 1525,
+      "shared": 69432,
+      "distinct3": 0.5492045945465173
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 74412,
+      "repeated_within": 991,
+      "shared": 41641,
+      "distinct3": 0.635760910426848
+    },
+    "repeated_six": 19
+  },
+  "8-graph-flat135": {
+    "mean_words": 103.28125,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207424,
+      "unique": 121566,
+      "repeated_within": 2490,
+      "shared": 83368,
+      "distinct3": 0.586074899722308
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 91477,
+      "repeated_within": 1394,
+      "shared": 64533,
+      "distinct3": 0.5811605804172703
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 78001,
+      "repeated_within": 863,
+      "shared": 38180,
+      "distinct3": 0.6664245924609549
+    },
+    "repeated_six": 25
+  },
+  "8-graph-direct-flat135-fold": {
+    "mean_words": 99.6328125,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 199952,
+      "unique": 118623,
+      "repeated_within": 1998,
+      "shared": 79331,
+      "distinct3": 0.5932573817716252
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 93076,
+      "repeated_within": 1251,
+      "shared": 63077,
+      "distinct3": 0.5913191532616706
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 79304,
+      "repeated_within": 780,
+      "shared": 36960,
+      "distinct3": 0.6775571579918663
+    },
+    "repeated_six": 10
+  },
+  "8-graph-first2t100": {
+    "mean_words": 102.90087890625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 206645,
+      "unique": 96904,
+      "repeated_within": 4535,
+      "shared": 105206,
+      "distinct3": 0.46893948559123133
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 73594,
+      "repeated_within": 2473,
+      "shared": 81337,
+      "distinct3": 0.4675484739904958
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 64666,
+      "repeated_within": 1761,
+      "shared": 50617,
+      "distinct3": 0.5524930795256485
+    },
+    "repeated_six": 67
+  },
+  "8-graph-direct-first2t100-fold": {
+    "mean_words": 101.8935546875,
+    "eligible": 2047,
+    "sampled": 2018,
+    "full": {
+      "total": 204582,
+      "unique": 94334,
+      "repeated_within": 4537,
+      "shared": 105711,
+      "distinct3": 0.46110606016169553
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 72465,
+      "repeated_within": 2555,
+      "shared": 82384,
+      "distinct3": 0.4603758481360067
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 63745,
+      "repeated_within": 1836,
+      "shared": 51463,
+      "distinct3": 0.5446242438740986
+    },
+    "repeated_six": 72
+  },
+  "8-graph-first2t125": {
+    "mean_words": 102.8447265625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 206530,
+      "unique": 100354,
+      "repeated_within": 4481,
+      "shared": 101695,
+      "distinct3": 0.4859051953711325
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 76524,
+      "repeated_within": 2462,
+      "shared": 78418,
+      "distinct3": 0.48616299458717693
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 66785,
+      "repeated_within": 1763,
+      "shared": 48496,
+      "distinct3": 0.5705973821810602
+    },
+    "repeated_six": 59
+  },
+  "8-graph-direct-first2t125-fold": {
+    "mean_words": 101.85986328125,
+    "eligible": 2047,
+    "sampled": 2018,
+    "full": {
+      "total": 204513,
+      "unique": 97652,
+      "repeated_within": 4470,
+      "shared": 102391,
+      "distinct3": 0.4774855388166033
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 75265,
+      "repeated_within": 2575,
+      "shared": 79564,
+      "distinct3": 0.4781644685014358
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 65766,
+      "repeated_within": 1848,
+      "shared": 49430,
+      "distinct3": 0.5618912545709306
+    },
+    "repeated_six": 55
+  },
+  "8-graph-first2t150": {
+    "mean_words": 102.94287109375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 206731,
+      "unique": 102974,
+      "repeated_within": 4442,
+      "shared": 99315,
+      "distinct3": 0.4981062346721101
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 78417,
+      "repeated_within": 2515,
+      "shared": 76472,
+      "distinct3": 0.4981893725699474
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 68147,
+      "repeated_within": 1740,
+      "shared": 47157,
+      "distinct3": 0.5822340316462186
+    },
+    "repeated_six": 57
+  },
+  "8-graph-direct-first2t150-fold": {
+    "mean_words": 101.861328125,
+    "eligible": 2045,
+    "sampled": 2018,
+    "full": {
+      "total": 204516,
+      "unique": 99866,
+      "repeated_within": 4470,
+      "shared": 100180,
+      "distinct3": 0.48830409356725146
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 76862,
+      "repeated_within": 2628,
+      "shared": 77914,
+      "distinct3": 0.4883103351884323
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 66887,
+      "repeated_within": 1799,
+      "shared": 48358,
+      "distinct3": 0.5714688493216227
+    },
+    "repeated_six": 69
+  },
+  "8-graph-first4t100": {
+    "mean_words": 103.4365234375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207742,
+      "unique": 103981,
+      "repeated_within": 3777,
+      "shared": 99984,
+      "distinct3": 0.5005295029411482
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 78241,
+      "repeated_within": 2016,
+      "shared": 77147,
+      "distinct3": 0.49707123071840614
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 68358,
+      "repeated_within": 1396,
+      "shared": 47290,
+      "distinct3": 0.5840367724958135
+    },
+    "repeated_six": 48
+  },
+  "8-graph-direct-first4t100-fold": {
+    "mean_words": 102.361328125,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 205540,
+      "unique": 101286,
+      "repeated_within": 3684,
+      "shared": 100570,
+      "distinct3": 0.49277999416172036
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 77255,
+      "repeated_within": 2025,
+      "shared": 78124,
+      "distinct3": 0.49080709511829435
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 67541,
+      "repeated_within": 1394,
+      "shared": 48109,
+      "distinct3": 0.5770564915758176
+    },
+    "repeated_six": 42
+  },
+  "8-graph-first4t115": {
+    "mean_words": 103.50927734375,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 207891,
+      "unique": 108686,
+      "repeated_within": 3503,
+      "shared": 95702,
+      "distinct3": 0.5228028149366736
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 81929,
+      "repeated_within": 1905,
+      "shared": 73570,
+      "distinct3": 0.520501384971157
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 70921,
+      "repeated_within": 1290,
+      "shared": 44833,
+      "distinct3": 0.6059345203513209
+    },
+    "repeated_six": 28
+  },
+  "8-graph-direct-first4t115-fold": {
+    "mean_words": 102.30322265625,
+    "eligible": 2048,
+    "sampled": 2018,
+    "full": {
+      "total": 205421,
+      "unique": 105701,
+      "repeated_within": 3343,
+      "shared": 96377,
+      "distinct3": 0.5145579079062024
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 80833,
+      "repeated_within": 1870,
+      "shared": 74701,
+      "distinct3": 0.5135384107138319
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 69993,
+      "repeated_within": 1274,
+      "shared": 45777,
+      "distinct3": 0.598005878131301
+    },
+    "repeated_six": 29
+  },
+  "GPT-Neo": {
+    "mean_words": 99.54833984375,
+    "eligible": 2018,
+    "sampled": 2018,
+    "full": {
+      "total": 199781,
+      "unique": 120004,
+      "repeated_within": 3291,
+      "shared": 76486,
+      "distinct3": 0.6006777421276297
+    },
+    "first80": {
+      "total": 157404,
+      "unique": 94354,
+      "repeated_within": 2001,
+      "shared": 61049,
+      "distinct3": 0.5994383878427486
+    },
+    "words21_80": {
+      "total": 117044,
+      "unique": 80904,
+      "repeated_within": 1377,
+      "shared": 34763,
+      "distinct3": 0.6912272307850039
+    },
+    "repeated_six": 69
+  }
+}

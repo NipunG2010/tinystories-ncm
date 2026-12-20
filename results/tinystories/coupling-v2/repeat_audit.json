@@ -1,0 +1,173 @@
+{
+  "worker0/amp-10-coupled": {
+    "samples": 384,
+    "word_pairs": 38691,
+    "all_repeats": 472,
+    "space_repeats": 224,
+    "other_repeats": 248,
+    "space_pct": 0.5789460081155824,
+    "affected": 163
+  },
+  "worker0/amp-10-split": {
+    "samples": 384,
+    "word_pairs": 38660,
+    "all_repeats": 482,
+    "space_repeats": 235,
+    "other_repeats": 247,
+    "space_pct": 0.6078634247284015,
+    "affected": 170
+  },
+  "worker0/amp-10-twice-coupled": {
+    "samples": 384,
+    "word_pairs": 38687,
+    "all_repeats": 383,
+    "space_repeats": 136,
+    "other_repeats": 247,
+    "space_pct": 0.35153927675963503,
+    "affected": 114
+  },
+  "worker0/amp-10-twice-split": {
+    "samples": 384,
+    "word_pairs": 38663,
+    "all_repeats": 386,
+    "space_repeats": 136,
+    "other_repeats": 250,
+    "space_pct": 0.3517574942451439,
+    "affected": 117
+  },
+  "worker0/amp-12-coupled": {
+    "samples": 384,
+    "word_pairs": 38701,
+    "all_repeats": 442,
+    "space_repeats": 198,
+    "other_repeats": 244,
+    "space_pct": 0.5116146869589933,
+    "affected": 152
+  },
+  "worker0/amp-12-half": {
+    "samples": 384,
+    "word_pairs": 38680,
+    "all_repeats": 412,
+    "space_repeats": 176,
+    "other_repeats": 236,
+    "space_pct": 0.4550155118924509,
+    "affected": 147
+  },
+  "worker0/amp-12-plain": {
+    "samples": 384,
+    "word_pairs": 38732,
+    "all_repeats": 420,
+    "space_repeats": 150,
+    "other_repeats": 270,
+    "space_pct": 0.3872766704533719,
+    "affected": 129
+  },
+  "worker0/amp-12-split": {
+    "samples": 384,
+    "word_pairs": 38675,
+    "all_repeats": 436,
+    "space_repeats": 190,
+    "other_repeats": 246,
+    "space_pct": 0.491273432449903,
+    "affected": 142
+  },
+  "worker0/GPT-Neo": {
+    "samples": 384,
+    "word_pairs": 38017,
+    "all_repeats": 91,
+    "space_repeats": 2,
+    "other_repeats": 89,
+    "space_pct": 0.005260804376989242,
+    "affected": 2
+  },
+  "worker1/amp-10-coupled": {
+    "samples": 384,
+    "word_pairs": 39086,
+    "all_repeats": 544,
+    "space_repeats": 275,
+    "other_repeats": 269,
+    "space_pct": 0.7035767282402906,
+    "affected": 191
+  },
+  "worker1/amp-10-split": {
+    "samples": 384,
+    "word_pairs": 38660,
+    "all_repeats": 482,
+    "space_repeats": 235,
+    "other_repeats": 247,
+    "space_pct": 0.6078634247284015,
+    "affected": 170
+  },
+  "worker1/amp-10-twice-coupled": {
+    "samples": 384,
+    "word_pairs": 39083,
+    "all_repeats": 443,
+    "space_repeats": 180,
+    "other_repeats": 263,
+    "space_pct": 0.46055829900468237,
+    "affected": 138
+  },
+  "worker1/amp-10-twice-split": {
+    "samples": 384,
+    "word_pairs": 38663,
+    "all_repeats": 386,
+    "space_repeats": 136,
+    "other_repeats": 250,
+    "space_pct": 0.3517574942451439,
+    "affected": 117
+  },
+  "worker1/amp-12-coupled": {
+    "samples": 384,
+    "word_pairs": 39069,
+    "all_repeats": 483,
+    "space_repeats": 217,
+    "other_repeats": 266,
+    "space_pct": 0.5554275768512119,
+    "affected": 168
+  },
+  "worker1/amp-12-half": {
+    "samples": 384,
+    "word_pairs": 38873,
+    "all_repeats": 426,
+    "space_repeats": 166,
+    "other_repeats": 260,
+    "space_pct": 0.427031615774445,
+    "affected": 136
+  },
+  "worker1/amp-12-plain": {
+    "samples": 384,
+    "word_pairs": 38732,
+    "all_repeats": 420,
+    "space_repeats": 150,
+    "other_repeats": 270,
+    "space_pct": 0.3872766704533719,
+    "affected": 129
+  },
+  "worker1/amp-12-split": {
+    "samples": 384,
+    "word_pairs": 38675,
+    "all_repeats": 436,
+    "space_repeats": 190,
+    "other_repeats": 246,
+    "space_pct": 0.491273432449903,
+    "affected": 142
+  },
+  "worker1/GPT-Neo": {
+    "samples": 384,
+    "word_pairs": 37972,
+    "all_repeats": 100,
+    "space_repeats": 3,
+    "other_repeats": 97,
+    "space_pct": 0.0079005583061203,
+    "affected": 3
+  },
+  "validation": {
+    "samples": 384,
+    "word_pairs": 39653,
+    "all_repeats": 156,
+    "space_repeats": 1,
+    "other_repeats": 155,
+    "space_pct": 0.00252187728545129,
+    "affected": 1
+  }
+}
