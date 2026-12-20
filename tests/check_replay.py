@@ -9,7 +9,7 @@ import torch
 from check_tinystories import audit, ts
 from analyze_refinement import read
 from check_sncm import blind_review, check_sampler, collect, summarize
-from replay import (CASES, DIRECT_CASES, DIVERSITY_CASES, OVERRIDES, duplicate_filter,
+from replay import (CASES, DIRECT_CASES, DIVERSITY_CASES, OVERRIDES, calibration, duplicate_filter,
                     load_conditioned, load_editor, load_sncm, recipe, seeds)
 from verify_edits import CHECKPOINT_SHA256, EDITOR_SHA256
 
@@ -79,6 +79,17 @@ def check_case(path, depth, mode, cfg):
     if mode.startswith("sncm"):
         check_sampler(path, depth, mode.removesuffix("-graph"), cfg)
         return
+    if mode == "graph-original":
+        audit(path, expected_temperatures=[1.]*11)
+        assert depth == 12 and cfg["final_pass"] == "plain" and not cfg["edit_passes"]
+        assert not cfg["conditioned"] and cfg["strength"] is None and not cfg["corrected_levels"]
+        assert cfg["checkpoint_sha256"] is cfg["editor_sha256"] is None
+        return
+    if mode in calibration.TREATMENTS:
+        mode, label = calibration.TREATMENTS[mode]
+        assert (cfg["control"], cfg["calibration"]) == (mode, label)
+    else:
+        assert "calibration" not in cfg
     temps = list(ts.level_temperatures(cfg["levels"], .5, 1.).values())
     if mode in OVERRIDES:
         temps[:len(OVERRIDES[mode])] = OVERRIDES[mode]

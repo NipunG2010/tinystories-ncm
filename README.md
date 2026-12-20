@@ -2,7 +2,7 @@
 
 How much faster can a next-concept model generate short passages, and what does it give up in variety and continuity? This repository studies that question using the released [HazyResearch NCM](https://github.com/HazyResearch/ncm), [TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M) and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm) checkpoints.
 
-[Short report](TINYSTORIES_REPORT.md) · [Research log](TINYSTORIES.md) · [Sweep measurements](results/tinystories/diversity-v1/pooled.json)
+[Short report](TINYSTORIES_REPORT.md) · [Calibration protocol](TINYSTORIES.md#early-concept-calibration) · [Research log](TINYSTORIES.md) · [Sweep measurements](results/tinystories/diversity-v1/pooled.json)
 
 ## Results from the temperature sweep
 

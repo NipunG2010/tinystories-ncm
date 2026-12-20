@@ -23,9 +23,10 @@ study.add_argument("--compare-sncm", action="store_true", help="Compare released
 study.add_argument("--replay", action="store_true", help="Benchmark fixed-batch CUDA graphs for NCM and SNCM")
 study.add_argument("--direct", action="store_true", help="Test direct decoding and duplicate cleanup on fresh seeds")
 study.add_argument("--diversity", action="store_true", help="Sweep concept temperatures for refined and direct NCM")
+study.add_argument("--calibration", action="store_true", help="Fit and evaluate early concept frequency corrections")
 args = parser.parse_args()
 refinement = args.refinement or args.confirm
-replay = args.replay or args.direct or args.diversity
+replay = args.replay or args.direct or args.diversity or args.calibration
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
@@ -39,7 +40,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.diversity, "diversity"), (replay, "replay"), (args.compare_sncm, "compare-sncm"),
+name = next((label for flag, label in [(args.calibration, "calibration"), (args.diversity, "diversity"),
+                                       (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
 out.mkdir(exist_ok=True)
@@ -59,7 +61,7 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     if with_sncm:
         files.append("kaggle/compare_sncm.py")
     if replay:
-        files.append("kaggle/replay.py")
+        files.extend(["kaggle/replay.py", "kaggle/calibration.py"])
     for pattern in [*files, "runtime/LICENSE", "runtime/config/eval/tinystories.yaml",
                     "runtime/models/*.py", "runtime/utils/*.py", "runtime/kernels/*.py",
                     "runtime/evaluation/*.py", "runtime/tokenization/*.py"]:
@@ -94,7 +96,7 @@ if runner != "grok":
         title = "TinyStories NCM Compare SNCM"
         runner, extra = "compare_sncm", []
     if replay:
-        runner, extra = "replay", ["diversity"] if args.diversity else ["direct"] if args.direct else []
+        runner, extra = "replay", [name] if args.diversity or args.calibration else ["direct"] if args.direct else []
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
 else:

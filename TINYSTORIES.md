@@ -13,12 +13,65 @@ Across 26 NCM settings, none reached 55% Distinct-3 with perplexity
 at most 16. GPT-Neo reached 60.07% at 14.19. Matching its diversity
 to within one point cost direct NCM a rise to 45.41 perplexity.
 
-[Sweep results](#temperature-sweep-results) · [Length audit](#what-explains-the-original-gap) · [Direct results](#direct-decoding-results)
+[Calibration protocol](#early-concept-calibration) · [Sweep results](#temperature-sweep-results) · [Length audit](#what-explains-the-original-gap) · [Direct results](#direct-decoding-results)
 · [CUDA graph controls](#cuda-graph-replay-and-concept-sampling)
 · [Earlier head-to-head](#head-to-head-with-tinystories-sncm)
 · [Short report](TINYSTORIES_REPORT.md)
 
 The Git repository includes selected summaries, audits and shuffled review samples. Full run folders, generated Kaggle scripts, trained checkpoints and older trial logs remain in the local archive. Kaggle links require access to the private notebooks.
+
+## Early concept calibration
+
+**Protocol recorded before submission, December 20.** Does matching the
+frequencies of early generated codes to codes from real stories reduce
+phrase reuse? The [earlier audit](#what-explains-the-original-gap) found
+excess reuse across passages. It did not establish where that reuse originates.
+
+**Primary comparison.** Compare direct NCM at early temperatures 1.00
+with and without a full per-position correction at widths 8 and 16.
+Both use the same initial unigram, neighbor correction, late temperatures,
+two edits and duplicate filter. Look for a gain in corpus Distinct-3
+that persists at 80 words. The practical target remains at least 55%
+Distinct-3, GPT-2 generation perplexity at most 16 and throughput at least
+5× the cached GPT-Neo implementation. Report adjacent duplicates, repeated
+six-word phrases and the phrase reuse decomposition even if these worsen.
+Keep the shuffled pairs for a separate continuity check.
+
+**Fitting.** The [calibrator](kaggle/calibration.py) uses the
+[deduplicated training split](kaggle/residual.py), excluding complete
+validation windows and the development subset. Take the first 128 tokens
+of 32,768 training stories long enough to fill the window. Encode in FP32.
+Count codes at each position and compare them with 32,768 independent
+generated prefixes at each frozen temperature setting. At each selected
+position add `clip(log((real_count + 2) / (generated_count + 2)), -1.5, 1.5)`
+to the temperature-scaled sampling logits. The neighbor network still
+receives its original logits. No model weights change.
+
+Use two additional disjoint groups of 8,192 training windows to estimate
+real-to-real variation. Compare the first group with fresh generated
+prefixes of the same size. Record mean per-position Jensen–Shannon
+divergence in bits, entropy and the largest code probability at widths
+1, 8 and 16. Fitting and diagnostic draws use seeds 610001 and 610002.
+Both cards fit separately on the same data. Check identical fit counts
+before pooling. These probes measure marginal distributions, not plots.
+
+**Other comparisons.** Repeat the full correction for refined NCM at
+1.25. For both candidates also test half strength, width 8 only, width
+16 only and one correction pooled across positions within each width.
+Include both original ramps, the full 12-level NCM evaluation schedule
+at temperature 1 with no edits or coupling, and both SNCM sampling
+settings. The full-depth control shares our FP16-safe runtime and CUDA
+graph execution. GPT-Neo uses KV caching and its fastest measured
+precision per card. Its implementation still lacks CUDA graphs.
+
+The [private Kaggle study](https://www.kaggle.com/code/nipung2010/tinystories-ncm-calibration)
+uses two T4s and reverses setting order on worker 1. Each of 18 systems
+or settings generates 2,048 passages in batches of 16 at seeds
+17000–17127. Single-request timings use separate seeds for NCM and SNCM.
+Fitting, warmup, graph capture and scoring are outside generation timing.
+Build with `python kaggle/package_tinystories.py --calibration` and run
+`python tests/check_calibration.py` for the CPU checks. Pass the run
+folder containing both extracted worker directories to audit the GPU results.
 
 ## Diversity at matched lengths
 

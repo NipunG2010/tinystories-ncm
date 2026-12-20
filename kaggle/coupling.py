@@ -64,7 +64,7 @@ class Coupler(nn.Module):
         return self.readout(h) @ book.T
 
 
-def split_sampler(net, strength, *, early_only=False):
+def split_sampler(net, strength, *, early_only=False, log_bias=None):
     """Always use the same two random draws, including at strength zero."""
     def sample(model, logits, temp, top_k, top_p):
         if getattr(model, "_cfg", None) is not None:
@@ -72,8 +72,13 @@ def split_sampler(net, strength, *, early_only=False):
         draw = model._sample_level_raw
         if logits.size(1) not in net.index:
             return draw(logits, temp, top_k, top_p)
-        even = draw(logits[:, ::2], temp, top_k, top_p)
-        odd = logits[:, 1::2]
+        # Bias the sampling distribution without changing the coupler's input logits.
+        # The raw sampler divides by temperature before softmax.
+        adjusted = logits
+        if log_bias and logits.size(1) in log_bias:
+            adjusted = torch.add(logits, log_bias[logits.size(1)].to(logits.dtype), alpha=temp)
+        even = draw(adjusted[:, ::2], temp, top_k, top_p)
+        odd = adjusted[:, 1::2]
         # Even uncorrected levels must consume the same two draws as the control.
         if strength and (not early_only or net.index[logits.size(1)] in (1, 2)):
             odd = odd + strength * net(logits, even).to(odd.dtype)

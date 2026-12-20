@@ -6,8 +6,10 @@ import time
 
 import torch
 
+import calibration
 import tinystories as ts
 from compare_sncm import comparison, load_sncm
+from coupling import split_sampler
 from edits import pack
 from residual import benchmark_cases
 from verify_edits import load_conditioned, load_editor, prepare_recipe
@@ -66,7 +68,7 @@ def duplicate_filter(bpe, device):
     return fold
 
 
-def recipe(components, coupler, editor, sparse, depth, mode, size, fold=None):
+def recipe(components, coupler, editor, sparse, depth, mode, size, fold=None, biases=None):
     """Separate the reference, fixed-shape GPU work and per-request input refresh."""
     sample, model, codec, bpe, info = components
     if mode.startswith("sncm"):
@@ -75,11 +77,24 @@ def recipe(components, coupler, editor, sparse, depth, mode, size, fold=None):
         return eager, lambda n: sparse[0](n, settings["top_p"], default_rng=True), None, settings
 
     def build(parts):
+        if mode == "graph-original":
+            if depth != len(model.levels):
+                raise ValueError("Original NCM requires the full hierarchy")
+            fn, cfg = prepare_recipe(parts, coupler, editor, depth, "plain", 1., 0, refinements=0)
+            cfg.update(conditioned=False, checkpoint_sha256=None)
+            return fn, cfg
         passes = {"graph-once": 1, "graph-direct-three": 3}.get(mode, 2)
         fn, cfg = prepare_recipe(parts, coupler, editor, depth, "early", .5, passes,
                                  refinements=0 if mode.startswith("graph-direct") else 1)
-        if mode in OVERRIDES:
-            values = OVERRIDES[mode]
+        schedule = mode
+        if mode in calibration.TREATMENTS:
+            schedule, label = calibration.TREATMENTS[mode]
+            if not biases or mode not in biases:
+                raise ValueError(f"Missing fitted correction for {mode}")
+            model.pair_sampler = split_sampler(coupler, .5, early_only=True, log_bias=biases[mode])
+            cfg.update(calibration=label, control=schedule)
+        if schedule in OVERRIDES:
+            values = OVERRIDES[schedule]
             model.schedule.update(zip(model.levels[1:1+len(values)], values, strict=True))
             cfg["temperatures"] = list(model.schedule.values())
         if mode in ("graph-warm", "graph-hot", "graph-direct-hot-fold"):
@@ -163,12 +178,18 @@ def main(out, worker, study="replay"):
     coupler = load_conditioned(model, codec, checkpoint)
     editor = load_editor(root, bpe, "cuda")
     sparse = load_sncm("cuda")
-    cases = {"replay": CASES, "direct": DIRECT_CASES, "diversity": DIVERSITY_CASES}[study]
-    batch_seeds = seeds(worker, study == "direct", diversity=study == "diversity")
+    biases = None
+    if study == "calibration":
+        cases, batch_seeds = calibration.CASES, calibration.seeds(worker)
+        biases = calibration.fit(out, model, codec, bpe, coupler)
+    else:
+        cases = {"replay": CASES, "direct": DIRECT_CASES, "diversity": DIVERSITY_CASES}[study]
+        batch_seeds = seeds(worker, study == "direct", diversity=study == "diversity")
     fold = duplicate_filter(bpe, "cuda") if study != "replay" else None
 
     def build(depth, mode, size=16):
-        eager, run, refresh, settings = recipe(components, coupler, editor, sparse, depth, mode, size, fold)
+        eager, run, refresh, settings = recipe(components, coupler, editor, sparse, depth, mode, size,
+                                                fold, biases)
         settings["cuda_graph"] = "graph" in mode
         if not settings["cuda_graph"]:
             return eager, settings
