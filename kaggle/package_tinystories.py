@@ -33,9 +33,10 @@ study.add_argument("--transfer", action="store_true", help="Probe the frozen rul
 study.add_argument("--transfer-timing", action="store_true", help="Time partial batches on both released models")
 study.add_argument("--transfer-repeat", action="store_true", help="Replicate timing and vary the level-twelve budget")
 study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
+study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,096 pairs, two scorers and Qwen")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
-transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain
+transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -56,7 +57,7 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.transfer_gain, "transfer-gain"),
+name = next((label for flag, label in [(args.gain_repeat, "gain-repeat"), (args.transfer_gain, "transfer-gain"),
                                        (args.transfer_repeat, "transfer-repeat"),
                                        (args.transfer_timing, "transfer-timing"),
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
@@ -74,6 +75,8 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/refinement.py", "kaggle/adaptive.py", "runtime/config/eval/lm1b-small.yaml"])
     if transfer_timing:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
+    if args.gain_repeat:
+        files.extend(["kaggle/rescore.py", "kaggle/judge.py"])
     if runner in ("semantics", "residual", "coupling", "edits"):
         files.append("kaggle/refinement.py")
     if runner in ("residual", "coupling", "edits"):
@@ -104,14 +107,15 @@ assert torch.cuda.device_count() == 2 and all('T4' in torch.cuda.get_device_name
 subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'hydra-core', 'einops', 'transformers==4.57.3'])
 with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
     bundle.extractall('/tmp/study')
-commands = COMMANDS
-jobs = []
-for gpu, args in enumerate(commands):
-    cmd = [sys.executable, '/tmp/study/kaggle/' + args[0], *args[1:]]
-    jobs.append(subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu),
-                                 HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='120', OMP_NUM_THREADS='2')))
-if any([job.wait() for job in jobs]):
-    raise RuntimeError('Study failed')
+def run(commands):
+    jobs = []
+    for gpu, args in enumerate(commands):
+        cmd = [sys.executable, '/tmp/study/kaggle/' + args[0], *args[1:]]
+        jobs.append(subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu),
+                                     HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='120', OMP_NUM_THREADS='2')))
+    if any([job.wait() for job in jobs]):
+        raise RuntimeError('Study failed')
+run(COMMANDS)
 """
 if runner != "grok":
     title = "TinyStories NCM " + name.replace("-", " ").title()
@@ -137,10 +141,15 @@ if runner != "grok":
         runner, extra = "transfer_timing", ["--repeat"] if args.transfer_repeat else []
         if args.transfer_gain:
             extra = ["--gain"]
+        if args.gain_repeat:
+            extra = ["--gain", "--repeat"]
     if args.rescore:
         extra = ["/kaggle/input"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
+    if args.gain_repeat:
+        # Both generation processes must exit and release their T4 memory first.
+        script += "run([['judge.py', f'/tmp/worker{i}', str(i)] for i in range(2)])\n"
 else:
     title = "TinyStories NCM Long Training"
     commands = [["grok.py", "train"+count, "0.5", count, "100000", "19800"]

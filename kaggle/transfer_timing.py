@@ -51,10 +51,8 @@ class Plan:
 
 
 def plan(repeat=False, gain=False):
-    if repeat and gain:
-        raise ValueError("Choose one protocol")
     if gain:
-        return Plan(GAIN, (51000, 52000), 80, 520)
+        return Plan(GAIN, (55000, 56000) if repeat else (51000, 52000), 80, 520)
     return Plan(REPEAT, (45000, 46000)) if repeat else Plan(POLICIES, (43000, 44000))
 
 
@@ -112,10 +110,10 @@ def draft_hash(codes):
     return hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
 
 
-def train(runtime, worker, out):
+def train(runtime, worker, out, repeat):
     """Generate both targets only on disjoint fit seeds, before the timing session."""
     start = time.perf_counter()
-    seeds = g.training_seeds(worker)
+    seeds = g.training_seeds(worker, repeat)
     direct, refined, features, hashes = [], [], [], []
     for i, seed in enumerate(seeds):
         torch.manual_seed(seed)
@@ -171,7 +169,7 @@ def main(out, worker, repeat=False, gain=False):
     runtime = transfer.load(worker)
     transfer.batch(runtime, 42000+worker, 2, verify=True)
     study = plan(repeat, gain)
-    predictor = train(runtime, worker, out) if gain else None
+    predictor = train(runtime, worker, out, repeat) if gain else None
     for name in study.policies:
         measure(runtime, 42002+worker, name, predictor)
     batch_seeds = study.seeds(worker)
@@ -206,13 +204,17 @@ def main(out, worker, repeat=False, gain=False):
         ts.score_rows(data["rows"], "cuda", reference)
         ts.save(out/f"{name}.json", data)
         print(worker, name, "scored", flush=True)
+    if gain and repeat:
+        import rescore
+
+        del reference
+        ts.save(out/"pythia.json", rescore.score_policies(groups, study.calibration*BATCH, worker))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("worker", type=int, choices=(0, 1))
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--repeat", action="store_true")
-    mode.add_argument("--gain", action="store_true")
+    parser.add_argument("--repeat", action="store_true", help="With --gain, fit on 4,096 fresh pairs and add Pythia")
+    parser.add_argument("--gain", action="store_true")
     main(**vars(parser.parse_args()))

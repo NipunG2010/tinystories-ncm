@@ -1,5 +1,6 @@
 """Audit transfer timing, then compare policies separately on each corpus."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 
@@ -13,11 +14,13 @@ from check_routing import best_fixed, compare, dominating, losses, paired, passe
 import transfer
 import transfer_timing as t
 import gain as g
+import judge
+import rescore
 
 
-def check_gain(folder, worker, groups):
+def check_gain(folder, worker, groups, repeat=False):
     training = read(folder/"training.json")
-    seeds = g.training_seeds(worker)
+    seeds = g.training_seeds(worker, repeat)
     assert training["seeds"] == seeds and 0 < training["seconds"] < np.inf
     hashes = training["hashes"]
     assert len(hashes) == len(set(hashes)) == len(seeds)
@@ -98,6 +101,63 @@ def audit(folder, worker, repeat=False, gain=False):
     return groups
 
 
+def pythia_groups(groups, report, worker, cut):
+    """Change held-out losses only. Keep GPT-2 calibration and measured timings."""
+    assert report["worker"] == worker and report["dtype"] == "torch.float32"
+    assert report["model"] == rescore.MODEL and report["revision"] == rescore.REVISION
+    assert 0 < report["seconds"] < np.inf
+    scores = report["scores"]
+    used = set()
+    rescored = {}
+    for name, data in groups.items():
+        rows = data["rows"][:cut]
+        for p in data["rows"][cut:]:
+            digest = hashlib.sha256(p["text"].strip().encode()).hexdigest()
+            nll, tokens = scores[digest]
+            assert 0 < nll < np.inf and type(tokens) is int and 0 < tokens < 2047
+            used.add(digest)
+            rows.append(dict(p, nll=nll, scored_tokens=tokens))
+        rescored[name] = dict(data, rows=rows)
+    assert used == scores.keys()
+    return rescored
+
+
+def judge_results(groups, report, worker):
+    """Only an order-stable preference counts as a win or loss. Report instability separately."""
+    assert report["worker"] == worker and report["model"] == judge.MODEL
+    assert report["revision"] == judge.REVISION and report["labels"] == "ABT"
+    assert report["dtype"] == "torch.float16" and report["parameters"] == 4022468096
+    assert all(0 < report[k] < np.inf for k in ("seconds", "setup_seconds"))
+    design, prompts = judge.sample(groups, worker)
+    assert report["design"] == design
+    logits = np.asarray(report["logits"], dtype=float)
+    assert len(logits) == len(prompts) and np.isfinite(logits).all()
+    if len(prompts):
+        assert logits.shape == (len(prompts), 3)
+    logits = logits.reshape(-1, 3)
+    labels = logits.argmax(axis=1)
+    labels[(logits == logits.max(axis=1, keepdims=True)).sum(axis=1) > 1] = 2
+    first, second = labels.reshape(-1, 2).T
+    wins = (first == 0) & (second == 1)
+    losses = (first == 1) & (second == 0)
+    ties = (first == 2) & (second == 2)
+    unstable = ~(wins | losses | ties)
+    seeds = design["seeds"]
+    scores = np.full((len(seeds), t.BATCH), .5)
+    for (seed, i), win, loss in zip(design["pairs"], wins, losses, strict=True):
+        scores[seeds.index(seed), i] = 1 if win else 0 if loss else .5
+    rng = np.random.default_rng(20261226+worker)
+    draws = rng.choice(scores.mean(axis=1), (10000, len(seeds))).mean(axis=1)
+    return dict(model=report["model"], revision=report["revision"], seconds=report["seconds"],
+                setup_seconds=report["setup_seconds"], drafts=scores.size, identical=scores.size-len(first),
+                differing=len(first), learned_wins=int(wins.sum()), entropy_wins=int(losses.sum()),
+                stable_ties=int(ties.sum()), inconsistent=int(unstable.sum()),
+                always_a=int(((first == 0) & (second == 0)).sum()),
+                always_b=int(((first == 1) & (second == 1)).sum()),
+                preference_on_different=float(.5 + (wins.mean()-losses.mean())/2) if len(first) else None,
+                preference=float(scores.mean()), interval=np.quantile(draws, [.025, .975]).tolist())
+
+
 def evaluate(groups, worker, *, expanded=False, gain=False):
     # Calibrate the time budget and fixed mixture without using held-out rows.
     study = t.plan(expanded, gain)
@@ -174,9 +234,21 @@ def analyze(root, repeat=False, gain=False):
         folder = root/f"worker{worker}"
         groups = audit(folder, worker, repeat, gain)
         if gain:
-            training = check_gain(folder, worker, groups)
+            training = check_gain(folder, worker, groups, repeat)
             r = report[task] = evaluate(groups, worker, gain=True)
             r["training"] = training
+            if repeat:
+                study = t.plan(repeat=True, gain=True)
+                scores = read(folder/"pythia.json")
+                independent = pythia_groups(groups, scores, worker, study.calibration*t.BATCH)
+                result = r["pythia"] = evaluate(independent, worker, gain=True)
+                assert result["learned"]["calibration"] == r["learned"]["calibration"]
+                result["scoring"] = {k: v for k, v in scores.items() if k != "scores"}
+                result["scoring"]["distinct_texts"] = len(scores["scores"])
+                r["gpt2_passed"] = r["passed"]
+                r["passed"] = r["gpt2_passed"] and result["passed"]
+                r["qwen"] = judge_results(groups, read(root/f"qwen{worker}.json"), worker)
+                print(task, "exploratory Qwen preference", r["qwen"])
             print(task, "learned vs entropy", r["learned"]["gain_vs"]["entropy12_8"],
                   "passed", r["passed"])
             continue
@@ -187,7 +259,7 @@ def analyze(root, repeat=False, gain=False):
             extra = r["expanded"] = evaluate(groups, worker, expanded=True)
             print(task, "level twelve, eight rows", extra["budgets"]["entropy12_8"])
     report["passed"] = all(v["passed"] for v in report.values())
-    if repeat:
+    if repeat and not gain:
         report["level12_passed"] = all(report[k]["expanded"]["passed"] for k in transfer.TASKS)
     ts.save(root/"analysis.json", report)
 
@@ -195,7 +267,6 @@ def analyze(root, repeat=False, gain=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--repeat", action="store_true")
-    mode.add_argument("--gain", action="store_true")
+    parser.add_argument("--repeat", action="store_true", help="With --gain, audit the 4,096-pair replication")
+    parser.add_argument("--gain", action="store_true")
     analyze(**vars(parser.parse_args()))

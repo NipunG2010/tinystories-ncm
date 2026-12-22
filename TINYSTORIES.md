@@ -6,6 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 22 follow-up.** The [new protocol](#smaller-fit-and-blinded-model-comparison)
+tests a smaller local fit on fresh drafts. A blinded 4B language model
+will also compare the learned and entropy policies in both orders.
+The [human pilot](JMLR_PLAN.md#4-confirm-quality-and-transfer) uses
+the earlier edited model and remains unrated.
+
 **December 22 independent scoring.** [Pythia-410M](#pythia-results)
 favored the locally fitted selector over all three controls on both
 models. Relative to the original fixed mixture, mean loss fell by
@@ -1006,6 +1012,62 @@ to save the full session log, so total runtime is unavailable. Pythia
 scored complete passages with its own tokenizer. GPT-2 used a 128-token
 cap. Compare policies within each scorer. These results use the original
 calibrated mixture and generation times. They do not measure a new speedup.
+
+### Smaller fit and blinded model comparison
+
+**Protocol fixed before submission, December 22.** Fit the same
+[ridge rule](#predicting-the-benefit-of-refinement) on 4,096 fresh
+pairs per corpus. Use TinyStories seeds 53000–53255 and LM1B seeds
+54000–54255. Time the original ten policies on seeds 55000–55599 and
+56000–56599 respectively. Keep 80 batches of 16 for calibration and
+520 for testing per corpus. Keep the primary timing, diversity and
+branch checks. Freeze the fixed-policy mixture using GPT-2 calibration
+data before scoring held-out texts with Pythia-410M. Score each distinct
+held-out text once per corpus under Pythia, including the actual
+partial-batch outputs. Retain the original GPT-2 scores.
+
+For a joint replication, require positive lower 95% bounds on the
+learned rule's gain over random, entropy and the fixed mixture on
+both corpora under both scorers. Keep the 0.98–1.02 mean time ratio
+criterion and the check for a faster and better fixed policy. Use
+10,000 paired whole-batch resamples. This tests whether the smaller
+fit clears the same controls. It cannot establish equivalence to the
+larger fit on earlier drafts.
+
+**Exploratory model preference.** After timing and rescoring, run
+[Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554)
+in FP16 on each T4. Select 80 of the 520 held-out batches uniformly
+without replacement per corpus (NumPy seeds 20261224 and 20261225).
+Compare each learned output with entropy at the same eight-row budget.
+Count identical stripped texts as ties. For differing texts, show
+only the two excerpts in both orders with the [fixed rubric](kaggle/judge.py).
+Assess character and event continuity on TinyStories and within-sentence
+quality on packed LM1B. Ignore unfinished endings.
+
+Take the highest next-token logit among A, B and T (tie), treating
+equal maxima as ties. Count a win or loss only if the same policy wins
+in both orders. Give stable ties and order disagreements half credit
+and report them separately, including choices of the same position
+twice. Report the mean over all 1,280 drafts per corpus with a 95%
+interval from 10,000 whole-batch resamples, plus the mean on differing
+texts. Verify the prompt hash, sampled indices and raw scores. This
+single judge does not supply independent reader votes or decide the
+primary replication.
+
+Build with `python kaggle/package_tinystories.py --gain-repeat`.
+Keep `qwen0.json` and `qwen1.json` beside the extracted `worker0` and
+`worker1` directories. Run
+`python tests/check_transfer_timing.py <run-folder> --gain --repeat`.
+
+[Private Kaggle gain repeat v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-gain-repeat)
+was queued December 22 on T4×2 with a 9,000-second cap. Kaggle reported
+9.374 free GPU hours and paid scaling disabled before submission. The
+remote script matched the local package after normalizing line endings
+and trimming outer whitespace (SHA-256
+`d139545c96d0160a08031250156f86fb613c53354239280057008880af1025bf`).
+CPU checks covered both small NCM architectures, the pinned Qwen
+tokenizer with a reduced Qwen3 network, score deduplication, option
+reversal and ties. No outcomes from this run have been audited.
 
 ## Does memory across levels preserve character roles?
 

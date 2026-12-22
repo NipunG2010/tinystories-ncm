@@ -55,6 +55,23 @@ def score(model, tokenizer, texts):
     return dict(nll=result.nll_sum.tolist(), scored_tokens=result.token_count.tolist())
 
 
+def score_policies(groups, cut, worker):
+    """Score each distinct held-out text once, including all possible fixed controls."""
+    model, tokenizer = load("cuda")
+    start = time.perf_counter()
+    scores = {}
+    for name, data in groups.items():
+        texts = dict.fromkeys(p["text"].strip() for p in data["rows"][cut:])
+        fresh = [text for text in texts if text not in scores]
+        if fresh:
+            result = score(model, tokenizer, fresh)
+            scores.update(zip(fresh, zip(result["nll"], result["scored_tokens"], strict=True), strict=True))
+        print(worker, name, "new Pythia scores", len(fresh), flush=True)
+    return dict(worker=worker, model=MODEL, revision=REVISION, dtype=str(model.dtype),
+                seconds=time.perf_counter()-start,
+                scores={hashlib.sha256(text.encode()).hexdigest(): pair for text, pair in scores.items()})
+
+
 def main(out, worker, inputs):
     import transformers
 

@@ -3,7 +3,10 @@ import numpy as np
 import torch
 
 
-def training_seeds(worker):
+def training_seeds(worker, repeat=False):
+    if repeat:
+        start = (53000, 54000)[worker]
+        return list(range(start, start+256))
     start = (47000, 49000)[worker]
     return list(range(start, start+1024))
 

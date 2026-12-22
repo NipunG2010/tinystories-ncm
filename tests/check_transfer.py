@@ -25,11 +25,12 @@ def check():
     assert set(t.seeds(0)).isdisjoint(t.seeds(1))
     used = set(t.seeds(0)+t.seeds(1))
     for worker, task in enumerate(t.TASKS):
-        fit = gain.training_seeds(worker)
-        assert len(set(fit)) == 1024 and used.isdisjoint(fit)
-        used.update(fit)
+        for repeat, batches in ((False, 1024), (True, 256)):
+            fit = gain.training_seeds(worker, repeat)
+            assert len(fit) == len(set(fit)) == batches and used.isdisjoint(fit)
+            used.update(fit)
         for study, count in ((timing.plan(), 8), (timing.plan(repeat=True), 16),
-                             (timing.plan(gain=True), 10)):
+                             (timing.plan(gain=True), 10), (timing.plan(repeat=True, gain=True), 10)):
             policies = study.policies
             fresh = study.seeds(worker)
             assert len(set(fresh)) == (600 if count == 10 else 576) and used.isdisjoint(fresh)

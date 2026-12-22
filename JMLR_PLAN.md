@@ -157,6 +157,25 @@ separately in `reader-keys/`. Each file contains the same 48 pairs with
 reader-specific identifiers. Only the corresponding packet goes to
 each reader. Keep responses in separate files keyed by reader and ID.
 
+**Reader materials prepared December 22.** After the routing audit,
+install PyMuPDF (tested with 1.27.2.3) and run
+`python tests/reader_pilot.py`. It verifies the sample against both
+workers and writes three blank fillable PDFs and a coordinator guide
+under `results/tinystories/routing-v1/human-review/`. Send only the
+assigned numbered PDF to each reader after settling consent and
+study arrangements. Keep the guide, ZIP and keys with the coordinator.
+Printed pair numbers are one above the zero-based IDs.
+
+Keep returned forms in a separate private directory as `reader-1.pdf`,
+`reader-2.pdf` and `reader-3.pdf`. Run
+`python tests/reader_pilot.py --score <returned-directory>` to align
+votes by draft, count missing responses and assess agreement on
+complete triples. The script excludes blanks and skips from ties
+and withholds the preference estimate if any response is missing.
+Report missingness. Decide how to handle incomplete ratings before
+unblinding. The [Qwen comparison](TINYSTORIES.md#smaller-fit-and-blinded-model-comparison)
+uses different models and drafts and cannot close the reader milestone.
+
 * **Primary endpoint.** Blinded human preference for story continuity
   versus time-matched random refinement. Score wins as 1, ties as 0.5
   and losses as 0. Identical outputs count as ties. Randomize left and
