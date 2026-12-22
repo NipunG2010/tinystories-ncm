@@ -1,10 +1,12 @@
-"""Make blank forms or score returned forms for routing-v1. Requires PyMuPDF."""
+"""Make blank forms or score PDF or CSV returns for routing-v1. Requires PyMuPDF."""
 import argparse
 from collections import Counter
+import csv
 from itertools import combinations
 import json
+from math import ceil, sqrt
 from pathlib import Path
-from statistics import mean
+from statistics import NormalDist, mean, variance
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import numpy as np
@@ -23,15 +25,21 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def packets():
-    """Verify the frozen sample, orientations and keys against actual held-out rows."""
+def held_out():
     rows = {}
     for model in ("entropy", "random8"):
-        rows[model] = {(p["seed"], p["index"]): p["text"] for w in range(2)
+        rows[model] = {(p["seed"], p["index"]): p for w in range(2)
                        for p in read(ROOT/f"worker{w}/{model}-scored.json")[16*16:]}
-    a, b = rows.values()
-    differing = [k for k in a if a[k] != b[k]]
-    assert len(a) == len(b) == 1536 and len(differing) == 741
+    a, b = rows["entropy"], rows["random8"]
+    assert a.keys() == b.keys() and len(a) == 1536
+    return rows
+
+
+def packets(rows):
+    """Verify the frozen sample, orientations and keys against actual held-out rows."""
+    a, b = rows["entropy"], rows["random8"]
+    differing = [k for k in a if a[k]["text"] != b[k]["text"]]
+    assert len(differing) == 741
     sample = np.random.default_rng(20261222).choice(len(differing), 48, replace=False)
     expected = {differing[i] for i in sample}
     for reader in READERS:
@@ -44,7 +52,7 @@ def packets():
             k = (key["A"]["seed"], key["A"]["index"])
             for s in "AB":
                 assert k == (key[s]["seed"], key[s]["index"])
-                assert pair[s] == rows[key[s]["model"]][k]
+                assert pair[s] == rows[key[s]["model"]][k]["text"]
             seen.add(k)
         assert len(pairs) == 48 and seen == expected
         yield reader, pairs, keys
@@ -148,7 +156,7 @@ def build():
     with pdf.open() as doc:
         guide(doc)
         doc.save(OUT/"coordinator.pdf", deflate=True)
-    for reader, pairs, _ in packets():
+    for reader, pairs, _ in packets(held_out()):
         with pdf.open() as doc:
             guide(doc, reader)
             for p in pairs:
@@ -171,41 +179,101 @@ def build():
     print(OUT)
 
 
-def score(folder):
-    """Read only choice fields. Never pool raw A/B labels or turn omissions into ties."""
-    votes, counts = {}, Counter()
-    for reader, _, keys in packets():
-        with pdf.open(folder/f"{reader}.pdf") as doc:
+def responses(path):
+    """Index choices by packet and one-based printed pair number."""
+    answers = {}
+    if path.is_file():
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            lines = csv.reader(stream, strict=True)
+            if next(lines, None) != ["reader", "pair", "choice"]:
+                raise ValueError("Expected CSV header reader,pair,choice")
+            for reader, number, value in lines:
+                pair = int(number)
+                if reader not in READERS or not 1 <= pair <= 48 or (reader, pair) in answers:
+                    raise ValueError(f"Invalid or duplicate packet item {reader} {number}")
+                answers[reader, pair] = value
+        return answers
+    for reader in READERS:
+        with pdf.open(path/f"{reader}.pdf") as doc:
             if len(doc) != 49:
                 raise ValueError(f"Unexpected page count for {reader}")
-            for i, key in enumerate(keys):
+            for i in range(48):
                 page = doc[i+1]
                 value, = [w.field_value or "" for w in page.widgets() if w.field_name == f"{reader}-{i}"]
-                if value not in CHOICES:
-                    raise ValueError(f"Invalid response on {reader} pair {i+1}")
-                counts[value or "blank"] += 1
-                if value in ("Skip", ""):
-                    continue
-                k = (key["A"]["seed"], key["A"]["index"])
-                mark = .5 if value == "Tie" else int(key[value]["model"] == "entropy")
-                votes.setdefault(k, []).append(mark)
+                answers[reader, i+1] = value
+    return answers
+
+
+def tally(groups):
+    counts = Counter(x for group in groups for x in group)
+    return dict(pairs=len(groups), wins=counts[1], ties=counts[.5], losses=counts[0],
+                score=mean(map(mean, groups)))
+
+
+def analyze(votes, rows):
+    """Keep the three votes together. Inference conditions on these readers and this run."""
+    groups = list(votes.values())
+    pair_scores = list(map(mean, groups))
+    var = variance(pair_scores)
+    z = NormalDist().inv_cdf
+    half_width = z(.975) * sqrt(var * (1/len(groups) - 1/741))
+    estimate = mean(pair_scores)
+    interval = [estimate - half_width, estimate + half_width]
+    def overall(x):
+        return (795*.5 + 741*x)/1536
+
+    # Exploratory reorientation of the same votes by which policy refined the draft.
+    refined = {"entropy": [], "random8": []}
+    for k, marks in votes.items():
+        a, b = rows["entropy"][k], rows["random8"][k]
+        assert {a["refined"], b["refined"]} == {0, 1}
+        if a["refined"]:
+            refined["entropy"].append(marks)
+        else:
+            refined["random8"].append([1-x for x in marks])
+
+    # Planning scenarios for a new population, with three ratings per differing pair.
+    sizes = {}
+    for delta in (.03, .05, .075):
+        n = (z(.975) + z(.80))**2 * var / delta**2
+        sizes[str(delta)] = dict(independent=ceil(n), panels_of_16=ceil(n*(1+15*.02)/16))
+    return dict(entropy=tally(groups), interval95=interval, overall=overall(estimate),
+                overall_interval95=list(map(overall, interval)), pair_variance=var,
+                pair_counts_by_half_points=Counter(int(2*sum(v)) for v in groups),
+                refined=tally(refined["entropy"] + refined["random8"]),
+                refined_by_policy={k: tally(v) for k, v in refined.items()}, planning=sizes)
+
+
+def score(path):
+    answers, rows = responses(path), held_out()
+    votes, counts = {}, Counter()
+    for reader, _, keys in packets(rows):
+        for i, key in enumerate(keys, 1):
+            value = answers.get((reader, i), "")
+            if value not in CHOICES:
+                raise ValueError(f"Invalid response on {reader} pair {i}")
+            counts[value or "blank"] += 1
+            if value in ("Skip", ""):
+                continue
+            k = (key["A"]["seed"], key["A"]["index"])
+            mark = .5 if value == "Tie" else int(key[value]["model"] == "entropy")
+            votes.setdefault(k, []).append(mark)
     full = [v for v in votes.values() if len(v) == 3]
-    print("Response counts", dict(counts), "complete pairs", len(full))
+    result = dict(responses=counts, complete_pairs=len(full))
     if full:
-        print("Unanimous", sum(len(set(v)) == 1 for v in full),
-              "opposing votes", sum(0 in v and 1 in v for v in full),
-              "pairwise agreement", mean(a == b for v in full for a, b in combinations(v, 2)))
+        result.update(unanimous=sum(len(set(v)) == 1 for v in full),
+                      opposing_votes=sum(0 in v and 1 in v for v in full),
+                      agreement=mean(a == b for v in full for a, b in combinations(v, 2)))
     if len(full) == 48:
-        conditional = mean(map(mean, full))
-        print("Entropy preference on differing pairs", conditional,
-              "estimated overall", (795*.5 + 741*conditional)/1536)
+        result.update(analyze(votes, rows))
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--score", type=Path, help="Separate directory of three completed reader PDFs")
+    parser.add_argument("--score", type=Path, help="Folder of returned PDFs or reader,pair,choice CSV")
     args = parser.parse_args()
     if args.score:
-        score(args.score)
+        print(json.dumps(score(args.score), indent=2, sort_keys=True))
     else:
         build()

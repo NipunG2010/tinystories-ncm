@@ -17,7 +17,7 @@ completed work and may narrow the paper's claim.
 - [x] Test the frozen rule on [two public checkpoints](TINYSTORIES.md#transfer-pilot-results) without learned edits.
 - [x] Audit and report the [timed transfer study](TINYSTORIES.md#transfer-timing-results) against random and calibrated fixed policies.
 - [x] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-repeat-results) on fresh seeds, including diversity and sensitivity to the time budget.
-- [ ] Complete the [blinded reader pilot](#4-confirm-quality-and-transfer) and use observed disagreement to size the main study.
+- [x] Complete the [blinded reader pilot](TINYSTORIES.md#blinded-reader-pilot) and use observed disagreement to [size the main study](#sizing-the-confirmatory-study).
 - [ ] Lock and run the confirmatory quality study and report its uncertainty and limitations.
 - [ ] Reproduce the main table from a clean checkout with accessible inputs and publishable instructions.
 - [ ] Finish the manuscript and submission materials and check them against the JMLR author instructions.
@@ -136,6 +136,13 @@ compute including the codec, and parameter budget.
 
 ### 4. Confirm quality and transfer
 
+**Pilot audited December 22.** The [reader results](TINYSTORIES.md#blinded-reader-pilot)
+cover 48 differing pairs and 144 complete ratings. Entropy scored
+47.92% against time-matched random allocation, or an estimated 48.99%
+including identical texts (approximate 95% interval 44.16–53.83%).
+Neither policy has a clear advantage. These readers evaluated the
+earlier edited model. The learned selector remains untested by readers.
+
 **Reader pilot design.** Use only the first timing session's 1,536
 held-out indices. Of these, 795 have identical texts under entropy and
 time-matched random selection. Assign each a tie. Draw 48 of the
@@ -150,12 +157,13 @@ Average the three ratings per pair. For the whole population estimate
 use `(795 × 0.5 + 741 × mean on differing pairs) / 1536`. Report the
 conditional mean separately. This pilot estimates disagreement, ties
 and likely effect size for planning. Reserve new seeds and readers for
-confirmation. No participants have been contacted or rated any pairs.
+confirmation.
+
 The [audit](tests/check_routing.py) writes the three shuffled JSON files
 to `reader-pilot/` in the first run folder and stores the private keys
 separately in `reader-keys/`. Each file contains the same 48 pairs with
 reader-specific identifiers. Only the corresponding packet goes to
-each reader. Keep responses in separate files keyed by reader and ID.
+each reader. Keep responses private and keyed by reader and item.
 
 **Reader materials prepared December 22.** After the routing audit,
 install PyMuPDF (tested with 1.27.2.3) and run
@@ -172,15 +180,58 @@ Keep returned forms in a separate private directory as `reader-1.pdf`,
 votes by draft, count missing responses and assess agreement on
 complete triples. The script excludes blanks and skips from ties
 and withholds the preference estimate if any response is missing.
-Report missingness. Decide how to handle incomplete ratings before
-unblinding. The [Qwen comparison](TINYSTORIES.md#smaller-fit-and-blinded-model-comparison)
-uses different models and drafts and cannot close the reader milestone.
+For typed answers, use the same command with a CSV in place of the
+directory. Use the header `reader,pair,choice` and rows such as
+`reader-1,1,Skip` with the printed pair number. The original responses
+and normalized CSV remain outside Git. The coordinator confirmed
+independent review without AI and permission to use the ratings.
+Record recruitment, compensation, consent procedures and applicable
+ethics requirements separately before publication. The
+[Qwen comparison](TINYSTORIES.md#smaller-fit-and-blinded-model-comparison)
+uses different models and drafts. Keep it separate from human ratings.
+
+#### Sizing the confirmatory study
+
+**Planning estimates, December 22.** The pilot had 42 ties in 144
+ratings, 62.5% exact pairwise agreement and 5 of 48 pairs with opposing
+votes. Use the observed variance of the three-reader pair means
+(`s² = 0.13431`) to retain ties and within-pair disagreement. For a
+two-sided 5% test of 50% with 80% power, the approximate independent
+pair count is `ceil((1.960 + 0.842)² × s² / delta²)` using unrounded
+normal quantiles. Delta is the target improvement on differing texts.
+No finite-population discount is assumed for new drafts.
+
+| Target on differing pairs | Independent pairs | Pairs with panel adjustment | Ratings at three per pair |
+|---|---:|---:|---:|
+| 53% | 1,172 | 1,536 | 4,608 |
+| 55% | 422 | 560 | 1,680 |
+| 57.5% | 188 | 256 | 768 |
+
+**Provisional design.** For a five-point gain, budget 35 independent
+panels of three new readers each (105 people), with each panel judging
+16 distinct pairs. The adjusted counts multiply the unrounded size by
+`1 + 15 × 0.02` and round up to full panels. The assumed correlation
+of 0.02 between pair means within a panel is a sensitivity scenario.
+One pilot panel cannot estimate it. The calculation assumes independent
+drafts across panels. Account for shared generation batches and panel
+effects in the final design and uncertainty analysis. Recheck power
+for the selected design, including missing ratings, before locking it.
+
+Propose the locally learned TinyStories selector against time-matched
+random allocation as the primary human comparison. Use fresh seeds,
+new readers and practice examples for ties. A five-point conditional
+gain would translate to 2.41 points overall at the pilot's differing
+fraction of 741/1,536. Measure this fraction anew for the selected
+policies. Lock the minimum useful overall gain and analysis before
+collecting confirmatory votes. The pilot does not predict that gain.
+
+#### Confirmation criteria
 
 * **Primary endpoint.** Blinded human preference for story continuity
   versus time-matched random refinement. Score wins as 1, ties as 0.5
   and losses as 0. Identical outputs count as ties. Randomize left and
-  right presentation. Pilot with three independent readers per pair,
-  then size the final study from observed disagreement and tie rates.
+  right presentation. Use the pilot to plan for reader disagreement
+  and ties, with three independent readers per pair.
   Record reader instructions, consent, compensation and applicable ethics review.
 * **Decision.** Before the final test, lock the selector, comparison,
   minimum useful effect, diversity tolerance, seeds and analysis. Require
@@ -232,13 +283,6 @@ the local selector achieved lower Pythia loss on only 1,143 of 2,282
 drafts where it differed from entropy. The same test texts were reused.
 This result supports an average predictability gain across scorers.
 It leaves the blinded preference milestone open.
-
-Use the existing reader pilot to test the instructions and measure
-reader agreement. Its pairs
-compare entropy with random selection on the edited model. They cannot
-establish a preference for the learned selector. Before confirmation,
-choose the primary model and comparator, obtain fresh paired outputs
-and account for how often the two policies produce identical text.
 
 ## Compute and submission
 

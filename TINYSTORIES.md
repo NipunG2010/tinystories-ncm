@@ -6,11 +6,17 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 22 reader pilot.** Three blinded readers gave entropy a
+[47.9% continuity score](#blinded-reader-pilot) against random selection
+on 48 differing pairs from the earlier edited model. The estimated
+score across all 1,536 drafts was 49.0% (approximate 95% interval
+44.2–53.8%). The pilot found no clear advantage for either policy.
+Readers often preferred the refined excerpt regardless of which policy
+selected it. The learned selector still needs its own human test.
+
 **December 22 follow-up.** The [new protocol](#smaller-fit-and-blinded-model-comparison)
 tests a smaller local fit on fresh drafts. A blinded 4B language model
 will also compare the learned and entropy policies in both orders.
-The [human pilot](JMLR_PLAN.md#4-confirm-quality-and-transfer) uses
-the earlier edited model and remains unrated.
 
 **December 22 independent scoring.** [Pythia-410M](#pythia-results)
 favored the locally fitted selector over all three controls on both
@@ -268,6 +274,67 @@ conversion to text and exclude setup and external GPT-2 evaluation.
 Single requests reproduced the chosen reference texts exactly. The
 development threshold selected 58.6% of requests. These are latency
 measurements only. Batch-one passages received no GPT-2 scores.
+
+### Blinded reader pilot
+
+**December 22, first timing session only.** We compared entropy with
+time-matched random selection on the edited TinyStories model. Each
+policy refined eight drafts per batch of 16. Of 1,536 held-out drafts,
+795 gave identical texts and received half credit automatically. We
+sampled 48 of the other 741 uniformly without replacement (seed
+20261222). Three readers assessed the same pairs in independently
+shuffled packets with randomized A/B placement. They judged continuity
+of characters, objects, actions and consequences and could tie or skip.
+
+The coordinator confirmed three independent human readers, no AI
+assistance and permission to use the ratings. We received typed answers
+for all 144 items, with zero skips or blanks. We verified packet order,
+both excerpts and the private mappings against the generation records.
+Matching by excerpt text independently reproduced the counts. We used
+the explicit choices as returned. Optional explanations sometimes
+misdescribed an excerpt, so we did not use them as factual error labels.
+Individual responses, notes and assignment keys stay private.
+
+**Planned comparison.** Readers chose entropy 48 times, random 54 times
+and tied 42 times (29.2%). We averaged the three scores on each pair,
+giving entropy 1 for a win, 0.5 for a tie and 0 for a loss.
+
+| Population | Entropy score | Approximate 95% interval |
+|---|---:|---:|
+| Differing texts, 48 sampled from 741 | 47.92% | 37.89–57.94% |
+| All 1,536 drafts, including automatic ties | 48.99% | 44.16–53.83% |
+
+The 48 pair means, in order from 0 to 1 in steps of 1/6, had counts
+`12, 3, 7, 5, 6, 8, 7`. Their sample variance was 0.13431. The first
+interval uses the sample mean ± 1.96 times `sqrt(variance × (1/48 − 1/741))`.
+For the second row apply `(795 × 0.5 + 741 × score) / 1536` to the
+estimate and both limits. These intervals describe sampling pairs
+within this run with these three readers. They exclude uncertainty
+across readers and sessions. Both include 50%. The earlier GPT-2 gain
+of 0.00876 nats/token did not establish a human continuity advantage.
+
+**Agreement.** All three readers agreed on 22 of 48 pairs, including
+three unanimous ties. Five pairs drew votes for both policies. On the
+other 21 pairs, readers split between a tie and a single policy.
+Exact agreement was 90 of 144 reader-to-reader comparisons (62.5%).
+Individual tie counts ranged from 4 to 22 out of 48. Use common
+practice examples to clarify the tie option before confirmation.
+
+**Exploratory finding after unblinding.** On each sampled pair, only
+one policy refined the draft. Reorienting the same ratings toward that
+version shows why the allocation question matters.
+
+| Policy that refined | Pairs | Refined wins | Ties | Direct wins | Refined score |
+|---|---:|---:|---:|---:|---:|
+| Entropy | 23 | 33 | 23 | 13 | 64.49% |
+| Random | 25 | 41 | 19 | 15 | 67.33% |
+| Both groups combined | 48 | 74 | 42 | 28 | 65.97% |
+
+Readers often preferred refinement even on drafts entropy skipped.
+The two groups contain different drafts. This analysis cannot establish
+an advantage for always refining at matched time or generalize to drafts
+where the policies produced identical text. Test the learned selector
+on fresh outputs using the [study size estimates](JMLR_PLAN.md#sizing-the-confirmatory-study).
 
 ### Independent timing repeat
 
@@ -947,7 +1014,7 @@ replication of the test set or measurement of training speed.
 
 At 4,096 pairs the gains ranged from 0.01977 to 0.02118 on TinyStories
 and 0.01162 to 0.01395 on LM1B. That size is a candidate for testing on
-new seeds. No human ratings have been collected.
+new seeds. These fits have no human ratings.
 
 ### Pythia results
 
