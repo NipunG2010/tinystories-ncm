@@ -24,13 +24,25 @@ study.add_argument("--replay", action="store_true", help="Benchmark fixed-batch 
 study.add_argument("--direct", action="store_true", help="Test direct decoding and duplicate cleanup on fresh seeds")
 study.add_argument("--diversity", action="store_true", help="Sweep concept temperatures for refined and direct NCM")
 study.add_argument("--calibration", action="store_true", help="Fit and evaluate early concept frequency corrections")
+study.add_argument("--memory", action="store_true", help="Train matched persistent and reset entity slots")
+study.add_argument("--adaptive", action="store_true", help="Pair direct and refined outputs on identical drafts")
+study.add_argument("--routing", action="store_true", help="Time selective refinement on fresh drafts")
+study.add_argument("--routing-repeat", action="store_true", help="Repeat timing with fixed-depth controls")
+study.add_argument("--level9", action="store_true", help="Compare selective level-nine and full-width refinement")
+study.add_argument("--transfer", action="store_true", help="Probe the frozen rule on TinyStories and LM1B small")
+study.add_argument("--transfer-timing", action="store_true", help="Time partial batches on both released models")
+study.add_argument("--transfer-repeat", action="store_true", help="Replicate timing and vary the level-twelve budget")
 args = parser.parse_args()
+transfer_timing = args.transfer_timing or args.transfer_repeat
 refinement = args.refinement or args.confirm
-replay = args.replay or args.direct or args.diversity or args.calibration
+routing = args.routing or args.routing_repeat or args.level9
+replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.edits or args.edits_pilot or with_editor:
+if args.transfer or transfer_timing:
+    runner = "transfer"
+elif args.edits or args.edits_pilot or with_editor:
     runner = "edits"
 elif args.coupling or args.coupling_pilot or args.early:
     runner = "coupling"
@@ -40,7 +52,12 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.calibration, "calibration"), (args.diversity, "diversity"),
+name = next((label for flag, label in [(args.transfer_repeat, "transfer-repeat"),
+                                       (args.transfer_timing, "transfer-timing"),
+                                       (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
+                                       (args.routing, "routing"), (args.adaptive, "adaptive"), (args.memory, "memory"),
+                                       (args.calibration, "calibration"),
+                                       (args.diversity, "diversity"),
                                        (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
@@ -48,6 +65,10 @@ out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
+    if runner == "transfer":
+        files.extend(["kaggle/refinement.py", "kaggle/adaptive.py", "runtime/config/eval/lm1b-small.yaml"])
+    if transfer_timing:
+        files.append("kaggle/transfer_timing.py")
     if runner in ("semantics", "residual", "coupling", "edits"):
         files.append("kaggle/refinement.py")
     if runner in ("residual", "coupling", "edits"):
@@ -62,6 +83,10 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.append("kaggle/compare_sncm.py")
     if replay:
         files.extend(["kaggle/replay.py", "kaggle/calibration.py"])
+    if args.memory:
+        files.extend(["kaggle/memory.py", "kaggle/roles.py"])
+    if args.adaptive or routing:
+        files.append("kaggle/routing.py" if routing else "kaggle/adaptive.py")
     for pattern in [*files, "runtime/LICENSE", "runtime/config/eval/tinystories.yaml",
                     "runtime/models/*.py", "runtime/utils/*.py", "runtime/kernels/*.py",
                     "runtime/evaluation/*.py", "runtime/tokenization/*.py"]:
@@ -84,8 +109,8 @@ if any([job.wait() for job in jobs]):
     raise RuntimeError('Study failed')
 """
 if runner != "grok":
-    title = "TinyStories NCM " + name.title()
-    extra = [] if args.semantics else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
+    title = "TinyStories NCM " + name.replace("-", " ").title()
+    extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
                                              or args.edits_pilot))]
     if args.early:
         extra = ["early"]
@@ -97,6 +122,14 @@ if runner != "grok":
         runner, extra = "compare_sncm", []
     if replay:
         runner, extra = "replay", [name] if args.diversity or args.calibration else ["direct"] if args.direct else []
+    if args.memory or args.adaptive or args.routing:
+        runner, extra = name, []
+    if args.routing_repeat:
+        runner, extra = "routing", ["--repeat"]
+    if args.level9:
+        runner, extra = "routing", ["--level9"]
+    if transfer_timing:
+        runner, extra = "transfer_timing", ["--repeat"] if args.transfer_repeat else []
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
 else:

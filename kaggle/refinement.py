@@ -13,21 +13,26 @@ import tinystories as ts
 def level_output(model, codec, eos, z, index):
     """Apply one absolute level to a full-size latent, without changing z.
 
-    TinyStories uses a single unpadded EOS prefix, RoPE and block-diagonal
+    Both released models use one unpadded prefix, RoPE and block-diagonal
     attention. Thus no previous level's K/V is required for a new pass.
     """
     if (model.prefix_len != 1 or eos == model.prefix_pad_id or
             model.config.attn_pattern != "block_diagonal" or not model.raw_token_prefix
-            or not model.use_rope or model.query_level0 or model.use_ctx_encoder
-            or model.contextual_prefix or model.use_post_upsample_conv):
-        raise ValueError("This refinement requires the TinyStories hierarchy")
+            or not model.use_rope or not model.config.use_level_encoding
+            or model.use_ctx_encoder or model.contextual_prefix
+            or not 1 <= index < len(model.levels)):
+        raise ValueError("Expected a noninitial level with an unconditional prefix")
     prefix = torch.full((len(z), 1), eos, device=z.device)
     prefix_emb = model.transformer.wte(codec.encoder.wte(prefix))
     width = model.levels[index]
     x = z if width == z.size(1) else F.interpolate(
         z.transpose(1, 2), size=width, mode="area").transpose(1, 2)
-    h = model.transformer.wte(x) + model.transformer.wle.weight[index - 1]
-    return model._decode_level_logits(h, prefix_emb, index - 1)
+    # The LM1B level-zero query occupies slot zero even with a supplied initial code.
+    head = index - model._lvl_first
+    if model.use_post_upsample_conv:
+        x = model._apply_post_upsample_conv_single(x, head)
+    h = model.transformer.wte(x) + model.transformer.wle.weight[head]
+    return model._decode_level_logits(h, prefix_emb, index - 1, hidx=head)
 
 
 def refine(model, codec, eos, z, index, choice):

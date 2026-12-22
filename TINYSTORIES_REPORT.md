@@ -1,20 +1,129 @@
-# TinyStories NCM, SNCM and GPT-Neo | 20 December 2026
+# TinyStories NCM | 22 December 2026
 
-**Warming only the first two concept predictions improved diversity while preserving 99.25% of direct NCM’s speed.** The [Kaggle sweep](https://www.kaggle.com/code/nipung2010/tinystories-ncm-diversity) measured 2,048 passages per setting on two T4s, batch size 16.
+**The released models benefited from selecting drafts, but fixed
+settings used the time better.** Each model generated 8,192 held-out
+passages per policy. The table gives reductions in mean GPT-2 passage
+loss for selective level nine in nats/token with 95% batch intervals.
+
+| Released model | Gain over random | Gain over calibrated fixed mix |
+|---|---:|---:|
+| TinyStories | +0.00653 (0.00334 to 0.00976) | −0.01636 (−0.01929 to −0.01345) |
+| LM1B small | +0.00432 (0.00159 to 0.00699) | −0.05628 (−0.05903 to −0.05368) |
+
+The fixed mix sent about 30% of whole batches straight from level
+eight to a mean pass at twelve and decoded the rest directly. Its
+expected mean time was within 0.07% of selective nine on both models.
+The [timed test](TINYSTORIES.md#transfer-timing-results) therefore
+failed its joint criterion. Human preference remains unknown.
+
+The [repeat](TINYSTORIES.md#transfer-timing-repeat) retains the original
+test on fresh drafts and measures the cost of sending 4, 8 or 12 rows
+per batch directly to level twelve. Its primary new comparison uses 8.
+
+## What changed with our learned edits?
+
+**Selective level nine passed both tests on 8,192 held-out drafts.**
+It refined the eight most uncertain passages in each batch of 16.
+The gains below measure reductions in mean passage loss under GPT-2.
+
+| Level-nine comparator | Gain in nats/token | 95% interval | Extra batch time |
+|---|---:|---:|---:|
+| Random half | 0.00495 | 0.00328 to 0.00666 | 0.56% |
+| Calibrated mix of direct and full refinement | 0.00672 | 0.00557 to 0.00788 | 0.66% |
+
+Selective nine generated 11,677 words/s per T4 versus 10,867 for
+selective twelve, with 754 versus 353 repeated word pairs. Direct
+eight was fastest at 13,064 words/s. No reader study has established
+whether people prefer the outputs.
+
+[Level nine results](TINYSTORIES.md#level-nine-results) · [Protocol](TINYSTORIES.md#level-nine-study)
+
+## Does the rule transfer without learned edits?
+
+**Yes against random allocation in the pilot.** Both released models
+passed the [paired pilot](TINYSTORIES.md#transfer-pilot-results).
+Each had 2,048 drafts. The control is the expected loss for a uniformly
+random half of each batch. Gains are in nats per token.
+
+| Released model | Gain over random | 95% interval | Gain over direct |
+|---|---:|---:|---:|
+| TinyStories | 0.00979 | 0.00524 to 0.01418 | 0.16621 |
+| LM1B small | 0.00784 | 0.00426 to 0.01143 | 0.08196 |
+
+Most of the loss reduction came from the extra pass itself. When
+jumping to level twelve, the gain over random on LM1B shrank to
+0.00012 with an interval spanning zero. The pilot decoded every
+branch. The timed comparison above used new drafts.
+
+## Earlier level-twelve sessions
+
+**The first gain shrank in the repeat.** In two separate T4 sessions,
+NCM refined the eight most uncertain drafts in each batch of 16 or
+eight chosen at random. Each session held out 1,536 drafts. Both
+devices favored entropy in both sessions. The repeat's 95% interval
+included zero, so it missed the confirmation criterion.
+
+| Session | GPT-2 loss reduction, nats/token | 95% interval | Extra batch time |
+|---|---:|---:|---:|
+| First | 0.00876 | 0.00396 to 0.01331 | 0.56% |
+| Repeat | 0.00425 | −0.00055 to 0.00892 | 1.35% |
+
+| Repeat policy | Words/s per T4 | GPT-2 PPL ↓ | Repeated word pairs ↓ |
+|---|---:|---:|---:|
+| Direct eight | 14,074 | 15.378 | 115 |
+| Random half | 11,646 | 15.101 | 67 |
+| Entropy half | 11,503 | 15.045 | 39 |
+| Probability gap half | 11,466 | 15.049 | 39 |
+| Direct nine | 11,159 | 14.939 | 105 |
+| Refine all at eight | 10,046 | 14.823 | 15 |
+
+Entropy retained 61% of full refinement's reduction in mean passage
+loss in the repeat, down from 73%. It generated 14.5% more words per
+second than full refinement. Direct eight remained fastest. Direct
+nine improved predictability at a small time premium but repeated more
+words. These results motivated the comparison with a calibrated mix.
+
+[First session](TINYSTORIES.md#conditional-execution-results) · [Repeat](TINYSTORIES.md#repeat-results) · [Reader pilot design](JMLR_PLAN.md#4-confirm-quality-and-transfer)
+
+## Memory and recall
+
+**Memory improved name recall without a clear gain in generated stories.**
+Two T4s each trained a matched pair for 7,200 steps. Passing four slots
+from level to level raised ordered two-name recall from 169/236 to
+227/236 eligible validation openings. On a separate synthetic test,
+matching events across changes in word order got worse in both replicas.
+
+| System | Words/s per T4 | GPT-2 PPL ↓ | Distinct-3 | Repeated pairs ↓ |
+|---|---:|---:|---:|---:|
+| Cached GPT-Neo | 2,425 | 14.17 | 60.20% | 20 |
+| Direct NCM | 11,577 | 15.45 | 46.02% | 202 |
+| Reset slots | 11,276 | 15.53 | 46.39% | 187 |
+| Carry slots | 11,270 | 15.47 | 46.34% | 224 |
+
+Carry generated 4.65× as many words per second as cached GPT-Neo
+at batch 16, but trailed it by 13.86 points in Distinct-3. A shuffled
+AI continuity review favored GPT-Neo over carry 20–2 with 2 ties.
+No human ratings are available. Keep direct NCM as the default.
+
+[Memory results](TINYSTORIES.md#memory-results) · [Paired refinement pilot](TINYSTORIES.md#adaptive-refinement-pilot) · [JMLR plan](JMLR_PLAN.md)
+
+## Calibration and SNCM comparison, December 20
+
+**Calibrating early concepts reduced phrase reuse across stories.** The gain cost 2% of direct NCM’s throughput. The [Kaggle run](https://www.kaggle.com/code/nipung2010/tinystories-ncm-calibration) covered 18 settings with 2,048 excerpts each on two T4s at batch size 16.
 
 | System | Words/s per T4 | Distinct-3 | GPT-2 PPL ↓ | Repeated pairs ↓ |
 |---|---:|---:|---:|---:|
-| GPT-Neo | 2,440 | 60.07% | 14.19 | 20 |
-| SNCM, training sampler | 12,495 | 63.95% | 247.93 | 7,657 |
-| Refined, first two at 1.25 | 10,010 | 48.59% | 15.47 | 126 |
-| Direct, original | 13,837 | 40.51% | 13.91 | 221 |
-| **Direct, first two at 1.00** | **13,733** | **46.11%** | **15.50** | **211** |
-| Direct, all seven at 1.35 | 13,570 | 59.33% | 45.41 | 1,227 |
+| GPT-Neo, cached | 2,385 | 60.02% | 14.25 | 32 |
+| Original 12-level NCM | 6,207 | 52.01% | 19.83 | 631 |
+| SNCM, training sampler | 11,314 | 64.21% | 250.06 | 7,675 |
+| Refined, first two at 1.25 | 9,324 | 48.47% | 15.59 | 140 |
+| Direct, first two at 1.00 | 13,083 | 45.93% | 15.53 | 244 |
+| **Direct, full calibration** | **12,819** | **46.99%** | **15.74** | **246** |
 
-All direct settings use cleanup. Pairs count consecutive equal words separated by spaces or tabs. The authors’ decoder reproduced all 2,048 SNCM excerpts after whitespace trimming.
+Both direct settings use cleanup. Pairs count consecutive equal words separated by spaces or tabs. Distinct-3 measures the share of unique word triples. The gain held at 80 words per excerpt, from 45.89% to 47.14%. Passages repeating a six-word phrase fell from 77 to 55.
 
-**No NCM setting reached 55% Distinct-3 with perplexity at most 16.** The best perplexity above 55% was 22.23. Real validation excerpts scored 54.81% Distinct-3. Equal-length testing confirmed the gap. Most of it came from phrases reused across stories.
+Calibrated direct NCM ran 5.37× as fast as GPT-Neo and 1.13× as fast as default SNCM. It missed the 55% diversity target by 8.01 points. GPT-2 perplexity measures predictability. The systems differ in size, training and inference code.
 
-Direct NCM retained a 5.63× throughput advantage over GPT-Neo with early warming. Characters still change names and roles. GPT-2 perplexity measures predictability, and model sizes and training histories differ.
+**Keep the previous direct setting.** In a shuffled AI review of story continuity, it won 14 pairs against 5 for calibration, with 5 ties. We have no human ratings.
 
-[Full study](TINYSTORIES.md#temperature-sweep-results) · [Measurements](results/tinystories/diversity-v1/pooled.json) · [Random excerpts](results/tinystories/diversity-v1/random-review.json)
+[Calibration results](TINYSTORIES.md#calibration-results) · [Measurements](results/tinystories/calibration-v1/pooled.json) · [Previous sweep](TINYSTORIES.md#temperature-sweep-results)

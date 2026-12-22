@@ -52,11 +52,7 @@ def resolve_pairs(logits, eligible, eos, margin=4.):
     return torch.where(change & safe & valid & (gap <= margin), alt, best)
 
 
-def load_hierarchy(device, temperature, final_temperature):
-    from models.next_concept import NextConceptTransformer
-    from tokenization.vqvae_tokenizer import VQVAETokenizer
-
-    cfg = OmegaConf.load(CONFIG)
+def hierarchy_files(cfg):
     files = {key: fetch("hazyresearch/ncm-checkpoints", "tinystories/" + name)
              for key, name in cfg.checkpoints.items()}
     # The upstream BPE loader unpickles these files.
@@ -66,6 +62,15 @@ def load_hierarchy(device, temperature, final_temperature):
     }.items():
         if hashlib.sha256(files[key].read_bytes()).hexdigest() != digest:
             raise ValueError(f"Unexpected {key} file")
+    return files
+
+
+def load_hierarchy(device, temperature, final_temperature):
+    from models.next_concept import NextConceptTransformer
+    from tokenization.vqvae_tokenizer import VQVAETokenizer
+
+    cfg = OmegaConf.load(CONFIG)
+    files = hierarchy_files(cfg)
     cfg.tokenizer.pre_tokenizer.vocab_file_path = str(files["bpe_vocab"])
     cfg.tokenizer.pre_tokenizer.merges_file_path = str(files["bpe_merges"])
     cfg.tokenizer.vqvae.checkpoint_path = str(files["tokenizer"])
@@ -319,9 +324,23 @@ def words_in(text):
     return re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())
 
 
-def score(out, device, reference=None, controls=None):
+def score_rows(rows, device, reference):
+    """Attach the same per-passage GPT-2 and word statistics to each study."""
     from evaluation.gen_ppl import generation_perplexity
 
+    model, tokenizer = reference
+    # Whitespace-only passages count as samples but have no next-token observations.
+    texts = [row["text"].strip() for row in rows]
+    result = generation_perplexity(model, tokenizer, [""] * len(rows), texts,
+                                     device=device, score_only_generated=False,
+                                     batch_size=4, max_length=LENGTH)
+    for row, text, nll, count in zip(rows, texts, result.nll_sum, result.token_count, strict=True):
+        words = words_in(text)
+        row.update(words=len(words), nll=float(nll), scored_tokens=int(count),
+                   adjacent_repeats=sum(a == b for a, b in zip(words, words[1:])))
+
+
+def score(out, device, reference=None, controls=None):
     model, tokenizer = reference or load_transformer("openai-community/gpt2", device)
     report = {}
     for name in ("ncm", "ar", "validation"):
@@ -336,16 +355,7 @@ def score(out, device, reference=None, controls=None):
             save(out / f"{name}_scored.json", rows)
             continue
         rows = json.loads((out / f"{name}.json").read_text(encoding="utf-8"))
-        # Ignore leading/trailing whitespace in all three sources. A whitespace-only
-        # passage stays in the sample count but supplies no next-token observations.
-        texts = [row["text"].strip() for row in rows]
-        result = generation_perplexity(model, tokenizer, [""] * len(rows), texts,
-                                       device=device, score_only_generated=False,
-                                       batch_size=4, max_length=LENGTH)
-        for row, text, nll, count in zip(rows, texts, result.nll_sum, result.token_count, strict=True):
-            words = words_in(text)
-            row.update(words=len(words), nll=float(nll), scored_tokens=int(count),
-                       adjacent_repeats=sum(a == b for a, b in zip(words, words[1:])))
+        score_rows(rows, device, (model, tokenizer))
         timings = None
         if name != "validation":
             timings = json.loads((out / f"{name}_timings.json").read_text(encoding="utf-8"))

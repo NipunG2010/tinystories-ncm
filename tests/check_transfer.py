@@ -1,0 +1,170 @@
+"""Verify cached vs stand-alone refinement, then audit the private transfer pilot."""
+import hashlib
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from omegaconf import OmegaConf
+
+from check_tinystories import ts
+from check_adaptive import evaluate
+from analyze_refinement import read
+import transfer as t
+import transfer_timing as timing
+from models.next_concept import NextConceptTransformer
+from models.vqvae import VQVAE
+
+
+@torch.inference_mode()
+def check():
+    torch.set_num_threads(2)
+    assert set(t.seeds(0)).isdisjoint(t.seeds(1))
+    used = set(t.seeds(0)+t.seeds(1))
+    for worker, task in enumerate(t.TASKS):
+        for repeat, policies in ((False, timing.POLICIES), (True, timing.REPEAT)):
+            fresh = timing.seeds(worker, repeat)
+            assert len(set(fresh)) == 576 and used.isdisjoint(fresh)
+            used.update(fresh)
+            assert len(set(policies)) == (16 if repeat else 8)
+            for split in (range(64), range(64, 576)):
+                orders = [timing.order(worker, i, repeat) for i in split]
+                for position in zip(*orders, strict=True):
+                    assert all(position.count(k) == len(split)//len(policies) for k in policies)
+        torch.manual_seed(123)
+        cfg = OmegaConf.load(t.config_path(worker))
+        cfg.model.update(n_layer=2, n_embd=48, n_head=3, vocab_size=[32]*(11+worker))
+        cfg.tokenizer.vqvae.update(embed_dim=24, in_vocab_size=128, vqvae_vocab_size=[32]*12)
+        codec = VQVAE(**cfg.tokenizer.vqvae).eval()
+        model = NextConceptTransformer(codec, cfg.model).eval()
+        if worker:
+            # Make omitted convolutions and off-by-one shared biases detectable.
+            for conv, bias in zip(model.post_upsample_convs, model.lm_heads.biases, strict=True):
+                conv.weight.normal_(std=.03)
+                bias.normal_()
+        initial = torch.tensor([[3], [5]])
+        eos = (0, 101)[worker]
+        options = dict(temperature=1., top_k=0, top_p=1., use_kv_cache=True,
+                       return_latent=True, return_trajectory=True)
+        state = torch.get_rng_state()
+        codes, scores, arms = t.trace(model, codec, eos, initial, options, verify=True)
+        torch.set_rng_state(state)
+        expected, direct = model.generate(initial, torch.full_like(initial, eos), max_levels=8, **options)
+        assert torch.equal(codes, expected) and torch.equal(arms["direct"], direct[:, -1])
+        assert list(arms) == list(t.BRANCHES)
+        assert scores.shape == (2, 2) and torch.isfinite(scores).all()
+        for name in t.BRANCHES[1:]:
+            assert torch.isfinite(arms[name]).all() and not torch.equal(arms[name], arms["direct"])
+        print(task, "cached logits, eight-level prefix and draft match", flush=True)
+        check_timing(model, codec, eos, options)
+        print(task, "timed branches, selected rows and sampling verified", flush=True)
+
+
+def check_timing(model, codec, eos, options):
+    initial = torch.arange(16).view(-1, 1)
+    runtime = SimpleNamespace(model=model, tokenizer=SimpleNamespace(vqvae=codec),
+                              eos=eos, sampling=options, decoder=codec.decoder,
+                              pick_tokens=lambda x: x.argmax(-1))
+    state = torch.get_rng_state()
+    codes, scores, arms = t.trace(model, codec, eos, initial, options, verify=True)
+    for level in (10, 11):
+        arms[f"mean{level}"] = t.refine(model, codec, eos, arms["direct"], level-1, "mean")
+    expected = {k: codec.decoder(z).argmax(-1) for k, z in arms.items()}
+    for policy in timing.REPEAT:
+        torch.set_rng_state(state)
+        with patch.object(timing, "refine", wraps=t.refine) as calls:
+            ids, prefix, selected, ranking = timing.generate(runtime, initial, policy)
+        assert torch.equal(prefix, codes)
+        if policy in timing.EXPANDED_FIXED:
+            assert torch.equal(ids, expected[policy]) and selected is None and ranking is None
+            assert calls.call_count == int(policy.startswith("mean"))
+            continue
+        rule, level, count = timing.ROUTES[policy]
+        assert calls.call_count == 1 and calls.call_args.args[3].size(0) == count
+        assert calls.call_args.args[4:] == (level-1, "mean")
+        if rule in timing.RULES:
+            assert torch.equal(ranking, scores[:, ("entropy", "margin").index(rule)])
+        else:
+            assert ((ranking >= 0) & (ranking < 1)).all()
+        keep = ranking.argsort(descending=True, stable=True)[:count]
+        assert torch.equal(selected, keep)
+        assert torch.equal(ids, expected["direct"].index_copy(0, keep, expected[f"mean{level}"][keep]))
+
+
+def check_manifest(folder, worker, seeds):
+    meta = read(folder/"manifest.json")
+    assert meta["worker"] == worker and meta["task"] == t.TASKS[worker]
+    assert meta["batch"] == 16 and meta["seeds"] == seeds
+    assert meta["revisions"] == ts.REVISIONS and meta["dtype"] == "fp32"
+    assert "T4" in meta["hardware"]
+    assert meta["checked_levels"] == t.CHECKED_LEVELS or (
+        "repeat" not in meta and meta["checked_levels"] == [9, 12])
+    assert meta["config_sha256"] == hashlib.sha256(t.config_path(worker).read_bytes()).hexdigest()
+    assert meta["bert_revision"] == (t.BERT_REVISION if worker else None)
+    assert meta["eos"] == (0, 101)[worker] and meta["cut_at_eos"] is (worker == 0)
+    return meta
+
+
+def audit(folder, worker):
+    meta = check_manifest(folder, worker, t.seeds(worker))
+    assert 0 < meta["profile_seconds"] < np.inf and meta["peak_bytes"] > 0
+    rows = read(folder/"pairs.json")
+    assert [(p["seed"], p["index"]) for p in rows] == [
+        (s, i) for s in t.seeds(worker) for i in range(16)]
+    codes = np.array([p["codes"] for p in rows])
+    vocab = (4096, 8192)[worker]
+    widths = OmegaConf.load(t.config_path(worker)).tokenizer.vqvae.vector_quantizer_config.levels.manual_levels
+    assert codes.shape == (2048, sum(widths[:8])) and codes.dtype.kind == "i"
+    assert codes.min() >= 0 and codes.max() < vocab
+    assert len({tuple(c[:-64]) for c in codes}) == len(rows)
+    for p in rows:
+        assert 0 <= p["entropy"] <= np.log(vocab)+1e-5 and -np.inf < p["margin"] <= 0
+        for name in t.BRANCHES:
+            arm = p[name]
+            ids = arm["ids"]
+            assert len(ids) == ts.LENGTH and all(type(i) is int and 0 <= i < (8192, 30528)[worker]
+                                                 for i in ids)
+            assert arm["eos"] == (meta["eos"] in ids)
+            check_score(arm)
+    return rows
+
+
+def check_score(p):
+    words = ts.words_in(p["text"])
+    assert p["words"] == len(words)
+    assert p["adjacent_repeats"] == sum(a == b for a, b in zip(words, words[1:]))
+    assert 0 <= p["scored_tokens"] < ts.LENGTH and 0 <= p["nll"] < np.inf
+    assert p["scored_tokens"] or p["nll"] == 0
+
+
+def analyze(root):
+    results = {}
+    for worker, task in enumerate(t.TASKS):
+        rows = audit(root/f"worker{worker}", worker)
+        report = results[task] = {}
+        for name in ("mean9", "mean12"):
+            paired = [dict(direct=p["direct"], refined=p[name], entropy=p["entropy"],
+                           margin=p["margin"]) for p in rows]
+            result = report[name] = evaluate(paired, worker)
+            policies = result["policies"]
+            entropy = policies["entropy"]
+            result["gain_over_direct"] = policies["direct"]["passage_nll"]-entropy["passage_nll"]
+            print(task, name, "vs expected random", entropy["gain"], entropy["interval"],
+                  "vs direct", result["gain_over_direct"], "unscored", result["unscored_pairs"])
+        report["sampled"] = {name: ts.summarize([p[name] for p in rows])
+                             for name in ("sample9", "sample12")}
+        primary = report["mean9"]
+        report["passed"] = (primary["policies"]["entropy"]["interval"][0] > 0
+                            and primary["gain_over_direct"] > 0)
+    results["advance"] = all(r["passed"] for r in results.values())
+    print("Advance to transfer timing", results["advance"])
+    ts.save(root/"analysis.json", results)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 1:
+        check()
+    else:
+        analyze(Path(sys.argv[1]))

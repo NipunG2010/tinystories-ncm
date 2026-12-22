@@ -50,7 +50,7 @@ class Coupler(nn.Module):
         self.readout = nn.Sequential(nn.LayerNorm(256), nn.Linear(256, d, bias=False))
         nn.init.zeros_(self.readout[-1].weight)
 
-    def forward(self, logits, even):
+    def pair_features(self, logits, even):
         i = self.index[logits.size(1)] - 1
         book = self.books[i]
         mean = logits.float().softmax(-1) @ book
@@ -60,11 +60,15 @@ class Coupler(nn.Module):
         x = torch.cat([mean[:, ::2], mean[:, 1::2], innovation], -1)
         h = self.project(x * math.sqrt(book.size(1))) + self.level.weight[i]
         h = h + F.gelu(self.local(h.transpose(1, 2)).transpose(1, 2))
+        return h, book
+
+    def forward(self, logits, even):
+        h, book = self.pair_features(logits, even)
         h = self.mix(h.transpose(0, 1)).transpose(0, 1)
         return self.readout(h) @ book.T
 
 
-def split_sampler(net, strength, *, early_only=False, log_bias=None):
+def split_sampler(net, strength, *, early_only=False, log_bias=None, late_delta=None):
     """Always use the same two random draws, including at strength zero."""
     def sample(model, logits, temp, top_k, top_p):
         if getattr(model, "_cfg", None) is not None:
@@ -82,6 +86,8 @@ def split_sampler(net, strength, *, early_only=False, log_bias=None):
         # Even uncorrected levels must consume the same two draws as the control.
         if strength and (not early_only or net.index[logits.size(1)] in (1, 2)):
             odd = odd + strength * net(logits, even).to(odd.dtype)
+        elif late_delta is not None:
+            odd = odd + late_delta(logits, even).to(odd.dtype)
         return torch.stack([even, draw(odd, temp, top_k, top_p)], -1).flatten(1)
     return sample
 

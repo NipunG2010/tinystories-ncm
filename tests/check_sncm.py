@@ -42,16 +42,16 @@ def repeat_rate(text):
     return sum(a == b for a, b in zip(words, words[1:])) / max(1, len(words)-1)
 
 
-def blind_review(root, rows, *, models=("6-sncm", "9-early-edit2"), seed=194533, matched=False):
+def review_pairs(rows, models, seed, *, matched, indices=None):
     # Use a shared row only when the two variants start with the same draft.
-    root.mkdir(exist_ok=True)
+    if indices is not None and not matched:
+        raise ValueError("Explicit draft indices require matched outputs")
     rng = np.random.default_rng(seed)
     pairs, keys = [], []
-    for i in range(24):
+    for i, index in enumerate([None]*24 if indices is None else indices):
         sides = [(name, rows[name]) for name in models]
         rng.shuffle(sides)
         pair, key = {"id": i}, {"id": i}
-        index = None
         for side, (name, group) in zip("ABC"[:len(models)], sides, strict=True):
             if not matched or index is None:
                 index = 16*(64*(i%2) + i//2*5 + rng.integers(5)) + rng.integers(16)
@@ -60,6 +60,12 @@ def blind_review(root, rows, *, models=("6-sncm", "9-early-edit2"), seed=194533,
             key[side] = dict(model=name, seed=row["seed"], index=row["index"])
         pairs.append(pair)
         keys.append(key)
+    return pairs, keys
+
+
+def blind_review(root, rows, *, models=("6-sncm", "9-early-edit2"), seed=194533, matched=False):
+    root.mkdir(exist_ok=True)
+    pairs, keys = review_pairs(rows, models, seed, matched=matched)
     ts.save(root/"blind.json", pairs)
     ts.save(root/"key.json", keys)
 

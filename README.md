@@ -2,7 +2,27 @@
 
 How much faster can a next-concept model generate short passages, and what does it give up in variety and continuity? This repository studies that question using the released [HazyResearch NCM](https://github.com/HazyResearch/ncm), [TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M) and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm) checkpoints.
 
-[Short report](TINYSTORIES_REPORT.md) · [Calibration protocol](TINYSTORIES.md#early-concept-calibration) · [Research log](TINYSTORIES.md) · [Sweep measurements](results/tinystories/diversity-v1/pooled.json)
+[Short report](TINYSTORIES_REPORT.md) · [Research log](TINYSTORIES.md) · [JMLR research plan](JMLR_PLAN.md) · [Sweep measurements](results/tinystories/diversity-v1/pooled.json)
+
+## Which drafts benefit from another pass?
+
+Refining the most uncertain half of a batch reduced mean GPT-2 loss
+relative to random selection in [two timing sessions](TINYSTORIES.md#conditional-execution-results).
+The [repeat](TINYSTORIES.md#repeat-results) had a smaller gain and its
+95% interval included zero. On 8,192 fresh drafts, [selective level nine](TINYSTORIES.md#level-nine-results)
+reduced loss by 0.00495 nats/token versus random selection and 0.00672
+versus a calibrated mixture of fixed settings, using less than 1% extra
+time in each comparison. It repeated more words than selective level
+twelve. Direct eight remains the speed default.
+
+On [two released models](TINYSTORIES.md#transfer-pilot-results) without
+our learned edits, the same rule beat expected random allocation by
+0.00979 nats/token on TinyStories and 0.00784 on LM1B small. This pilot
+computed all branches. In [timed generation](TINYSTORIES.md#transfer-timing-results)
+on 8,192 fresh drafts per corpus, entropy beat random by 0.00653 and
+0.00432 but lost to a mix of direct eight and mean twelve by 0.01636
+and 0.05628 at nearly identical time. The fixed-budget advantage on
+the edited model did not transfer.
 
 ## Results from the temperature sweep
 
@@ -37,6 +57,25 @@ Choose a fresh output directory for each run. This small benchmark exercises the
 1. [Train the neighbor predictor](kaggle/coupling.py) and [parallel editor](kaggle/edits.py) using the procedures in the [research log](TINYSTORIES.md#can-neighboring-concept-choices-improve-generation). Exact replay requires the original private checkpoints. The loaders verify their hashes in [coupling.py](kaggle/coupling.py) and [verify_edits.py](kaggle/verify_edits.py).
 2. Run `python kaggle/package_tinystories.py --diversity` to build a private dual-T4 script. Packaging does not submit a job. The supplied metadata references the original private Kaggle inputs. Other accounts need their own input references and verified checkpoint hashes.
 3. After running the job, extract each worker archive into its own `worker0/` or `worker1/` directory under a fresh run folder. Run `python tests/check_diversity.py <run-folder>` to audit and pool the results.
+
+For the conditional refinement studies, replace `--diversity` with
+`--routing`, `--routing-repeat` or `--level9`. Use
+`python tests/check_routing.py <run-folder>` for those archives.
+The CPU model checks in `python tests/check_routing.py` require the
+verified predictor and editor weights.
+
+The [transfer pilot](TINYSTORIES.md#frozen-transfer-pilot) uses only
+public checkpoints. Run `python tests/check_transfer.py` for the offline
+architecture checks, then build with `python kaggle/package_tinystories.py --transfer`.
+Audit the extracted outputs with `python tests/check_transfer.py <run-folder>`.
+For the timed study, build with `python kaggle/package_tinystories.py --transfer-timing`
+and audit with `python tests/check_transfer_timing.py <run-folder>`.
+Build the [fresh-seed repeat](TINYSTORIES.md#transfer-timing-repeat)
+with `python kaggle/package_tinystories.py --transfer-repeat` and audit
+with `python tests/check_transfer_timing.py <run-folder> --repeat`.
+The repeat report keeps the original eight-policy result in `passed`
+and the full-resolution test in `level12_passed`. Keep all three runs
+in separate directories. They use only public checkpoints.
 
 The repository includes selected summaries and review samples. Full worker archives, generated bundles, model weights, and local viewers stay outside Git.
 

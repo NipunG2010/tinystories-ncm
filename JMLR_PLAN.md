@@ -1,0 +1,212 @@
+# When is another concept pass worth its cost?
+
+Research plan, December 22, 2026. These are proposed experiments and
+internal decision criteria. JMLR sets no specific speed, dataset count
+or benchmark threshold.
+
+## Submission progress
+
+Each of these ten milestones counts for 10 percentage points. This is an
+internal checklist. The items differ in effort and the score says nothing
+about the likelihood of acceptance. An audited negative result counts as
+completed work and may narrow the paper's claim.
+
+- [x] Define the research question, compare prior work and close the [memory study](TINYSTORIES.md#memory-results).
+- [x] Verify shared drafts and evaluate the selection rule on [held-out data](TINYSTORIES.md#adaptive-refinement-pilot).
+- [x] Time actual conditional generation on the edited model, including the [failed repeat](TINYSTORIES.md#repeat-results) and [level-nine controls](TINYSTORIES.md#level-nine-results).
+- [x] Test the frozen rule on [two public checkpoints](TINYSTORIES.md#transfer-pilot-results) without learned edits.
+- [x] Audit and report the [timed transfer study](TINYSTORIES.md#transfer-timing-results) against random and calibrated fixed policies.
+- [ ] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-timing-repeat) on fresh seeds, including diversity and sensitivity to the time budget.
+- [ ] Complete the [blinded reader pilot](#4-confirm-quality-and-transfer) and use observed disagreement to size the main study.
+- [ ] Lock and run the confirmatory quality study and report its uncertainty and limitations.
+- [ ] Reproduce the main table from a clean checkout with accessible inputs and publishable instructions.
+- [ ] Finish the manuscript and submission materials and check them against the JMLR author instructions.
+
+## Claim to test
+
+At a fixed generation time budget, can a next-concept model use uncertainty
+in a draft to decide which passages deserve another refinement pass and
+produce more coherent text than allocating the same work randomly?
+
+The [TinyStories study](TINYSTORIES.md#what-can-we-claim-about-faster-decoding)
+provides motivation. The direct system is fast, but its diversity trails
+the original NCM. An extra pass made 1,222 of 2,048 earlier excerpts more
+predictable to GPT-2 and 790 less predictable. This variation alone gives
+no evidence that a useful decision rule exists. All previously inspected
+runs count as exploratory.
+
+## Work in order
+
+### 1. Establish what is new and close the memory study
+
+**Prior work limits the novelty claim.** In its first future direction,
+[SNCM v3, p. 20](https://huggingface.co/skal65535/ncm-omp-xsum/resolve/main/sncm.pdf)
+already proposes choosing sparsity and stopping depth for each input.
+Our question is whether a decision made before decoding can predict the
+incremental benefit of a pass on a shared draft. A useful contribution
+would explain where the prediction works, where it fails and what the
+decision costs in actual generation.
+
+| Reference | Decision and signal | Comparison to carry forward |
+|---|---|---|
+| [NCM Appendix H](https://arxiv.org/html/2610.14162) | Fix, mix or perturb coarse codes, then sample the suffix | Qualitative changes in characters and events motivate controlled prefix interventions. |
+| [SNCM v3](https://github.com/skal65535/ncm/tree/sncm) | Select sparsity and depth by task, informed by reconstruction quality | Compare fixed depths at measured latency. Dynamic stopping is a proposed extension. |
+| [CALM §3.5](https://arxiv.org/html/2207.07061v2) | Exit Transformer layers per token using confidence, including a top-two probability gap | Calibrate against sequence-level quality. Report actual runtime and task scores as well as layers used. |
+| [AdaDiff](https://arxiv.org/abs/2309.17074) | Learn uncertainty at intermediate layers of each image denoising step | If learning a selector, compare it to cheap uncertainty measures and charge its inference cost. |
+| [Fast-dLLM](https://arxiv.org/abs/2505.22618) | Accept parallel token predictions above a confidence threshold | Test whether the fraction of uncertain positions predicts passage-level benefit. Separate caching from the selection effect. |
+
+The pilot averages gaps in **logits**. The timed study also tests a
+CALM-inspired mean top-two **probability** gap. This adapts a confidence
+measure to concept positions. CALM's exit policy operates on tokens.
+
+**Memory study closed on December 21.** The [two replicas](TINYSTORIES.md#memory-results)
+both improved name recall with carry at the final probed width. Neither
+established a free-generation benefit. Recovery at a fixed position was
+zero in all arms. Keep memory out of the routing experiment. For future
+role studies, require a positive reconstruction control and report errors
+before and after editing, allowing the target sentence to move. The
+[control](TINYSTORIES.md#why-did-the-transfer-test-return-zero) found
+496 intact transfers after editing at full depth. Only 27 stayed in place.
+
+### 2. Find out whether the benefit is predictable
+
+**Passed the pilot criterion.** On 2,048 confirmation drafts the
+entropy rule improved the GPT-2 score by 0.01034 nats per token over
+expected random selection (95% batch interval 0.00763–0.01314).
+
+* The [paired pilot](TINYSTORIES.md#adaptive-refinement-pilot) uses the
+  frozen eight-level model. Save each draft's codes and decode its latent
+  twice, directly and with the final mean refinement. Keep
+  early temperatures, neighbor conditioning, editor and cleanup identical.
+  Verify identical prefix codes. Splitting draws by shared prefix prevents
+  the same draft entering development and test sets.
+* Start with mean entropy of the last sampled level, computed from logits
+  already available at decision time. Compare against a confidence margin
+  and a random score. Predict the **change** from refining each draft.
+  Difficulty alone may identify drafts that neither branch can repair.
+  Never give the selector a future output, reference text or GPT-2 score.
+* Use a small development pilot to plot changes in predictability, phrase
+  repetition and blinded continuity by uncertainty group. Show how much
+  improvement would be possible with hindsight as a diagnostic upper bound.
+  If there is little benefit to capture or the ordering fails on fresh
+  draws, stop scaling this selector. Check whether errors were already
+  fixed in the earlier concepts by intervening at different levels.
+
+### 3. Compare policies at measured cost
+
+**First timing session.** In the [conditional test](TINYSTORIES.md#conditional-execution-results),
+entropy improved predictability over random selection by 0.00876 nats
+per token (0.00396–0.01331) for 0.56% more batch time. The probability
+gap was competitive. There is no evidence of a uniquely effective
+entropy formula.
+
+**Independent repeat missed the statistical criterion.** On another
+1,536 held-out drafts, the [gain](TINYSTORIES.md#repeat-results) was
+0.00425 (−0.00055 to 0.00892) for 1.35% more batch time. Both devices
+showed positive point estimates. Refining the skipped drafts helped
+more in this session, narrowing the gain from selection. Keep this
+result separate from the first session and from the offline pilot.
+
+**The [level nine study](TINYSTORIES.md#level-nine-results) passed.**
+The 8,192 held-out comparisons gave 0.00495 nats/token over random and
+0.00672 over the calibrated mixture at 0.56% and 0.66% extra time.
+Both workers favored entropy. The level-twelve result was also positive
+in this session. Nine provided 7.45% more words/s than twelve, but
+repeated more adjacent words. Keep the earlier failed repeat in the
+record. An efficiency claim about story quality still needs independent
+readers, a matched time budget and measurement across sessions.
+
+Test always direct, always refined, random refinement, the closest prior
+method and the proposed selector. Use the same drafts across policies.
+Compare random selection both at equal fraction refined and at equal
+measured time. Lock a primary budget on development data before testing.
+Report the full speed and quality curves, including fixed depths.
+
+Time the actual conditional execution including scoring, grouping drafts,
+GPU synchronization, editing and conversion to text. Computing both paths
+and selecting offline cannot establish speed. Measure batch 1 and 16,
+median and p95 latency, words/s and peak memory per device. Reverse run
+order across devices and repeat sessions. Report setup cost separately.
+
+Use original NCM, SNCM and an optimized KV-cached GPT-Neo as external
+references. Separate eager and CUDA graph timings where supported.
+The project's 3× GPT-Neo throughput goal is secondary. An architecture
+superiority claim would require controlling corpus, tokenizer, training
+compute including the codec, and parameter budget.
+
+### 4. Confirm quality and transfer
+
+**Reader pilot design.** Use only the first timing session's 1,536
+held-out indices. Of these, 795 have identical texts under entropy and
+time-matched random selection. Assign each a tie. Draw 48 of the
+remaining 741 uniformly without replacement using seed 20261222.
+Give all three readers these same pairs with independent order and
+left/right assignments. Omit model identity, scores and routing flags.
+Ask which excerpt more consistently tracks characters, objects, actions
+and consequences. Ignore a final unfinished sentence caused by the
+length limit. Allow ties when neither version is clearly better.
+
+Average the three ratings per pair. For the whole population estimate
+use `(795 × 0.5 + 741 × mean on differing pairs) / 1536`. Report the
+conditional mean separately. This pilot estimates disagreement, ties
+and likely effect size for planning. Reserve new seeds and readers for
+confirmation. No participants have been contacted or rated any pairs.
+The [audit](tests/check_routing.py) writes the three shuffled JSON files
+to `reader-pilot/` in the first run folder and stores the private keys
+separately in `reader-keys/`. Each file contains the same 48 pairs with
+reader-specific identifiers. Only the corresponding packet goes to
+each reader. Keep responses in separate files keyed by reader and ID.
+
+* **Primary endpoint.** Blinded human preference for story continuity
+  versus time-matched random refinement. Score wins as 1, ties as 0.5
+  and losses as 0. Identical outputs count as ties. Randomize left and
+  right presentation. Pilot with three independent readers per pair,
+  then size the final study from observed disagreement and tie rates.
+  Record reader instructions, consent, compensation and applicable ethics review.
+* **Decision.** Before the final test, lock the selector, comparison,
+  minimum useful effect, diversity tolerance, seeds and analysis. Require
+  a 95% interval above 0.5 for the primary preference score, a practically
+  useful gain, and no competitive fixed policy that is both cheaper and
+  better. Report reader agreement and account for repeated readers and
+  shared drafts. Resample whole batches within runs for speed. Report
+  passage length, endings, name and ownership errors, external GPT-2
+  perplexity, matched-length Distinct-3 and reuse across passages.
+* **Transfer.** The [frozen pilot](TINYSTORIES.md#transfer-pilot-results)
+  passed on released TinyStories and [LM1B small](https://huggingface.co/hazyresearch/ncm-checkpoints/tree/main/lm1b/small)
+  without learned edits. At level nine the gains over expected random
+  were 0.00979 and 0.00784 nats/token respectively, both with positive
+  lower 95% bounds and positive point gains over direct. At level twelve
+  the LM1B interval included zero. The [timed test](TINYSTORIES.md#transfer-timing-results)
+  on 8,192 held-out drafts per corpus beat random by 0.00653 and
+  0.00432 but lost to the fixed mixture by 0.01636 and 0.05628,
+  respectively. The selection effect transferred. The fixed-budget
+  advantage did not. The [repeat](TINYSTORIES.md#transfer-timing-repeat)
+  retains this test and separately evaluates a jump to level twelve
+  against seven fixed controls at three budgets. LM1B packs sentences, so also assess
+  sentence quality before claiming a reader benefit. Report recalibration
+  separately. For a stronger task test, use XSum with source-grounded
+  entity checks and ROUGE. Restrict claims if transfer fails.
+
+## Compute and submission
+
+Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on
+December 21, with a December 26 reset. The repeat log spans about
+409 seconds, level nine about 1,092 seconds and the transfer pilot
+about 374 seconds. Transfer timing took about 3,415 seconds. On
+December 22 Kaggle reported 12.71 free GPU hours remaining with paid
+scaling disabled.
+
+Before submitting, reproduce the main table from a clean checkout without
+private Kaggle paths. Provide pinned versions, legal access to weights or
+retraining instructions, split manifests, evaluation code, per-run results,
+uncertainty, failures and costs. Explain what the results teach beyond
+TinyStories. A null result needs a replicated explanation with useful
+predictions to support a general paper.
+
+Follow the [JMLR author instructions](https://jmlr.org/author-info.html)
+and [reviewer criteria](https://jmlr.org/reviewer-guide.html). Use the
+JMLR LaTeX style, a PDF with a maximum 200-word abstract and five keywords,
+and a cover letter addressing prior overlap, coauthor consent, conflicts,
+keywords and 3–5 suggested action editors and 3–5 reviewers without
+conflicts. Disclose relevant support, including cloud computing. Avoid
+simultaneous submission elsewhere.

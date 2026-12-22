@@ -6,19 +6,787 @@ under an independent language model, diversity and repeated words. The Sudoku ru
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 20 result.** Warming just the first two predictions raised
-direct NCM's Distinct-3 from 40.51% to **46.11%** at **13,733 words/s**
-per T4, 5.63× GPT-Neo. GPT-2 perplexity rose from 13.91 to 15.50.
-Across 26 NCM settings, none reached 55% Distinct-3 with perplexity
-at most 16. GPT-Neo reached 60.07% at 14.19. Matching its diversity
-to within one point cost direct NCM a rise to 45.41 perplexity.
+**December 22 transfer result.** In [timed generation](#transfer-timing-results)
+on both released models, entropy beat random allocation but lost to a
+calibrated mix of direct decoding and full-resolution refinement. Choosing
+drafts helped at level nine. Spending the same time on fewer level-twelve
+passes helped more on the GPT-2 measure.
 
-[Calibration protocol](#early-concept-calibration) · [Sweep results](#temperature-sweep-results) · [Length audit](#what-explains-the-original-gap) · [Direct results](#direct-decoding-results)
+On 8,192 held-out drafts from our edited model, [selective level nine](#level-nine-results)
+reduced mean GPT-2 loss by 0.00495 nats per token versus random selection
+and 0.00672 versus a fixed mix. Both gains passed the planned test.
+It generated 7.45% more words per second than selective level twelve
+but had 754 repeated word pairs versus 353. The earlier [repeat](#repeat-results)
+at level twelve missed its statistical criterion.
+[Carrying four slots](#memory-results) raised two-name recall from
+71.6% to 96.2% without a clear generation gain. Keep uncalibrated direct
+NCM as the speed default. Reader preference remains unknown.
+
+[JMLR research plan](JMLR_PLAN.md) · [Publication assessment](#what-can-we-claim-about-faster-decoding) · [Role memory](#does-memory-across-levels-preserve-character-roles) · [Calibration results](#calibration-results) · [Sweep results](#temperature-sweep-results) · [Length audit](#what-explains-the-original-gap) · [Direct results](#direct-decoding-results)
 · [CUDA graph controls](#cuda-graph-replay-and-concept-sampling)
 · [Earlier head-to-head](#head-to-head-with-tinystories-sncm)
 · [Short report](TINYSTORIES_REPORT.md)
 
 The Git repository includes selected summaries, audits and shuffled review samples. Full run folders, generated Kaggle scripts, trained checkpoints and older trial logs remain in the local archive. Kaggle links require access to the private notebooks.
+
+## What can we claim about faster decoding?
+
+**December 21, exploratory analysis of the completed calibration run.**
+With CUDA graphs on both sides, the eight-level direct system with cleanup
+generated 13,083 words/s per T4 at batch 16 versus 6,207 for the original
+12-level NCM. The [throughput ratio](results/tinystories/calibration-v1/pooled.json)
+was 2.11× (95% batch bootstrap interval 2.10–2.12). Depth, sampling,
+neighbor prediction, editing and cleanup changed together. The 5.49×
+ratio against GPT-Neo also includes differences in runtime, model size,
+tokenization and training. Neither comparison establishes equal story quality.
+
+**Does the diversity gap persist past the opening?** I recounted the raw
+texts for these three systems and verified the [length audit](results/tinystories/calibration-v1/length-audit.json)
+for full excerpts, words 1–80 and words 21–80. The table uses words 21–80
+of 2,016 excerpts per system that reached 80 words. Each row accounts for
+116,928 word triples. Count the first occurrence of a triple in the corpus
+once, its first use in each additional passage once, and any further uses
+in the same passage as local repeats.
+
+| System | Unique triples | Reuse across passages | Local repeats | Distinct-3 |
+|---|---:|---:|---:|---:|
+| Direct NCM, early 1.00 | 63,586 | 51,421 | 1,921 | 54.38% |
+| Original NCM | 70,769 | 45,051 | 1,108 | 60.52% |
+| Cached GPT-Neo | 80,786 | 34,915 | 1,227 | 69.09% |
+
+Of the 17,200 fewer unique triples for direct NCM versus GPT-Neo, 16,506
+(96.0%) correspond to additional reuse across passages. The share is
+95.7% on full excerpts. These counts describe wording. They cannot
+identify a cause or quantify plot diversity.
+
+**Does every draft benefit from refinement?** In the earlier
+[replay v2 study](#direct-decoding-results), I matched 2,048 unfiltered
+direct and refined excerpts by worker, seed and batch index. The two
+eight-level configurations differed only in the final mean pass. Both
+used two edits and the earlier temperature schedule. Comparing each
+excerpt's GPT-2 negative log likelihood divided by its scored token count,
+refinement lowered this score for 1,222 excerpts, raised it for 790 and
+tied for 36. The two workers had 610 and 612 improvements respectively.
+This exploratory comparison measures predictability. The later pilot
+tested whether those gains were predictable in advance.
+
+**Motivation.** [NCM Appendix H](https://arxiv.org/html/2610.14162)
+already illustrates how changing early codes can change characters.
+Test whether a measure of uncertainty at an intermediate level predicts
+which drafts benefit from further decoding. Freeze the decision rule on
+development data. Compare it with fixed depths and random continuation
+at the same average generation time on fresh stories and a second corpus.
+Measure blinded reader judgments of continuity alongside phrase reuse.
+The [memory results](#memory-results) are a separate test under the
+original protocol.
+
+## Adaptive refinement pilot
+
+**Protocol fixed before submission, December 21.** Use the frozen direct
+model without slots or calibration. Draw one eight-level latent per
+passage. Save all eight levels of codes. Decode the latent both directly
+and after one level-12 mean pass. Both paths use temperatures 1.00 at
+widths 8 and 16, the same later schedule, two edits at 0.60 and duplicate
+cleanup. Before drawing width 64, record mean categorical entropy and
+the negative mean gap between the two highest temperature-scaled logits.
+Neither score uses the sampled width-64 codes, decoded text or GPT-2.
+
+* Use 128 batches of 16 per T4. Seeds 25000–25127 are development and
+  25128–25255 are confirmation. Audit seven-level prefixes across splits.
+  A collision invalidates the independent confirmation claim.
+* **Primary rule.** Refine the eight highest-entropy drafts per batch,
+  breaking ties by earlier index. Compare against the expected score
+  of eight uniformly selected drafts. Check the margin rule separately.
+  Include always direct, always refined, a seeded random draw and the
+  best eight choices in hindsight. Hindsight is an upper bound only.
+* **Primary pilot measure.** Compute direct minus refined GPT-2 negative
+  log likelihood per scored token for each draft. Multiply that difference
+  by the selection indicator minus 0.5, then average over drafts. Positive
+  means the selector beats expected random allocation. Report unscored
+  pairs separately and omit both members from the paired mean. Resample
+  whole batches within each split 10,000 times for a 95% percentile
+  interval. Also report token-weighted perplexity, repeats, matched-length
+  Distinct-3 and gains by uncertainty quartile.
+* Advance to conditional timing only if the primary effect is positive
+  on development and its confirmation interval excludes zero in the
+  same direction. A margin-only signal requires a new confirmation.
+  Offline selection measures equal pass counts. It cannot establish
+  latency, throughput or human preference.
+
+Build with `python kaggle/package_tinystories.py --adaptive`. Check the
+sampler with `python tests/check_adaptive.py` and pass the extracted
+run folder to the same command for analysis.
+
+[Private Kaggle version 1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-adaptive)
+uses two T4s with a one-hour limit. Paid scaling was off. The downloaded
+source matched the local bundle, with SHA-256 after normalizing line endings
+`feb75920503534d8fbd3f17bc924d466be081dce146c60c9fd1dd828c1f9ee28`.
+
+### Pilot results
+
+Both archives passed the audit. All 4,096 seven-level prefixes were
+unique, with no unscored pairs. The primary advantage over expected
+random selection was **0.00696** nats per token on development (95%
+batch interval 0.00447–0.00952) and **0.01034** on confirmation
+(0.00763–0.01314). Refining every draft reduced the mean score by
+0.03522 relative to refining none on confirmation. Entropy captured
+79.4% of that reduction with half as many final passes. The remaining
+seven sampled levels, codec and editor still cost the same.
+
+| Confirmation policy | Refined per 16 | Gain over expected random, nats/token | GPT-2 PPL | Distinct-3 at 80 | Space repeats |
+|---|---:|---:|---:|---:|---:|
+| Direct | 0 | −0.01761 | 15.427 | 45.66% | 240 |
+| Seeded random draw | 8 | +0.00194 | 15.135 | 46.02% | 139 |
+| Logit gap | 8 | +0.00776 | 15.052 | 46.01% | 105 |
+| Entropy | 8 | +0.01034 | 15.014 | 46.06% | 100 |
+| Hindsight only | 8 | +0.04505 | 14.500 | 45.69% | 95 |
+| Always refined | 16 | +0.01761 | 14.905 | 46.26% | 35 |
+
+The random row is one draw. The gain column compares with the exact
+average over all random allocations, weighting each passage equally.
+PPL weights tokens. Both paths reached 80 words on 2,047 confirmation
+drafts. Within batches, the mean improvement from refinement fell from
+0.0596 to 0.0522, 0.0164 and 0.0126 across entropy quartiles from high
+to low. The same ordering held on development. Even the lowest group
+benefited on average. The selector captured 23% of the advantage available
+with hindsight at eight passes. This clears the timing criterion only.
+
+### Conditional execution protocol
+
+**Frozen before submission.** Use [actual routing](kaggle/routing.py)
+on seeds 29000–29127, reversing policy order across two T4s. At batch
+16, gather only selected latent rows, refine them together and restore
+their order before decoding. Verify CUDA graph outputs and decisions
+against eager execution. Include grouping, synchronization, text decoding
+and the decision in timings. Measure capture separately. Report any
+text differences from full-batch reference branches.
+
+Compare entropy with random selection of eight and with a top-two
+probability gap inspired by CALM. Also time direct, always refined and
+random selection of 9, 10, 12 and 14. For a time comparison, use the
+first 16 batches per GPU to choose the random setting closest in mean
+batch time to entropy. Report actual time differences and paired score
+differences on the remaining 48 batches per GPU. Treat a time gap above
+2% as a failed match. This tolerance is an internal study choice.
+Measure single-request latency separately in eager mode on seeds
+30000–30127. At batch one use the development median entropy
+(0.32595855) or a fair coin. Report the observed fraction refined.
+
+### Conditional execution results
+
+[Kaggle routing v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-routing)
+completed on two T4s. The downloaded script matched the private submission
+after normalizing line endings (SHA-256
+`2a3bc09e2ade5a56d8b59fa659e537353452ebfeabbd4961910bb86ed7f7e47d`).
+Archive integrity checks passed. The [audit](tests/check_routing.py)
+checked settings, checkpoint hashes, decision counts, seed order, timings and agreement of texts before
+and after scoring. All 2,048 passages per policy had GPT-2 scores.
+
+**Time match.** Over the first 16 batches per GPU, mean batch times were
+133.50 ms for entropy and 132.84, 135.60, 138.11, 143.17 and 149.52 ms
+for random selection of 8, 9, 10, 12 and 14 respectively. This selected
+random eight for both comparisons. On the remaining 96 batches, entropy
+took 133.98 ms versus 133.23 ms, **0.56% longer** (95% interval
+0.40–0.73%). The difference was +1.46% on one GPU and −0.30% on the other.
+
+**Held-out results.** Each row covers the same 1,536 draft indices.
+Entropy reduced mean per-passage GPT-2 negative log likelihood by
+**0.00876 nats/token** relative to random eight (95% interval
+0.00396–0.01331). The reductions were 0.00689 and 0.01063 on the two
+GPUs. The estimate against the probability gap was −0.00007
+(−0.00241 to 0.00228). Neither uncertainty score has a clear advantage
+over the other. Intervals use 10,000 paired bootstrap draws of whole
+batches within each GPU. They describe variability within this session.
+
+| Policy | Words/s per T4 | Median / p95 ms | GPT-2 PPL | Distinct-3 at 80 | Space repeats | Text differences |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct | 14,634 | 112.30 / 114.94 | 15.604 | 48.60% | 163 | — |
+| Random 8 | 12,289 | 132.90 / 136.78 | 15.318 | 48.95% | 89 | 0 |
+| Entropy 8 | 12,236 | 134.22 / 136.01 | 15.193 | 49.02% | 65 | 4 |
+| Probability gap 8 | 12,200 | 134.24 / 136.03 | 15.191 | 49.01% | 74 | 4 |
+| Random 9 | 12,036 | 135.42 / 139.36 | 15.279 | 49.00% | 73 | 0 |
+| Random 10 | 11,843 | 139.53 / 142.38 | 15.237 | 49.04% | 70 | 1 |
+| Random 12 | 11,412 | 142.83 / 149.84 | 15.168 | 49.09% | 54 | 1 |
+| Random 14 | 10,936 | 150.78 / 158.17 | 15.111 | 49.20% | 41 | 0 |
+| Always refined | 10,616 | 154.69 / 156.62 | 15.033 | 49.33% | 21 | — |
+
+Entropy captured 72.6% of the per-passage predictability improvement
+from always refining. It generated 15.3% more words/s than always
+refining (15.0–15.5%) and 16.4% fewer than direct. Adjacent repeated
+words declined relative to random eight, while the count of passages
+repeating a six-word phrase rose from 45 to 49. All 1,536 indices reached
+80 words under every policy. Distinct-3 depends on corpus size. Over
+the full 2,048 drafts, 2,047 qualified and entropy scored 46.15% versus
+46.11% for random eight.
+
+Text differences compare each actual output with the direct or fully
+refined output for its seed, index and decision. A partial batch can
+change decoded words. All differences stayed in the primary analysis.
+Excluding four mismatches in a sensitivity check left a gain of 0.00809
+nats/token over random eight (0.00332–0.01269). Entropy made different
+decisions from random on 748 drafts and from the probability gap on 224.
+The resulting texts matched on 795 and 1,312 drafts respectively.
+
+The separate CUDA graph check matched eager execution for each policy
+on the verification seeds. Graph capture for entropy took 0.69 s per
+GPU, with a peak of 835 MiB allocated by PyTorch during measurement.
+Capture ranged from 0.62 to 6.78 s across policies. Timings include
+conversion to text and exclude setup and external GPT-2 evaluation.
+
+| Single request, eager | Refined / 128 | Median ms | p95 ms |
+|---|---:|---:|---:|
+| Direct | 0 | 134.70 | 150.58 |
+| Fair coin | 60 | 145.38 | 161.42 |
+| Entropy threshold | 75 | 147.44 | 154.57 |
+| Always refined | 128 | 153.51 | 162.41 |
+
+Single requests reproduced the chosen reference texts exactly. The
+development threshold selected 58.6% of requests. These are latency
+measurements only. Batch-one passages received no GPT-2 scores.
+
+### Independent timing repeat
+
+**Fixed before submission.** Repeat all routing policies with seeds
+33000–33127, adding 1,000 for batch one. Swap the order on each worker.
+Use the same calibration split, 2% time tolerance and paired analysis.
+Report entropy against random eight even if another budget wins the
+timing match. Seek a positive lower 95% bound on the held-out gain
+against the selected random policy and positive estimates on both T4s.
+Treat the probability gap as a competing selector.
+
+Add three fixed policies at batch 16. Decode after nine or ten sampled
+levels without refinement, or after seven levels with one mean pass
+on every draft. Keep the temperature schedule, early conditioning,
+editor and cleanup unchanged. Compare speed, GPT-2 loss and diversity.
+Flag a fixed policy that takes less time and has lower loss. Depth changes
+the sampled latent, so only the eight-level paths have exact branch
+references. This repeat tests a frozen model in a separate session.
+Human preference and transfer are still open.
+
+[Kaggle repeat v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-routing-repeat)
+was submitted privately with a one-hour cap and two T4s. The downloaded
+source matched the bundle (normalized SHA-256
+`a13b93e95a0a9342723d5fa7b2b3e0ef71c153b825de923662c0ad471cf669e6`).
+
+Package with `python kaggle/package_tinystories.py --routing` or
+`--routing-repeat`. Run `python tests/check_routing.py` for the CPU
+tests. Pass the folder containing the two extracted worker directories
+to the same command to audit and write `analysis.json`.
+
+### Repeat results
+
+**The repeat missed its confirmation criterion.** Both worker archives
+passed integrity and configuration checks. All 2,048 outputs per policy
+received GPT-2 scores. The calibration batches again selected random
+eight (140.48 ms against 140.98 for entropy). The held-out 96 batches
+covered 1,536 draft indices. Entropy took 1.35% longer (95% interval
+1.04–1.67%), within the pooled 2% limit. Individual GPU differences
+were +0.64% and +2.14%.
+
+The mean per-passage gain was **0.00425 nats/token** (95% interval
+**−0.00055 to 0.00892**), with worker estimates 0.00479 and 0.00371.
+Entropy and random eight produced identical texts at 764 indices.
+Eleven entropy outputs and eight random outputs differed from their
+chosen full-batch branches. Excluding the 12 affected indices left
+0.00441 (−0.00039 to 0.00905). The gain over the probability gap was
+0.00033 (−0.00204 to 0.00266). Intervals use the same paired batch
+bootstrap as the first run. The calibration rows stay out of the test.
+
+| Policy | Mean ms | Median / p95 ms | Words/s per T4 | GPT-2 PPL | Distinct-3 at 80 | Space repeats |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct 8 | 115.87 | 116.38 / 122.37 | 14,074 | 15.378 | 48.37% | 115 |
+| Random 8 | 140.62 | 139.54 / 149.86 | 11,646 | 15.101 | 48.71% | 67 |
+| Entropy 8 | 142.52 | 141.76 / 151.66 | 11,503 | 15.045 | 48.68% | 39 |
+| Probability gap 8 | 142.96 | 141.44 / 148.90 | 11,466 | 15.049 | 48.72% | 39 |
+| Random 9 | 146.85 | 145.99 / 155.64 | 11,156 | 15.065 | 48.75% | 55 |
+| Random 10 | 149.04 | 148.77 / 157.49 | 10,998 | 15.028 | 48.77% | 47 |
+| Random 12 | 153.61 | 155.06 / 160.34 | 10,684 | 14.949 | 48.86% | 36 |
+| Random 14 | 159.92 | 159.97 / 163.26 | 10,271 | 14.890 | 48.91% | 23 |
+| Refine all at 8 | 163.68 | 163.67 / 168.97 | 10,046 | 14.823 | 49.01% | 15 |
+| Direct 9 | 146.59 | 146.37 / 149.88 | 11,159 | 14.939 | 48.55% | 105 |
+| Direct 10 | 177.46 | 177.49 / 181.78 | 9,234 | 14.753 | 48.67% | 82 |
+| Refine all at 7 | 138.50 | 139.66 / 142.44 | 11,832 | 15.377 | 49.01% | 95 |
+
+Distinct-3 uses 1,535 shared indices reaching 80 words. Entropy
+retained 60.5% of the full pass's mean loss reduction and produced
+14.5% more words/s than full refinement, 18.3% fewer than direct eight.
+No fixed policy was both faster and lower in mean passage loss than
+entropy across the two devices. Direct nine reduced loss by 0.00645
+at a 2.85% time premium. On worker 0 alone it took less time than entropy.
+Entropy graph capture took 0.68–0.69 s and peak allocated memory reached
+862.5 MiB. For 128 single requests the threshold selected 65. Median / p95
+latencies in ms were 131.57 / 141.00 direct, 140.62 / 166.57 random,
+143.97 / 157.51 entropy and 150.01 / 160.08 fully refined. All single
+outputs matched their branches.
+
+**Why was the effect smaller?** As a diagnostic, apply each observed
+mask offline to the full-batch reference scores. Refinement reduced
+loss by 0.05524 on selected and 0.02100 on skipped drafts in session
+one. In the repeat those reductions were 0.04532 and 0.02960. The two
+groups benefited more similarly. The random masks scored within 0.00035
+of their expectation in both runs. Against the exact expectation of
+random allocation, the entropy mask gained 0.00856 (0.00565–0.01141)
+and 0.00393 (0.00084–0.00696) respectively. This secondary calculation
+diagnoses selection on fixed branches. The executed comparison above
+remains the decision test.
+
+### Level nine study
+
+**Fixed before submission.** The ninth level has 76 positions. A mean
+pass there may be cheaper than a mean pass at level twelve with 128.
+Use the same eight-level draft, entropy score, two edits and cleanup.
+Compute the level-nine posterior mean at temperature 1.00 for the eight
+most uncertain rows. Compare with eight random rows, all rows, direct
+eight, sampled direct nine and the three corresponding level-twelve
+mean policies. Use batch 16. Recheck the selected outputs against the
+appropriate full-batch branches. Compare the two levels' masks too.
+
+Use seeds 37000–37575 split evenly across two T4s. Per GPU, use the
+first 32 batches for calibration only. For the remaining 256, rotate
+policy order every 32 batches, reversing order on the second device.
+Each of the eight policies occupies every timing position once per
+device. Recapture and verify each graph before each block. Include
+row selection and text conversion in generation time. Exclude capture
+and external scoring. There are 8,192 held-out indices per policy.
+
+**Primary test.** Compare selective level nine against both random
+level nine and a fixed strategy. From calibration only, choose the
+lowest mean passage loss at or below the selector's mean time among
+direct eight, direct nine, full mean nine and full mean twelve, allowing
+mixtures of two settings across whole batches. Freeze those probabilities.
+Report expected time and loss from the measured held-out components.
+This baseline estimates average cost and says nothing about tail latency.
+Require both time gaps within 2%, positive loss reductions on both GPUs
+and positive lower 95% bounds for both comparisons. Resample 10,000
+paired sets of whole batches within GPUs. Use only indices scored by
+all compared policies. Report any faster fixed policy with lower loss.
+The larger level-twelve comparison, repetition and diversity are secondary.
+Keep both earlier sessions in the record regardless of the outcome.
+
+[Private Kaggle level nine v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-level9)
+uses two T4s with a one-hour limit. The downloaded code matched the
+submitted bundle after normalizing line endings (SHA-256
+`87e28a0d1f9cf63c055650341e9896a028ba98bdb1c8bfd01010f869e8c33990`).
+Build with `python kaggle/package_tinystories.py --level9`. Run
+`python tests/check_routing.py` to verify the ninth-level mean against
+the normal cached decoder's logits, then pass the extracted run folder
+to that command for the audit.
+
+### Level nine results
+
+**Passed both planned tests.** The calibration set chose 52.01% direct
+eight and 47.99% full mean nine. On the 8,192 held-out indices, the
+mixture's expected batch time was 139.08 ms and mean loss was 2.72164.
+Selective nine took 140.00 ms with a mean loss of 2.71492. All policies
+had scores on every test index. No faster fixed policy had lower loss.
+
+| Comparator for selective nine | Reduction in nats/token | Paired 95% interval | T4 0 / T4 1 | Extra batch time |
+|---|---:|---:|---:|---:|
+| Random half at nine | 0.00495 | 0.00328 to 0.00666 | 0.00476 / 0.00515 | 0.56% |
+| Calibrated fixed mix | 0.00672 | 0.00557 to 0.00788 | 0.00684 / 0.00661 | 0.66% |
+
+| Policy | Words/s per T4 | Mean ms | p95 ms | GPT-2 PPL | Distinct-3 at 80 words | Repeated pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct eight | 13,064 | 124.85 | 132.44 | 15.440 | 33.28% | 911 |
+| Random half at nine | 11,739 | 139.23 | 147.43 | 15.164 | 33.32% | 813 |
+| Entropy half at nine | 11,677 | 140.00 | 148.06 | 15.093 | 33.28% | 754 |
+| Mean nine for all | 10,598 | 154.51 | 162.51 | 14.926 | 33.34% | 743 |
+| Sampled direct nine | 10,579 | 154.70 | 162.73 | 15.015 | 33.42% | 721 |
+| Random half at twelve | 10,901 | 150.32 | 161.35 | 15.155 | 33.65% | 487 |
+| Entropy half at twelve | 10,867 | 150.96 | 161.88 | 15.082 | 33.68% | 353 |
+| Mean twelve for all | 9,351 | 176.04 | 189.26 | 14.924 | 33.95% | 123 |
+
+The table reports token-weighted perplexity. The tests weight each
+passage equally. Distinct-3 uses the same 8,190 excerpts per policy
+that reached 80 words. Compare it within this table because the number
+of excerpts affects this metric. Repeated pairs count adjacent equal
+words separated by spaces or tabs in all test passages.
+
+**Checks.** Both entropy masks matched across levels on both workers,
+as did both random masks. At nine, 44 entropy and 33 random outputs
+differed from their full-batch references. Removing the union of 55
+indices gave 0.00494 (0.00327 to 0.00664) versus random. On the full
+branches the selected half benefited by 0.04652 and the skipped half by
+0.02197 nats/token. The selector recovered 67.6% of the mean loss
+reduction from applying mean nine to every row.
+
+**Tradeoff.** The secondary level-twelve gain over its random control
+was 0.00526 (0.00348 to 0.00711) at 0.42% more time. Selective nine
+generated 7.45% more words/s than selective twelve, with a small,
+uncertain difference in mean loss (nine minus twelve 0.00105,
+−0.00056 to 0.00267) and more than twice as many repeated pairs.
+Keep direct eight for speed. Neither test establishes reader preference.
+
+### Frozen transfer pilot
+
+**Fixed before launch, December 21.** Run the released TinyStories
+and LM1B small models in FP32 with their original sampling settings
+and token pickers. Remove the learned neighbor predictor, edits and
+duplicate cleanup. Use one T4 per model, 128 batches of 16 per corpus,
+seeds 41000–41127 and 41128–41255 respectively. Exclude all warmups.
+First verify levels nine and twelve against the normal cached logits
+on their own predecessor states. Profile one full batch before scaling.
+
+Record entropy before the draw at width 64. Decode the eight-level
+draft directly, with one mean pass at nine and with one mean pass at
+twelve. Also decode the ordinary sampled ninth and twelfth states.
+For LM1B retain all packed sentences, removing special tokens. Score
+the first 128 GPT-2 base tokens per passage. This differs from the
+upstream FLM benchmark and provides no sentence-level quality rating.
+
+**Primary transfer test.** On each corpus compare the top eight by
+entropy with the expectation over uniformly random sets of eight for
+mean nine. Use the [pilot estimator](#adaptive-refinement-pilot),
+including 10,000 paired whole-batch resamples. Require a positive
+lower 95% bound on both corpora and a positive mean gain over direct
+eight on both before timing transfer. Report unscored pairs. Treat
+mean twelve, the logit margin, sampled controls, repeats and diversity
+as secondary. Computing all paths cannot demonstrate conditional speed.
+
+### Transfer pilot results
+
+[Private Kaggle transfer v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-transfer)
+completed on December 21. The log spans 374 seconds. The downloaded
+script matched the submission after line-ending normalization (SHA-256
+`eb9fb7aba4e13d0b8e2824c7ad92eaa5b0dc3aeae8ec55862fb934c90dc3d81c`).
+Both T4 archives passed integrity and [protocol checks](tests/check_transfer.py).
+Re-decoding all 20,480 saved ID sequences with the pinned tokenizers
+reproduced every text. All 2,048 pairs on each corpus were scoreable.
+
+**Both models passed the level-nine test.** Gains are reductions in the
+mean of per-passage GPT-2 losses, in nats per token. Random is the exact
+expectation over eight of sixteen. Intervals use whole batches.
+
+| Model | Mean pass | Gain over random | 95% interval | Gain over direct |
+|---|---|---:|---:|---:|
+| TinyStories | 9 | 0.00979 | 0.00524 to 0.01418 | 0.16621 |
+| LM1B small | 9 | 0.00784 | 0.00426 to 0.01143 | 0.08196 |
+| TinyStories | 12 | 0.02618 | 0.02025 to 0.03203 | 0.32689 |
+| LM1B small | 12 | 0.00012 | −0.00479 to 0.00515 | 0.21763 |
+
+The gain from **choosing** drafts was much smaller than the gain from
+**adding** a pass. Full mean nine reduced loss for 1,931 TinyStories
+drafts and 1,660 LM1B drafts. Selective nine beat the random expectation
+in 77 of 128 TinyStories batches and 79 of 128 LM1B batches.
+The level-twelve jump helped LM1B on
+average, but entropy did not reliably identify which drafts it helped
+most. A smaller logit gap gave level-nine gains over expected random of
+0.01347 and 0.00278 respectively.
+
+| Model | Direct PPL | Selective 9 | Full mean 9 | Full mean 12 | Sampled 9 | Sampled 12 |
+|---|---:|---:|---:|---:|---:|---:|
+| TinyStories | 45.18 | 38.29 | 33.05 | 24.79 | 35.74 | 19.97 |
+| LM1B small | 460.84 | 424.58 | 397.42 | 298.09 | 403.95 | 218.96 |
+
+PPL pools scored tokens within a corpus. Selective nine changed adjacent
+space-separated repeats from 10,390 to 8,719 on TinyStories and from
+63 to 80 on LM1B. Distinct-3 at 80 words fell from 54.00% to 53.66%
+on 2,048 TinyStories pairs and from 81.67% to 81.53% on 2,009 eligible
+LM1B pairs. LM1B passages include fragmented sentences and numbers.
+The automatic result cannot establish reader preference or equivalence
+to full generation.
+
+### Transfer timing study
+
+**Fixed before launch, December 21.** Retain the pilot's released weights,
+FP32 eager execution, sampling, text conversion and scoring. GPU 0 uses
+TinyStories seeds 43000–43575 and GPU 1 uses LM1B seeds 44000–44575.
+Use 64 calibration batches then 512 held-out batches per model, all
+of size 16. Rotate the eight policies every batch in opposite orders
+on the two GPUs. Every policy occupies each timing position equally
+often in both splits. Exclude warmups, seeding, diagnostics and GPT-2
+scoring. Include sampling, routing, processing the selected rows,
+decoding, host transfer and text conversion. Check identical draft
+codes across policies. Report output mismatches against the full
+branches and repeat the random comparison on matching rows.
+
+**Primary comparison.** Refine eight rows by entropy at level nine
+versus eight random rows and a fixed mixture. The mixture minimizes
+calibration loss at the entropy policy's mean batch time using direct
+eight, sampled nine, sampled twelve, full mean nine and full mean
+twelve. Freeze weights separately per corpus. Compute its expected
+held-out time and loss from whole-batch components. A logit-gap
+selector is secondary. Use common scoreable indices across policies,
+10,000 paired whole-batch bootstrap draws per model and no pooling
+across models. Require positive lower 95% bounds on mean passage loss
+reduction against both controls, both time ratios within 0.98–1.02
+and no faster fixed policy with lower loss, on each model. Report
+selection and fixed-budget results separately if the joint test fails.
+
+[Private Kaggle transfer timing v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-transfer-timing)
+started on December 21 with a 90-minute cap on two T4s and no
+private inputs. The downloaded source matched the submission after
+line-ending normalization (SHA-256
+`6045ddb234b7cf3dac0f49edc66d6ee26d184581c7707716b3d31f55e2407993`).
+The [runner](kaggle/transfer_timing.py) records each batch's draft hash,
+ranking and selected rows. The [audit](tests/check_transfer_timing.py)
+checks those against all eight policies. On one CPU batch of 16 with
+released TinyStories weights, all eight policies reproduced the
+expected draft codes and output IDs from their full branches. Both
+architectures passed the same test at reduced size.
+
+### Transfer timing results
+
+**The selection test passed on both corpora. The fixed-budget test
+failed on both.** The two T4s finished in about 57 minutes. The source
+hash, both archive checks and the [audit](tests/check_transfer_timing.py)
+passed. Each model had 1,024 calibration and 8,192 held-out passages.
+All were scoreable across all eight policies. All draft hashes matched
+within each batch. The three selective policies had zero held-out text
+mismatches against the corresponding full branches. Restricting the
+random comparison to matches therefore leaves the estimates unchanged.
+
+Positive gain means lower mean passage loss under GPT-2 for entropy.
+The intervals resample 512 paired batches separately per corpus. The
+time ratio divides entropy's mean batch time by the control's.
+
+| Released model | Control | Gain, nats/token | 95% interval | Time ratio |
+|---|---|---:|---:|---:|
+| TinyStories | Random half | +0.00653 | +0.00334 to +0.00976 | 1.00243 |
+| TinyStories | Fixed mixture | −0.01636 | −0.01929 to −0.01345 | 0.99985 |
+| LM1B small | Random half | +0.00432 | +0.00159 to +0.00699 | 1.00181 |
+| LM1B small | Fixed mixture | −0.05628 | −0.05903 to −0.05368 | 1.00064 |
+
+Calibration assigned **30.20%** of TinyStories batches and **31.05%**
+of LM1B batches to a single mean pass at level twelve from level eight.
+The remaining batches used direct eight. These are expected whole-batch
+mixture scores and times, computed from measured components. No single
+fixed setting was both faster and better. The logit gap beat entropy
+by 0.00249 on TinyStories. Its LM1B comparison included zero.
+
+| Policy | TinyStories ms/batch | Loss | Words/s | LM1B ms/batch | Loss | Words/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct eight | 291.10 | 3.80618 | 5,654 | 378.78 | 6.12766 | 3,987 |
+| Random half at nine | 335.75 | 3.64716 | 4,915 | 434.94 | 6.05372 | 3,475 |
+| Entropy half at nine | 336.56 | 3.64063 | 4,906 | 435.73 | 6.04939 | 3,470 |
+| Logit gap half at nine | 336.30 | 3.63814 | 4,909 | 437.80 | 6.05011 | 3,452 |
+| Mean nine | 374.91 | 3.48644 | 4,413 | 484.19 | 5.97914 | 3,124 |
+| Mean twelve | 441.83 | 3.20377 | 3,756 | 561.29 | 5.69429 | 2,670 |
+| Sample through nine | 381.03 | 3.57131 | 4,342 | 480.70 | 5.99646 | 3,160 |
+| Sample through twelve | 756.89 | 2.98671 | 2,196 | 909.74 | 5.38468 | 1,696 |
+
+For entropy, median/p95 batch times were 336.61/340.41 ms and
+435.02/444.41 ms. Peak allocated memory was 0.75 and 1.26 GB.
+Relative to random, entropy changed space-separated adjacent repeats
+from 35,399 to 35,175 on TinyStories and 296 to 267 on LM1B.
+Distinct-3 over the first 80 words moved from 41.23% to 41.26% on
+8,191 common TinyStories passages and 70.38% to 70.23% on 7,984
+LM1B passages. None of these measures tests human preference.
+
+**Exploratory explanation.** Divide the loss reduction from direct
+by the extra milliseconds per batch. For full mean nine versus full
+mean twelve the values were 0.00381 versus 0.00400 on TinyStories
+and 0.00141 versus 0.00237 on LM1B. Replaying the entropy masks on
+the saved full-resolution branches gave gains over expected random
+of +0.02722 and −0.00331 respectively for eight of sixteen drafts.
+This offline calculation predicts a difference between corpora.
+Only timed partial batches can test whether the gain pays for routing.
+
+### Transfer timing repeat
+
+**Protocol fixed before submission, December 22.** Use a fresh dual-T4
+session with TinyStories seeds 45000–45575 and LM1B seeds 46000–46575.
+Keep the [timing protocol](#transfer-timing-study), including the 64
+calibration and 512 held-out batches of 16 per corpus, released weights,
+FP32, reference scores, timing boundaries, tie breaking and checks.
+Rotate all 16 policies so each occupies each position four times during
+calibration and 32 times during testing. Reverse order on the second GPU.
+Verify standalone logits against cached generation at levels 9–12 on
+the correct predecessor states. Each experimental mean pass starts
+from the same eight-level draft.
+
+* **Primary replication.** Evaluate the original eight policies on
+  their common scoreable passages, using only the five original fixed
+  settings for calibration. Apply the exact earlier decision rules.
+  Report each session separately even when the result is negative.
+* **New test.** Send the eight most uncertain rows directly to a
+  level-twelve mean pass. Compare with eight random rows at twelve
+  and a newly calibrated mixture of seven fixed settings including
+  mean ten and eleven. Use the common scoreable set across all sixteen
+  policies for the new analyses. Require a positive lower 95% bound
+  against each control, both mean time ratios in 0.98–1.02 and no
+  faster fixed policy with lower loss. Require both corpora to pass
+  for a transfer claim. The earlier replay predicts more benefit on
+  TinyStories than on LM1B. Report the two outcomes separately.
+* **Budget sensitivity.** Repeat the level-twelve analysis at four
+  and twelve rows with matching random counts. Also compare selective
+  nine to all seven fixed settings. These are secondary analyses.
+  Calibrate each mixture only on that corpus's first 64 batches at
+  the corresponding entropy time. Use identical within-corpus draws
+  of 10,000 paired whole-batch bootstrap replicates for all comparisons.
+  Report timing, branch mismatches, repetition, and Distinct-3 on
+  the first 80 words of eligible paired passages. Do not select a
+  winning budget after looking at the results.
+
+[Private Kaggle transfer repeat v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-transfer-repeat)
+started on December 22 with a 9,000-second limit and paid scaling off.
+It uses only public checkpoints. The downloaded script matched the
+submission after line-ending normalization (SHA-256
+`429dc3d71999a2ea12897110577c0a527b33bd0684ea018e898322dd7081a7df`).
+Both reduced-size architectures and one batch of 16 with the released
+TinyStories weights reproduced the expected draft codes and output
+IDs for all sixteen policies on CPU. GPU results are pending.
+
+## Does memory across levels preserve character roles?
+
+**December 20, recorded before the GPU run.** The generator already passes
+a cumulative reconstruction from level to level. The question is whether
+carrying a separate, small representation of the characters helps it
+preserve who did what. The default remains direct NCM with its first two
+predictions at temperature 1.00, two editor passes and duplicate cleanup.
+
+### Does the frozen codec group equivalent events together?
+
+The [CPU test](kaggle/roles.py) encoded 64 synthetic scenes, each with
+four wordings in both directions, in the same 128-token context. For
+“Tim gave the ball to Lily”, compare “Lily got the ball from Tim” with
+“Tim got the ball from Lily”. Both candidates have the same words.
+Each pair differs only in the roles. For each anchor and each other
+wording, compare cosine similarity of the flattened cumulative latent
+at the six event tokens, excluding punctuation. Ties within 0.000001
+count half. The 512 same-order and 1,024 opposite-order comparisons
+reuse scenes and are dependent.
+
+| Encoded levels | Same name order | Reversed name order |
+|---|---:|---:|
+| 1 | 50.0% | 50.0% |
+| 3 | 70.3% | 36.3% |
+| 4 | 97.3% | 14.8% |
+| 5 | 94.3% | 14.0% |
+| 6 | 99.4% | 1.0% |
+| 8 | 99.8% | 0.3% |
+| 12 | 100.0% | 0.0% |
+
+The [scores](results/tinystories/roles-cpu/geometry.json) show that a
+position-sensitive comparison heavily favors matching names at the same
+positions. They do not show that roles are absent from the representation
+or that the model reverses events during generation. Run
+`python kaggle/roles.py` to repeat this test.
+
+### Matched training and generation
+
+The [experiment](kaggle/memory.py) freezes the released generator, codec,
+early coupling predictor and editor. At widths 24, 32, 40 and 52, sample
+even positions in parallel. A small Transformer attends to the even
+choices, the generator's predictions and four learned slots before it
+adjusts the odd positions. **Carry** passes the updated slots to the next
+level. **Reset** starts from the learned slots at every level. Both start
+each story from scratch. They have identical parameter counts, losses,
+initial weights and batches within each worker.
+
+Each T4 trains both variants, sharing frozen model outputs. Workers use
+different initializations and disjoint portions of the deduplicated
+training windows. Each requests 7,200 steps of 128 windows, with a
+4.5-hour training cutoff. Of each batch, 112 intact openings supervise
+odd codes and the first two distinct names from a 16-name vocabulary.
+In 16 other windows, insert a seven-token transfer in place of seven
+tokens at a random position. Those rows supervise only the giver and
+recipient slots. Weight each auxiliary cross-entropy by 0.1. Save both
+variants together at the lowest joint development odd-code loss.
+
+The auxiliary generator uses “gave” and “got”. It excludes all 64 test
+name-pair and object combinations. “Handed” and “received” are unseen
+in this augmentation, though the original corpus can contain both words.
+During generation the model sees no reference tokens or role labels.
+
+**Primary comparison.** Compare carry and reset at correction strength
+0.5 with the unchanged direct baseline. Check both training replicas,
+including recall and false positives on 1,024 natural validation
+openings. Report exact role identification and a forced choice given
+the two names separately. After fixing five encoded levels, measure
+recovery of the original event at the same span after sampling levels
+6–8 and editing. This is conditional reconstruction. The four accepted
+wordings are a narrow measure and a shifted correct phrase can fail.
+
+**Free generation.** Reverse the order on the second T4 and use 2,048
+excerpts per setting at batch 16, seeds 21000–21127. Compare against
+same-run cached GPT-Neo. Also try full correction strength and a
+warmer schedule at widths 24 and 32, with a matched warm baseline.
+Report per-worker results before pooling, throughput, Distinct-3 at
+full and matched lengths, GPT-2 perplexity, repeats and shuffled
+continuity samples. Success requires competitive free-generation
+continuity and diversity at least on par with GPT-Neo while retaining
+at least 3× its throughput. Neither a synthetic win nor a lower code
+loss is sufficient. No equal-compute architecture claim follows.
+
+Build with `python kaggle/package_tinystories.py --memory`. Run
+`python tests/check_memory.py` for the CPU checks, or pass the extracted
+run folder to audit the T4 results.
+
+**Submission.** [Kaggle version 1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-memory)
+uses a private dual-T4 script with a six-hour limit. Paid scaling was
+off. The remote source matched the submission after line-ending
+normalization. The remote SHA-256 is
+`6d64507fe06e0bae6a799b00e97b668c3bc76cbd431618659f01756f99573918`.
+Both workers completed 7,200 steps. Both chose step 7,200 for the joint
+checkpoint. Each arm adds 1,132,049 parameters. The [audit](tests/check_memory.py)
+checked the checkpoints, labels, schedules, saved passages and measurements.
+
+### Memory results
+
+At width 52 the name head recovered both names in order in 169 of 236
+eligible validation openings with reset and 227 of 236 with carry.
+Of 1,170 absent name slots, reset filled 5 incorrectly and carry filled 7.
+The role test used the same 512 synthetic examples for each replica.
+
+| Worker and arm | Both names | Both roles exact | Forced choice | Opposite-order retrieval | GPT-2 PPL | Words/s per T4 |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 reset | 83/119 | 36/512 | 404/512 | 56.25% | 15.518 | 11,682 |
+| 0 carry | 115/119 | 142/512 | 434/512 | 36.62% | 15.467 | 11,636 |
+| 1 reset | 86/117 | 47/512 | 399/512 | 61.82% | 15.543 | 10,898 |
+| 1 carry | 112/117 | 128/512 | 424/512 | 27.54% | 15.473 | 10,926 |
+
+Better label prediction coexisted with worse matching across reversed
+word order and slightly worse development odd-code loss in both replicas.
+Every arm recovered **0 of 512** complete transfers at the fixed span
+after five real levels, three sampled levels and editing. This endpoint
+cannot distinguish the arms.
+
+| System | Words/s per T4 | GPT-2 PPL | Distinct-3 | First 80 words | Space repeats |
+|---|---:|---:|---:|---:|---:|
+| Cached GPT-Neo | 2,425 | 14.166 | 60.20% | 60.09% | 20 |
+| Direct | 11,577 | 15.445 | 46.02% | 45.98% | 202 |
+| Reset 0.5 | 11,276 | 15.531 | 46.39% | 46.32% | 187 |
+| Carry 0.5 | 11,270 | 15.470 | 46.34% | 46.23% | 224 |
+
+Across 2,048 passages per setting, carry ran 4.65× as fast as cached
+GPT-Neo (95% batch interval 4.62–4.67), 2.66% slower than direct. The
+95% intervals for its perplexity ratio were 0.9901–1.0021 against reset
+and 0.9939–1.0094 against direct. Warmer settings reached about 49%
+Distinct-3 with perplexity near 18.
+
+One AI reviewer ranked shuffled passages before seeing the keys. Carry
+won 14, lost 8 and tied 2 against direct, and won 12, lost 7 and tied 5
+against reset. Against unrelated GPT-Neo passages it won 2, lost 20
+and tied 2. Samples can overlap. There are no human ratings. The
+generation criterion failed. Keep direct as the default and retain
+the slot experiment as evidence about what the readout can recover.
+
+### Why did the transfer test return zero?
+
+An [exploratory CPU check](tests/diagnose_transfers.py) repeated the 512
+scenes with the direct decoder in FP32. Fix the first few levels from the
+real scene and sample any remaining levels through eight. At twelve levels
+use the complete reconstruction. Accept any of the four equivalent wordings
+with the correct roles before the first end token. The counts below give
+matches at the original position / anywhere. Checks with shifted sentences,
+swapped roles and hidden text after the end token passed.
+
+| Real levels | Raw decode | After first edit | After second edit | After cleanup |
+|---|---:|---:|---:|---:|
+| 5 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 6 | 11 / 11 | 10 / 13 | 10 / 14 | 8 / 14 |
+| 7 | 145 / 145 | 78 / 158 | 78 / 159 | 78 / 159 |
+| 8 | 265 / 265 | 279 / 289 | 18 / 273 | 18 / 273 |
+| 12 | 512 / 512 | 510 / 510 | 27 / 496 | 27 / 496 |
+
+At five real levels no accepted phrase survived even before editing.
+At twelve, the fixed-position check missed 469 of the 496 surviving
+phrases. Most shifts happened during the second edit. The original GPU
+endpoint stays at zero for all arms. It tells us little about role
+knowledge. A future memory test should allow position changes and check
+recovery at each stage. Six real levels leave one memory update at width
+52. Seven real levels bypass every memory update.
 
 ## Early concept calibration
 
@@ -72,6 +840,100 @@ Fitting, warmup, graph capture and scoring are outside generation timing.
 Build with `python kaggle/package_tinystories.py --calibration` and run
 `python tests/check_calibration.py` for the CPU checks. Pass the run
 folder containing both extracted worker directories to audit the GPU results.
+
+### Calibration results
+
+The [Kaggle run](https://www.kaggle.com/code/nipung2010/tinystories-ncm-calibration)
+completed on two T4s. The downloaded script matched the submission byte for
+byte. Both worker archives passed integrity checks. Both workers produced
+identical fit and probe counts. The [audit](tests/check_calibration.py)
+verified 18 settings with 2,048 distinct excerpts each. One GPT-Neo excerpt
+was too short to score. The table uses [same-run measurements](results/tinystories/calibration-v1/pooled.json)
+and the [length audit](results/tinystories/calibration-v1/length-audit.json).
+
+| Setting | Words/s per T4 | GPT-2 PPL | Distinct-3 | First 80 words | Repeated pairs | Repeated phrases |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-Neo, cached FP16 | 2,385 | 14.25 | 60.02% | 59.97% | 32 | 44 |
+| Original 12-level NCM | 6,207 | 19.83 | 52.01% | 51.41% | 631 | 24 |
+| SNCM, training sampler | 11,314 | 250.06 | 64.21% | 65.93% | 7,675 | 0 |
+| SNCM, no nucleus filter | 11,580 | 291.19 | 71.06% | 71.95% | 7,570 | 0 |
+| Direct, early 1.00 | 13,083 | 15.53 | 45.93% | 45.89% | 244 | 77 |
+| **Direct, full correction** | **12,819** | **15.74** | **46.99%** | **47.14%** | **246** | **55** |
+| Direct, pooled correction | 13,006 | 15.62 | 46.88% | 46.82% | 242 | 67 |
+| Refined, early 1.25 | 9,324 | 15.59 | 48.47% | 48.39% | 140 | 64 |
+| Refined, full correction | 9,327 | 15.36 | 48.06% | 47.87% | 131 | 69 |
+
+**Primary comparison.** Full correction gained 1.06 percentage points of
+Distinct-3. The gain held at 80 words on 2,016 excerpts per setting
+(+1.25 points) and on words 21–80 alone (+1.20). Across whole passages,
+the share of triples reused across stories fell from 51.80% to 50.75%.
+Within-story reuse barely changed, from 2.27% to 2.26%. Fewer excerpts
+repeated a six-word sequence (77 to 55). Adjacent equal words separated
+by spaces or tabs rose from 244 to 246 pairs.
+
+**Tradeoff.** Calibrated direct NCM ran 5.37× as fast as cached GPT-Neo
+(95% batch bootstrap interval 5.34–5.41), 1.13× as fast as default SNCM
+and 2.07× as fast as original NCM. All three had higher Distinct-3.
+No setting met all three targets. None of the five refined corrections
+improved on the refined control's diversity.
+
+**Concepts.** The [probe results](results/tinystories/calibration-v1/worker0/concepts.json)
+show that direct calibration reduced divergence from real code frequencies
+at widths 8 and 16 from 0.1932/0.1855 to 0.1866/0.1811 bits. Pooling
+positions reduced it further to 0.1773/0.1711. Two real samples differed
+by 0.1582/0.1595. The initial code distribution stayed fixed. Better
+agreement on individual code frequencies did not reliably predict more
+varied text.
+
+**Continuity.** In 24 [shuffled pairs](results/tinystories/calibration-v1/blind.json),
+one AI reviewer recorded [choices](results/tinystories/calibration-v1/continuity.json)
+before opening the [key](results/tinystories/calibration-v1/key.json).
+The uncalibrated direct control won 14, full correction won 5 and 5 tied.
+Pairs shared a seed and batch index. The stories could differ from the
+opening. In a separate [random sample](results/tinystories/calibration-v1/random-review.json),
+calibrated excerpt 17122/11 introduces John as the shopper, then a little
+girl asks to buy the candy. This small AI review warrants caution about
+changing the default. Human preference remains unmeasured.
+
+### Can the editor recover a dialogue participant?
+
+In the [five pairs](results/tinystories/calibration-v1/blind.json) that favored
+calibration (0, 1, 11, 12 and 18), recurring objects sometimes helped carry
+the story. Tom kept trying to move the rock and Amy worked on the broken toy.
+Roles could still drift. In pair 1, the bug thanked both Tim and the insect
+even though the insect was the bug. These five comparisons concern one
+setting and cannot serve as training targets.
+
+The [CPU diagnostic](tests/check_dialogue.py) used 406 distinct validation
+openings of 128 tokens. Each contained two different listed names in the
+pattern “A asked B”, “A told B” or “A said to B”, with both names also
+present elsewhere. Replace B with A, changing exactly one token. The
+frozen editor saw both the untouched and damaged versions separately.
+
+| Measurement | Count out of 406 |
+|---|---:|
+| Clean dialogue phrase preserved after two passes | 406 |
+| Original phrase restored after one pass | 2 |
+| Original phrase restored after two passes | 2 |
+| Replace probability at the damaged token reached 0.60 on pass one | 2 |
+| Correct name ranked first given the position and replace action | 335 |
+| Most frequent other listed name correct given the position | 400 |
+
+The last two tests supply the error location. In 383 cases there was only
+one other listed name. A copy rule can therefore score well without tracking
+who speaks. This diagnostic isolates a missed edit on a constructed error.
+It cannot estimate how often that error occurs or whether editing improves a
+generated story. Run `python tests/check_dialogue.py` with the archived
+targeted editor and pinned TinyStories files available locally.
+
+**Proposed next test.** Freeze the generator and the editor backbone. Train
+the existing action classifier on training-only dialogue corruptions, mixed
+with intact passages and the original editing tasks. Corrupt either speaker
+or listener. Include three-character scenes and valid repeated names. Compare
+old and new editors on identical drafts from both direct settings. Hold out
+new examples for testing, report unwanted edits, and check continuity on
+shuffled free generations before changing the default. A gain on this
+constructed test alone would be insufficient.
 
 ## Diversity at matched lengths
 
