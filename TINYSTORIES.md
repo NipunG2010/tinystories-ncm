@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 22 transfer check.** [Moving a fitted selector between models](#cross-corpus-results)
+lost to the fixed mixture in both directions under GPT-2. Fitting on
+4,096 local pairs retained 84% of the full gain on TinyStories and 79%
+on LM1B in an exploratory replay. The independent scorer is pending.
+
 **December 22 gain study.** [Predicting the benefit of a pass](#gain-prediction-results)
 beat random allocation, entropy and the calibrated fixed mixture on
 both released models. The largest change was on LM1B, where entropy
@@ -836,9 +841,8 @@ loss difference was below 0.00003 nats/token.
 **Limits.** Each corpus had one fit and one timing session. The
 intervals condition on those fits. The experiment used the same GPT-2
 for training labels and evaluation. It shows that a draft can predict
-the benefit of a pass under that metric. We have yet to test whether
-readers prefer the result or whether one fitted selector transfers
-unchanged to another corpus.
+the benefit of a pass under that metric. Reader preference is open.
+We test reuse of the fitted selector below.
 
 ### Independent scoring and cross-corpus selection
 
@@ -872,6 +876,66 @@ again on the new evaluator.
   and GPT-2. Report each comparison even if the joint criterion fails.
   These tests use previously inspected drafts and measure predictability.
   Neither new generation speed nor human preference is measured here.
+
+Build the [private scoring job](https://www.kaggle.com/code/nipung2010/tinystories-ncm-rescore)
+with `python kaggle/package_tinystories.py --rescore`. Version 1 uses the
+gain worker archives, code from `92c87ac`, a 3,600-second limit and
+two T4s. Kaggle reported 9.55 free GPU hours and paid scaling disabled
+before submission. The uploaded source matched the local script after
+normalizing line endings and trimming outer whitespace (SHA-256
+`5414acd8c41c0b6ae8d7c423aef037d1e62e8903664837a0d97ca5744f74442e`).
+Keep the two score archives in a fresh directory. Run
+`python tests/check_rescore.py <gain-folder> <score-folder>` to verify
+them against the extracted gain workers and write the combined report.
+Omit the second folder to reproduce the GPT-2 replay alone.
+
+### Cross-corpus results
+
+**Unchanged transfer failed the GPT-2 test in both directions.**
+The [replay](results/tinystories/transfer-gain-v1/replay.json) reproduced
+all 16,640 original local decisions. Switching to the other model's fit
+changed 5,006 decisions on TinyStories and 3,940 on LM1B. Each entry is
+the control's loss minus the transferred selector's loss. The original
+fit on the target is the local control. All comparisons use the same
+8,320 held-out drafts per target.
+
+| Source → target | Control | GPT-2 gain in nats/token | 95% batch interval |
+|---|---|---:|---:|
+| LM1B → TinyStories | Random | −0.01159 | −0.01561 to −0.00754 |
+| LM1B → TinyStories | Entropy | −0.04033 | −0.04502 to −0.03562 |
+| LM1B → TinyStories | Fixed mixture | −0.02829 | −0.03109 to −0.02541 |
+| LM1B → TinyStories | Local fit | −0.05272 | −0.05703 to −0.04839 |
+| TinyStories → LM1B | Random | +0.00447 | 0.00072 to 0.00818 |
+| TinyStories → LM1B | Entropy | +0.00455 | 0.00111 to 0.00806 |
+| TinyStories → LM1B | Fixed mixture | −0.00865 | −0.01140 to −0.00591 |
+| TinyStories → LM1B | Local fit | −0.02525 | −0.02886 to −0.02168 |
+
+**Exploratory follow-ups after observing the failure.** Replacing only
+the source means and scales with the target training statistics changed
+1,062 decisions on TinyStories and 3,950 on LM1B. Both still lost to the
+mixture, by 0.02553 and 0.00996 nats/token. A separate FP64 calculation
+that omitted the constant centering term reproduced all six mean losses
+for local, transferred and rescaled selection. These tests change both
+the checkpoint and corpus, so they cannot isolate the cause.
+
+**How much local fitting helps.** Partition the 16,384 local training
+pairs into consecutive disjoint blocks at each size. Fit the same ridge
+rule on every block and average its gain over the original fixed mixture.
+The counts show fits with lower mean loss than all three controls.
+They use point estimates on shared test drafts. Block sizes reuse the
+same training pool. These counts are descriptive, with no independent
+replication of the test set or measurement of training speed.
+
+| Pairs per fit | TinyStories gain | Fits ahead | LM1B gain | Fits ahead |
+|---:|---:|---:|---:|---:|
+| 256 | +0.00663 | 5/64 | +0.00355 | 59/64 |
+| 1,024 | +0.01278 | 11/16 | +0.00760 | 16/16 |
+| 4,096 | +0.02057 | 4/4 | +0.01314 | 4/4 |
+| 16,384 | +0.02443 | 1/1 | +0.01660 | 1/1 |
+
+At 4,096 pairs the gains ranged from 0.01977 to 0.02118 on TinyStories
+and 0.01162 to 0.01395 on LM1B. That size is a candidate for testing on
+new seeds. Pythia scoring is pending. No human ratings have been collected.
 
 ## Does memory across levels preserve character roles?
 

@@ -194,10 +194,19 @@ passed on both released models.** With a separate fit on each corpus,
 the learned selector beat entropy by 0.01239 nats/token on TinyStories
 and 0.02980 on LM1B. It beat the calibrated fixed mixture by 0.02443
 and 0.01660 respectively at nearly identical generation time. GPT-2
-provided both the labels and the outcome. This evidence covers one
-fit per corpus. It leaves cross-corpus reuse and reader preference open.
+provided both the labels and the outcome. This timing evidence covers
+one fit per corpus. Reader preference remains open.
 
-The next check is independent evaluation. Keep the existing reader
+**Unchanged transfer failed.** In the [cross-corpus replay](TINYSTORIES.md#cross-corpus-results),
+the transferred fits lost to the frozen mixture by 0.02829 GPT-2
+nats/token on TinyStories and 0.00865 on LM1B. Replacing only the feature
+normalization did not solve this. Locally fitting on 4,096 training
+pairs beat all three controls by point estimate in four blocks per
+model. All blocks shared test drafts. Test the smaller fit on new seeds
+before making a data-efficiency claim.
+
+The [independent Pythia test](TINYSTORIES.md#independent-scoring-and-cross-corpus-selection)
+is queued. It changes the evaluator on saved texts. Keep the existing reader
 pilot as a test of the instructions and reader agreement. Its pairs
 compare entropy with random selection on the edited model. They cannot
 establish a preference for the learned selector. Before confirmation,

@@ -14,6 +14,13 @@ on LM1B small**. Each model had its own fit and 8,320 held-out drafts.
 GPT-2 supplied both the training labels and the test metric. Word-trigram
 diversity was slightly lower than with entropy on both datasets.
 
+**The fitted weights did not generalize across checkpoints.** In a
+[replay on the same drafts](TINYSTORIES.md#cross-corpus-results), moving
+the LM1B fit to TinyStories increased GPT-2 loss by 0.02829 relative to
+the fixed mixture. In the opposite direction the increase was 0.00865.
+Using only 4,096 local training pairs recovered most of the original
+gain on each model. This smaller fit needs a fresh test.
+
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 sending the highest-entropy half of each batch from level eight to a mean pass at
 twelve reduced GPT-2 loss on released TinyStories by 0.03118 nats/token
@@ -97,6 +104,13 @@ fits a separate linear selector on each corpus. Build it with
 `python kaggle/package_tinystories.py --transfer-gain` and audit the
 extracted workers with `python tests/check_transfer_timing.py <run-folder> --gain`.
 The evaluator refits the predictor and checks the timed decisions.
+
+Run `python tests/check_rescore.py <gain-folder>` for the GPT-2 replay,
+including the smaller local fits. For [independent scoring](TINYSTORIES.md#independent-scoring-and-cross-corpus-selection),
+build with `python kaggle/package_tinystories.py --rescore` and point
+`kernel_sources` to your completed gain job. Keep the two new worker ZIPs
+in a separate folder. Run `python tests/check_rescore.py <gain-folder> <score-folder>`.
+The audit uses the extracted gain workers and the original gain analysis.
 
 The repository includes selected summaries and review samples. Full worker archives, generated bundles, model weights, and local viewers stay outside Git.
 
