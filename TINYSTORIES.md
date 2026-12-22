@@ -648,7 +648,7 @@ fixed setting with lower loss.
 | Model and pass | Gain over random | Gain over fixed mixture | Time ratios |
 |---|---:|---:|---:|
 | TinyStories, nine | +0.01184 (0.00868 to 0.01501) | −0.00668 (−0.00953 to −0.00388) | 0.99572 / 0.99836 |
-| LM1B, nine | +0.00754 (0.00493 to 0.01014) | −0.05880 (−0.06144 to −0.05611) | 1.00228 / 1.00090 |
+| LM1B, nine | +0.00753 (0.00493 to 0.01014) | −0.05880 (−0.06144 to −0.05611) | 1.00228 / 1.00090 |
 | TinyStories, twelve | +0.03118 (0.02700 to 0.03525) | +0.01401 (0.01129 to 0.01664) | 1.00280 / 1.00113 |
 | LM1B, twelve | +0.00073 (−0.00307 to 0.00459) | −0.01304 (−0.01578 to −0.01025) | 1.00091 / 0.99899 |
 
@@ -658,16 +658,16 @@ level twelve those fractions were 52.45% and 52.76%. Other batches
 used direct eight. These are expected scores and times of whole-batch
 mixtures. They explain why beating a random half can still fall short.
 
-**Secondary budgets at level twelve.** The twelve-row LM1B result
-against the mixture also needs the random comparison. Its interval
-includes zero against random. Eight rows remains the primary budget.
+**Secondary budgets at level twelve.** Refining twelve LM1B rows beat
+the mixture, but the interval against random included zero. The primary
+budget remains eight rows.
 
 | Model and rows | Gain over random | Gain over fixed mixture | Time ratios |
 |---|---:|---:|---:|
-| TinyStories, 4 | +0.02197 (0.01826 to 0.02568) | +0.01571 (0.01305 to 0.01837) | 0.99910 / 1.00305 |
+| TinyStories, 4 | +0.02197 (0.01826 to 0.02568) | +0.01571 (0.01304 to 0.01837) | 0.99910 / 1.00305 |
 | TinyStories, 12 | +0.02238 (0.01900 to 0.02572) | +0.04523 (0.04290 to 0.04748) | 1.00311 / 1.00410 |
 | LM1B, 4 | −0.00260 (−0.00580 to 0.00072) | −0.00843 (−0.01066 to −0.00616) | 1.00252 / 0.99924 |
-| LM1B, 12 | +0.00134 (−0.00185 to 0.00452) | +0.00906 (0.00666 to 0.01144) | 1.00404 / 0.99516 |
+| LM1B, 12 | +0.00134 (−0.00185 to 0.00452) | +0.00906 (0.00666 to 0.01144) | 1.00403 / 0.99516 |
 
 **Timing and wording.** The table uses the common first 80 words of
 8,189 TinyStories and 7,971 LM1B passages for Distinct-3. Repeats
@@ -746,6 +746,17 @@ Build with `python kaggle/package_tinystories.py --transfer-gain`.
 Run `python tests/check_transfer_timing.py <run-folder> --gain` after
 extracting both workers. Keep the training arrays and paired texts
 outside Git.
+
+[Private Kaggle gain study v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-transfer-gain)
+was submitted December 22 from commit `6de868e` with a 9,000-second
+limit, dual T4s, public checkpoints and paid scaling disabled. The
+downloaded script matched the submitted bundle after normalizing
+line endings (SHA-256
+`cb76341928035e8da9515828683da166b40cd4a27dd431c4932ff81d3ede7871`).
+Before submission, both reduced architectures passed the routing tests.
+A CPU check fit the predictor on 32 released TinyStories drafts using
+GPT-2 and verified both output branches on a fresh batch of sixteen.
+The revised auditor reproduced both earlier JSON reports exactly.
 
 ## Does memory across levels preserve character roles?
 
