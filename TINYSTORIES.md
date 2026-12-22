@@ -840,6 +840,39 @@ the benefit of a pass under that metric. We have yet to test whether
 readers prefer the result or whether one fitted selector transfers
 unchanged to another corpus.
 
+### Independent scoring and cross-corpus selection
+
+**Protocol fixed December 22 before scoring or transferring the fits.**
+Reuse the gain study's final 520 batches per corpus. This changes the
+evaluator and the selector's source separately. It does not replicate
+training or timing. Keep the original eight-of-sixteen decisions for
+random, entropy and the in-domain fit. Keep the original direct/mean
+mixture at the in-domain fit's calibration budget. Do not optimize it
+again on the new evaluator.
+
+* **Independent score.** Use [Pythia-410M](https://huggingface.co/EleutherAI/pythia-410m/tree/9879c9b5f8bea9051dcb0e68dff21493d67e9d4f)
+  in FP32 on the two saved branches of each draft. Strip outer whitespace
+  and score every token after the first with the model's own tokenizer.
+  Require all texts to fit the context and have a score. Verify input
+  hashes, row order and exact agreement with the timed branch texts.
+  Reconstruct each policy from these scores so identical outputs from
+  the same branch have identical loss.
+* **Transfer.** Apply each corpus's saved ridge coefficients, feature
+  means and scales unchanged to the other corpus's pre-decoding features.
+  Rank in each batch, breaking ties by lower index. Give the first eight
+  the mean pass. Check local replay of the original selections first.
+  Report transferred minus local performance separately. The two codecs
+  have the same latent width but no guaranteed alignment of channels.
+* **Decisions.** Report control minus selector mean passage loss per
+  scored token. Use 10,000 paired resamples of whole batches per target,
+  seeds 20261222 and 20261223. For independent scoring require positive
+  lower 95% bounds against random, entropy and the frozen mixture for
+  the local fit on both targets under Pythia. For unchanged transfer
+  require the same comparisons in both directions under both Pythia
+  and GPT-2. Report each comparison even if the joint criterion fails.
+  These tests use previously inspected drafts and measure predictability.
+  Neither new generation speed nor human preference is measured here.
+
 ## Does memory across levels preserve character roles?
 
 **December 20, recorded before the GPU run.** The generator already passes

@@ -33,6 +33,7 @@ study.add_argument("--transfer", action="store_true", help="Probe the frozen rul
 study.add_argument("--transfer-timing", action="store_true", help="Time partial batches on both released models")
 study.add_argument("--transfer-repeat", action="store_true", help="Replicate timing and vary the level-twelve budget")
 study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
+study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
 transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain
 refinement = args.refinement or args.confirm
@@ -41,7 +42,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.transfer or transfer_timing:
+if args.rescore:
+    runner = "rescore"
+elif args.transfer or transfer_timing:
     runner = "transfer"
 elif args.edits or args.edits_pilot or with_editor:
     runner = "edits"
@@ -134,6 +137,8 @@ if runner != "grok":
         runner, extra = "transfer_timing", ["--repeat"] if args.transfer_repeat else []
         if args.transfer_gain:
             extra = ["--gain"]
+    if args.rescore:
+        extra = ["/kaggle/input"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
 else:
@@ -150,4 +155,6 @@ if args.early or runner == "edits" or with_editor:
     metadata["dataset_sources"] = ["nipung2010/tinystories-ncm-coupling-v2"]
 if with_editor:
     metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-edits"]
+if args.rescore:
+    metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-transfer-gain"]
 (out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
