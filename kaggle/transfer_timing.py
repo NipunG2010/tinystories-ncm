@@ -1,13 +1,16 @@
 """Time real partial-batch refinement on the two released NCM checkpoints."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import time
 from unittest.mock import patch
 
+import numpy as np
 import torch
 
 import adaptive
+import gain as g
 import tinystories as ts
 import transfer
 from refinement import refine
@@ -25,31 +28,39 @@ FULL_ROUTES = {f"{rule}12_{count}": (rule, 12, count)
                for count in COUNTS for rule in ("random", "entropy")}
 ROUTES.update(FULL_ROUTES)
 REPEAT = (*POLICIES, "mean10", "mean11", *FULL_ROUTES)
-CALIBRATION = 64
-TEST = 512
+GAIN = (*EXPANDED_FIXED, "random12_8", "entropy12_8", "gain12_8")
+ROUTES["gain12_8"] = ("gain", 12, 8)
 BATCH = adaptive.BATCH
 
 
-def seeds(worker, repeat=False):
-    start = ((45000, 46000) if repeat else (43000, 44000))[worker]
-    return list(range(start, start+CALIBRATION+TEST))
+@dataclass(frozen=True)
+class Plan:
+    policies: tuple
+    starts: tuple
+    calibration: int = 64
+    test: int = 512
+
+    def seeds(self, worker):
+        start = self.starts[worker]
+        return list(range(start, start+self.calibration+self.test))
+
+    def order(self, worker, batch):
+        k = batch % len(self.policies)
+        rotated = self.policies[k:] + self.policies[:k]
+        return rotated[::-1] if worker else rotated
 
 
-def order(worker, batch, repeat=False):
-    policies = REPEAT if repeat else POLICIES
-    k = batch % len(policies)
-    rotated = policies[k:] + policies[:k]
-    return rotated[::-1] if worker else rotated
+def plan(repeat=False, gain=False):
+    if repeat and gain:
+        raise ValueError("Choose one protocol")
+    if gain:
+        return Plan(GAIN, (51000, 52000), 80, 520)
+    return Plan(REPEAT, (45000, 46000)) if repeat else Plan(POLICIES, (43000, 44000))
 
 
-def generate(runtime, initial, policy):
-    """Only the chosen rows go through the extra level. Decode once per batch."""
-    if policy not in REPEAT:
-        raise ValueError(policy)
-    rule, level, count = ROUTES.get(policy, (None, None, None))
-    model, codec = runtime.model, runtime.tokenizer.vqvae
+def draft(runtime, initial, depth, rule):
+    model = runtime.model
     prefix = torch.full_like(initial, runtime.eos)
-    depth = {"sample9": 9, "sample12": 12}.get(policy, 8)
     options = dict(runtime.sampling, return_trajectory=False, max_levels=depth)
     ranking = None
     if rule in RULES:
@@ -67,34 +78,81 @@ def generate(runtime, initial, policy):
             codes, z = model.generate(initial, prefix, **options)
     else:
         codes, z = model.generate(initial, prefix, **options)
+    return codes[:, :sum(model.levels[:8])], z, ranking
 
+
+def generate(runtime, initial, policy, predictor=None):
+    """Only the chosen rows go through the extra level. Decode once per batch."""
+    if policy not in REPEAT and policy != "gain12_8":
+        raise ValueError(policy)
+    rule, level, count = ROUTES.get(policy, (None, None, None))
+    model, codec = runtime.model, runtime.tokenizer.vqvae
+    depth = {"sample9": 9, "sample12": 12}.get(policy, 8)
+    codes, z, ranking = draft(runtime, initial, depth, "entropy" if rule == "gain" else rule)
     selected = None
     if policy in MEAN_LEVELS:
         z = refine(model, codec, runtime.eos, z, MEAN_LEVELS[policy]-1, "mean")
     elif rule:
         if rule == "random":
             ranking = torch.rand(len(z), device=z.device)
+        elif rule == "gain":
+            ranking = predictor(z, ranking)
         selected = ranking.argsort(descending=True, stable=True)[:count]
         updated = refine(model, codec, runtime.eos, z.index_select(0, selected), level-1, "mean")
         z = z.index_copy(0, selected, updated)
     ids = runtime.pick_tokens(runtime.decoder(z))
-    return ids, codes[:, :sum(model.levels[:8])], selected, ranking
+    return ids, codes, selected, ranking
 
 
-def measure(runtime, seed, policy):
+def initial_codes(runtime):
+    return torch.multinomial(runtime.initial_probabilities, BATCH, replacement=True).view(BATCH, 1).cuda()
+
+
+def draft_hash(codes):
+    return hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
+
+
+def train(runtime, worker, out):
+    """Generate both targets only on disjoint fit seeds, before the timing session."""
+    start = time.perf_counter()
+    seeds = g.training_seeds(worker)
+    direct, refined, features, hashes = [], [], [], []
+    for i, seed in enumerate(seeds):
+        torch.manual_seed(seed)
+        codes, z, entropy = draft(runtime, initial_codes(runtime), 8, "entropy")
+        hashes.append(draft_hash(codes))
+        features.append(g.features(z, entropy).cpu().numpy())
+        full = refine(runtime.model, runtime.tokenizer.vqvae, runtime.eos, z, 11, "mean")
+        for rows, latent in ((direct, z), (refined, full)):
+            ids = runtime.pick_tokens(runtime.decoder(latent)).tolist()
+            rows.extend(dict(seed=seed, index=j, text=runtime.decode(row)) for j, row in enumerate(ids))
+        if (i+1) % 128 == 0:
+            print(worker, "training batches", i+1, flush=True)
+    reference = ts.load_transformer("openai-community/gpt2", "cuda")
+    for rows in (direct, refined):
+        ts.score_rows(rows, "cuda", reference)
+    del reference
+    x = np.concatenate(features)
+    params = g.fit(x, direct, refined)
+    np.save(out/"training.npy", x, allow_pickle=False)
+    ts.save(out/"training.json", dict(seeds=seeds, hashes=hashes, direct=direct, refined=refined,
+                                      params=params.tolist(), seconds=time.perf_counter()-start))
+    return g.Predictor(torch.from_numpy(params).cuda())
+
+
+def measure(runtime, seed, policy, predictor=None):
     torch.manual_seed(seed)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
-    initial = torch.multinomial(runtime.initial_probabilities, BATCH, replacement=True).view(BATCH, 1).cuda()
-    tokens, codes, selected, ranking = generate(runtime, initial, policy)
+    tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor)
     ids = tokens.tolist()
     texts = [runtime.decode(row) for row in ids]
     elapsed = time.perf_counter()-start
     peak = torch.cuda.max_memory_allocated()
     # Keep audit transfers outside elapsed time. The text conversion above
     # already synchronizes the decoder and all of its dependencies.
-    digest = hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
+    digest = draft_hash(codes)
     chosen = set(selected.tolist()) if selected is not None else set()
     rows = [dict(seed=seed, index=i, text=text, eos=runtime.eos in ids[i],
                  refined=int(i in chosen or policy in MEAN_LEVELS))
@@ -106,29 +164,33 @@ def measure(runtime, seed, policy):
 
 
 @torch.inference_mode()
-def main(out, worker, repeat=False):
+def main(out, worker, repeat=False, gain=False):
     import transformers
 
     out.mkdir(exist_ok=False)
     runtime = transfer.load(worker)
     transfer.batch(runtime, 42000+worker, 2, verify=True)
-    policies = REPEAT if repeat else POLICIES
-    for name in policies:
-        measure(runtime, 42002+worker, name)
-    batch_seeds = seeds(worker, repeat)
+    study = plan(repeat, gain)
+    predictor = train(runtime, worker, out) if gain else None
+    for name in study.policies:
+        measure(runtime, 42002+worker, name, predictor)
+    batch_seeds = study.seeds(worker)
     ts.save(out/"manifest.json", dict(worker=worker, task=transfer.TASKS[worker],
-            seeds=batch_seeds, calibration=CALIBRATION, batch=BATCH,
-            repeat=repeat, orders=[order(worker, i, repeat) for i in range(len(batch_seeds))],
+            seeds=batch_seeds, calibration=study.calibration, batch=BATCH,
+            repeat=repeat, gain=gain, orders=[study.order(worker, i) for i in range(len(batch_seeds))],
             torch=torch.__version__, transformers=transformers.__version__,
             hardware=torch.cuda.get_device_name(), dtype="fp32", cuda_graph=False,
             revisions=ts.REVISIONS, bert_revision=transfer.BERT_REVISION if worker else None,
             eos=runtime.eos, cut_at_eos=runtime.cut_at_eos, checked_levels=transfer.CHECKED_LEVELS,
             config_sha256=hashlib.sha256(transfer.config_path(worker).read_bytes()).hexdigest()))
-    groups = {k: dict(rows=[], timings=[]) for k in policies}
+    groups = {k: dict(rows=[], timings=[]) for k in study.policies}
+    features = []
     for i, seed in enumerate(batch_seeds):
         hashes = set()
-        for name in order(worker, i, repeat):
-            rows, timing = measure(runtime, seed, name)
+        for name in study.order(worker, i):
+            rows, timing = measure(runtime, seed, name, predictor)
+            if name == "gain12_8":
+                features.append(predictor.last.cpu().numpy())
             hashes.add(timing["draft_sha256"])
             groups[name]["rows"].extend(rows)
             groups[name]["timings"].append(timing)
@@ -136,6 +198,8 @@ def main(out, worker, repeat=False):
             raise RuntimeError(f"Different eight-level drafts at seed {seed}")
         if (i+1) % 32 == 0:
             print(worker, "paired batches", i+1, flush=True)
+    if gain:
+        np.save(out/"features.npy", np.concatenate(features), allow_pickle=False)
     del runtime
     reference = ts.load_transformer("openai-community/gpt2", "cuda")
     for name, data in groups.items():
@@ -148,5 +212,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("worker", type=int, choices=(0, 1))
-    parser.add_argument("--repeat", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--repeat", action="store_true")
+    mode.add_argument("--gain", action="store_true")
     main(**vars(parser.parse_args()))

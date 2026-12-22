@@ -84,6 +84,12 @@ The repeat report keeps the original eight-policy result in `passed`
 and the full-resolution test in `level12_passed`. Keep all three runs
 in separate directories. They use only public checkpoints.
 
+The [gain prediction study](TINYSTORIES.md#predicting-the-benefit-of-refinement)
+fits a separate linear selector on each corpus. Build it with
+`python kaggle/package_tinystories.py --transfer-gain` and audit the
+extracted workers with `python tests/check_transfer_timing.py <run-folder> --gain`.
+The evaluator refits the predictor and checks the timed decisions.
+
 The repository includes selected summaries and review samples. Full worker archives, generated bundles, model weights, and local viewers stay outside Git.
 
 The [upstream runtime](runtime/) comes from [HazyResearch NCM at af2cf6f](https://github.com/HazyResearch/ncm/tree/af2cf6f63d4b4a1f8b0906a16388d6753f240992) under its [MIT license](runtime/LICENSE). Local changes support early exit and preserve FP32 in the first learned upsampler to prevent overflow. Model and dataset terms apply separately. The SNCM loader downloads and verifies the authors' pinned training bundle before importing inference code.

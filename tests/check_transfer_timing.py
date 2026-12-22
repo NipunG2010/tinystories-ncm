@@ -12,16 +12,56 @@ from analyze_repeats import summarize as repeats
 from check_routing import best_fixed, compare, dominating, losses, paired, passes, totals
 import transfer
 import transfer_timing as t
+import gain as g
 
 
-def audit(folder, worker, repeat=False):
-    seeds = t.seeds(worker, repeat)
+def check_gain(folder, worker, groups):
+    training = read(folder/"training.json")
+    seeds = g.training_seeds(worker)
+    assert training["seeds"] == seeds and 0 < training["seconds"] < np.inf
+    hashes = training["hashes"]
+    assert len(hashes) == len(set(hashes)) == len(seeds)
+    assert all(re.fullmatch("[a-f0-9]{64}", h) for h in hashes)
+    test = groups["direct"]["timings"]
+    assert set(hashes).isdisjoint(m["draft_sha256"] for m in test)
+    assert set(seeds).isdisjoint(m["seed"] for m in test)
+    for name in ("direct", "refined"):
+        rows = training[name]
+        assert [(p["seed"], p["index"]) for p in rows] == [
+            (s, i) for s in seeds for i in range(t.BATCH)]
+        for p in rows:
+            check_score(p)
+
+    def matrix(file, batches):
+        x = np.load(folder/file, allow_pickle=False)
+        assert x.shape == (batches*t.BATCH, 1153) and x.dtype == np.float32
+        assert np.isfinite(x).all() and (x[:, 385:] >= 0).all()
+        assert 0 <= x[:, 0].min() and x[:, 0].max() <= np.log((4096, 8192)[worker])+1e-5
+        return x
+
+    x = matrix("training.npy", len(seeds))
+    params = g.fit(x, training["direct"], training["refined"])
+    np.testing.assert_allclose(params, training["params"], atol=1e-6, rtol=1e-5)
+    mean, scale, coef = np.asarray(training["params"], dtype=np.float32)
+    timed = matrix("features.npy", len(test))
+    entropy = [m["ranking"] for m in groups["entropy12_8"]["timings"]]
+    np.testing.assert_array_equal(timed[:, 0].reshape(-1, t.BATCH), entropy)
+    predictions = [m["ranking"] for m in groups["gain12_8"]["timings"]]
+    expected = (timed-mean)/scale @ coef
+    np.testing.assert_allclose(expected.reshape(-1, t.BATCH), predictions, atol=1e-5, rtol=1e-5)
+    scored = np.isfinite(losses(dict(rows=training["direct"])) - losses(dict(rows=training["refined"])))
+    return dict(seconds=training["seconds"], paired=int(scored.sum()), features=x.shape[1])
+
+
+def audit(folder, worker, repeat=False, gain=False):
+    study = t.plan(repeat, gain)
+    seeds = study.seeds(worker)
     meta = check_manifest(folder, worker, seeds)
-    assert meta.get("repeat", False) is repeat
-    assert meta["cuda_graph"] is False and meta["calibration"] == t.CALIBRATION
-    assert meta["orders"] == [list(t.order(worker, i, repeat)) for i in range(len(seeds))]
+    assert meta.get("repeat", False) is repeat and meta.get("gain", False) is gain
+    assert meta["cuda_graph"] is False and meta["calibration"] == study.calibration
+    assert meta["orders"] == [list(study.order(worker, i)) for i in range(len(seeds))]
     groups = {}
-    for name in (t.REPEAT if repeat else t.POLICIES):
+    for name in study.policies:
         data = groups[name] = read(folder/f"{name}.json")
         rows, times = data["rows"], data["timings"]
         assert [(p["seed"], p["index"]) for p in rows] == [
@@ -47,9 +87,9 @@ def audit(folder, worker, repeat=False):
             assert 0 <= scores.min() and scores.max() <= np.log((4096, 8192)[worker])+1e-5
         elif rule == "margin":
             assert scores.max() <= 0
-        else:
+        elif rule == "random":
             assert 0 <= scores.min() and scores.max() < 1
-        if name != rule:
+        if name != rule and rule in groups:
             assert np.array_equal(scores, [m["ranking"] for m in groups[rule]["timings"]])
         assert np.array_equal(flags, ranks(scores) < count)
         for i, p in enumerate(rows):
@@ -58,17 +98,17 @@ def audit(folder, worker, repeat=False):
     return groups
 
 
-def evaluate(groups, worker, *, expanded=False):
+def evaluate(groups, worker, *, expanded=False, gain=False):
     # Calibrate the time budget and fixed mixture without using held-out rows.
-    policies = t.REPEAT if expanded else t.POLICIES
-    groups = {k: groups[k] for k in policies}
-    controls = t.EXPANDED_FIXED if expanded else t.FIXED
-    cut = t.CALIBRATION*t.BATCH
+    study = t.plan(expanded, gain)
+    groups = {k: groups[k] for k in study.policies}
+    controls = t.EXPANDED_FIXED if expanded or gain else t.FIXED
+    cut = study.calibration*t.BATCH
     valid = np.isfinite([losses(d)[:cut] for d in groups.values()]).all(0)
     assert valid.any()
-    metrics = {k: (float(totals(groups[k])[:t.CALIBRATION, 1].mean()),
+    metrics = {k: (float(totals(groups[k])[:study.calibration, 1].mean()),
                    float(losses(groups[k])[:cut][valid].mean())) for k in controls}
-    test = {k: dict(rows=d["rows"][cut:], timings=d["timings"][t.CALIBRATION:])
+    test = {k: dict(rows=d["rows"][cut:], timings=d["timings"][study.calibration:])
             for k, d in groups.items()}
     scores = {k: losses(d) for k, d in test.items()}
     common = np.isfinite(list(scores.values())).all(0)
@@ -78,7 +118,7 @@ def evaluate(groups, worker, *, expanded=False):
     for k, d in test.items():
         rows, times = d["rows"], d["timings"]
         ms = totals(d)[:, 1]*1000
-        assert len(ms) == t.TEST
+        assert len(ms) == study.test
         s = stats[k] = ts.summarize(rows, times)
         s.update(passage_nll=float(scores[k][common].mean()), mean_ms=float(ms.mean()),
                  median_ms=float(np.median(ms)), p95_ms=float(np.quantile(ms, .95)),
@@ -87,44 +127,59 @@ def evaluate(groups, worker, *, expanded=False):
                  repeats=repeats(rows)[0], distinct3_80=trigrams(
                      ts.words_in(rows[i]["text"])[:80] for i in eligible)["distinct3"] if eligible else None)
     rng = np.random.default_rng(20261221+worker)
-    draws = rng.multinomial(t.TEST, np.full(t.TEST, 1/t.TEST), 10000)
-    weights = np.vstack((np.ones(t.TEST, dtype=int), draws))
+    draws = rng.multinomial(study.test, np.full(study.test, 1/study.test), 10000)
+    weights = np.vstack((np.ones(study.test, dtype=int), draws))
     summary = dict(common_scored=int(common.sum()), eligible80=len(eligible), policies=stats)
 
-    def at_budget(selector, random):
-        budget = float(totals(groups[selector])[:t.CALIBRATION, 1].mean())
+    def at_budget(selector, random, *others):
+        budget = float(totals(groups[selector])[:study.calibration, 1].mean())
         mix = best_fixed(metrics, budget)
         calibration = dict(budget_seconds=budget, seconds_and_loss=metrics, mixture=mix, scored=int(valid.sum()))
-        entropy = test[selector]
-        alternatives = (*controls, random) if expanded else (*controls, random, "margin")
-        comparisons = {k: paired(entropy, test[k], weights, common, workers=1) for k in alternatives}
+        routed = test[selector]
+        comparisons = {k: paired(routed, test[k], weights, common, workers=1)
+                       for k in (*controls, random, *others)}
         faster = dominating(comparisons, controls)
         fixed = None
         if mix:
             loss = sum(p*scores[k] for k, p in mix.items())
             loss[~common] = np.nan
             cost = sum(p*totals(test[k]) for k, p in mix.items())
-            fixed = compare(entropy, loss, cost, weights, workers=1)
+            fixed = compare(routed, loss, cost, weights, workers=1)
             fixed.update(expected_ms=float(cost[:, 1].mean()*1000), expected_loss=float(np.nanmean(loss)))
         random_ok = passes(comparisons[random])
         fixed_ok = fixed is not None and passes(fixed) and not faster
-        return dict(calibration=calibration, **({} if expanded else summary),
-                    entropy_vs=comparisons, faster_lower_loss=faster,
+        return dict(calibration=calibration, **({} if expanded or gain else summary),
+                    **{"gain_vs" if selector == "gain12_8" else "entropy_vs": comparisons},
+                    faster_lower_loss=faster,
                     fixed_mixture=fixed, random_passed=random_ok, fixed_passed=fixed_ok,
                     passed=random_ok and fixed_ok)
 
+    if gain:
+        learned = at_budget("gain12_8", "random12_8", "entropy12_8")
+        learned["entropy_passed"] = passes(learned["gain_vs"]["entropy12_8"])
+        learned["passed"] = learned["passed"] and learned["entropy_passed"]
+        return dict(**summary, learned=learned, entropy=at_budget("entropy12_8", "random12_8"),
+                    passed=learned["passed"])
     if not expanded:
-        return at_budget("entropy", "random")
+        return at_budget("entropy", "random", "margin")
     budgets = {"entropy": at_budget("entropy", "random")}
     for count in t.COUNTS:
         budgets[f"entropy12_{count}"] = at_budget(f"entropy12_{count}", f"random12_{count}")
     return dict(**summary, budgets=budgets, passed=budgets["entropy12_8"]["passed"])
 
 
-def analyze(root, repeat=False):
+def analyze(root, repeat=False, gain=False):
     report = {}
     for worker, task in enumerate(transfer.TASKS):
-        groups = audit(root/f"worker{worker}", worker, repeat)
+        folder = root/f"worker{worker}"
+        groups = audit(folder, worker, repeat, gain)
+        if gain:
+            training = check_gain(folder, worker, groups)
+            r = report[task] = evaluate(groups, worker, gain=True)
+            r["training"] = training
+            print(task, "learned vs entropy", r["learned"]["gain_vs"]["entropy12_8"],
+                  "passed", r["passed"])
+            continue
         r = report[task] = evaluate(groups, worker)
         print(task, "random", r["entropy_vs"]["random"], "mixture", r["fixed_mixture"],
               "faster with lower loss", r["faster_lower_loss"], "passed", r["passed"])
@@ -140,5 +195,7 @@ def analyze(root, repeat=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--repeat", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--repeat", action="store_true")
+    mode.add_argument("--gain", action="store_true")
     analyze(**vars(parser.parse_args()))

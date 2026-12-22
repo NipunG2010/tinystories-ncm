@@ -694,6 +694,59 @@ the half-batch comparisons to rows matching both full branches left
 and +0.00077 respectively. Neither conclusion changed. A GPT-2 gain
 does not establish better continuity for readers.
 
+### Predicting the benefit of refinement
+
+**Protocol fixed before submission, December 22.** On the repeat's
+8,192 held-out rows per model, the correlation of level-eight entropy
+with direct minus mean-twelve GPT-2 loss was 0.2425 on TinyStories and
+0.0019 on LM1B. In hindsight, giving each batch's eight largest actual
+gains another pass would have beaten expected random selection by
+0.1007 and 0.0930 nats/token respectively. This exploratory upper bound
+uses both outputs. Can the sampled latent identify those gains before
+decoding, especially on LM1B?
+
+* **Fit once per model.** Use fresh seeds 47000–48023 for TinyStories
+  and 49000–50023 for LM1B, 16,384 drafts each. Decode the same draft
+  directly and after one level-twelve mean pass. The target is the
+  reduction in mean passage loss per scored token under GPT-2. Omit
+  unscoreable pairs from the fit and record the training cost separately.
+* **Predict before decoding.** Use level-eight entropy and three
+  summaries of each of the sampled latent's 384 channels over the 128
+  positions. These are the mean, mean square and mean squared difference
+  between neighbors. Standardize all 1,153 features on scoreable fit
+  pairs only, flooring the standard deviation at 0.000001. Fit
+  [ridge regression](kaggle/gain.py) to centered targets with mean
+  squared error and squared coefficient penalties of 0.001 for entropy
+  and 1 for each other feature. Rank by the centered prediction. Keep
+  the NCM and codec frozen. Neither decoded text nor GPT-2 is available
+  to the selector at inference.
+* **Time ten policies.** Use the [same timing boundaries](#transfer-timing-study)
+  and released models on separate T4s. Use TinyStories seeds 51000–51599
+  and LM1B seeds 52000–52599. Rotate the order in opposite directions.
+  Use the first 80 batches for calibration and the final 520 for testing
+  (8,320 held-out drafts per model). Include feature computation and
+  ranking in elapsed time. Only eight of sixteen rows receive one
+  level-twelve mean pass. Break ties by earlier batch index.
+* **Primary decision.** Require positive lower 95% bounds on paired
+  loss reduction over all three controls, with each mean batch time
+  ratio in 0.98–1.02 and no faster single fixed setting with lower loss.
+  Compare against eight random rows, eight by entropy and the best
+  calibrated mixture of the same seven fixed settings as the repeat.
+  Use common scoreable rows and 10,000 paired whole-batch bootstrap
+  draws per corpus. Both models must pass for a joint result. Evaluate
+  the entropy rule separately at its own calibrated budget.
+* **Audit.** Refit from the saved training features and paired scores.
+  Check disjoint seeds and draft batch hashes, replay held-out rankings
+  from saved features, and report branch mismatches, repeats and
+  matched-length Distinct-3. These intervals condition on a single fit.
+  GPT-2 supplies both training labels and the outcome on fresh drafts.
+  A gain here requires separate validation with independent readers.
+
+Build with `python kaggle/package_tinystories.py --transfer-gain`.
+Run `python tests/check_transfer_timing.py <run-folder> --gain` after
+extracting both workers. Keep the training arrays and paired texts
+outside Git.
+
 ## Does memory across levels preserve character roles?
 
 **December 20, recorded before the GPU run.** The generator already passes

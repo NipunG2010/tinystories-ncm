@@ -189,6 +189,12 @@ each reader. Keep responses in separate files keyed by reader and ID.
   separately. For a stronger task test, use XSum with source-grounded
   entity checks and ROUGE. Restrict claims if transfer fails.
 
+The next [gain prediction study](TINYSTORIES.md#predicting-the-benefit-of-refinement)
+tests whether features of the sampled draft improve on entropy at
+level twelve. The selector learns from paired GPT-2 scores separately
+on each corpus. This tests a mechanism behind the difference between
+models. The blinded reader milestones still require human judgments.
+
 ## Compute and submission
 
 Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on

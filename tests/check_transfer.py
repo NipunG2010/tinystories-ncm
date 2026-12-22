@@ -14,6 +14,7 @@ from check_adaptive import evaluate
 from analyze_refinement import read
 import transfer as t
 import transfer_timing as timing
+import gain
 from models.next_concept import NextConceptTransformer
 from models.vqvae import VQVAE
 
@@ -24,13 +25,18 @@ def check():
     assert set(t.seeds(0)).isdisjoint(t.seeds(1))
     used = set(t.seeds(0)+t.seeds(1))
     for worker, task in enumerate(t.TASKS):
-        for repeat, policies in ((False, timing.POLICIES), (True, timing.REPEAT)):
-            fresh = timing.seeds(worker, repeat)
-            assert len(set(fresh)) == 576 and used.isdisjoint(fresh)
+        fit = gain.training_seeds(worker)
+        assert len(set(fit)) == 1024 and used.isdisjoint(fit)
+        used.update(fit)
+        for study, count in ((timing.plan(), 8), (timing.plan(repeat=True), 16),
+                             (timing.plan(gain=True), 10)):
+            policies = study.policies
+            fresh = study.seeds(worker)
+            assert len(set(fresh)) == (600 if count == 10 else 576) and used.isdisjoint(fresh)
             used.update(fresh)
-            assert len(set(policies)) == (16 if repeat else 8)
-            for split in (range(64), range(64, 576)):
-                orders = [timing.order(worker, i, repeat) for i in split]
+            assert len(set(policies)) == count
+            for split in (range(study.calibration), range(study.calibration, len(fresh))):
+                orders = [study.order(worker, i) for i in split]
                 for position in zip(*orders, strict=True):
                     assert all(position.count(k) == len(split)//len(policies) for k in policies)
         torch.manual_seed(123)
@@ -72,10 +78,15 @@ def check_timing(model, codec, eos, options):
     for level in (10, 11):
         arms[f"mean{level}"] = t.refine(model, codec, eos, arms["direct"], level-1, "mean")
     expected = {k: codec.decoder(z).argmax(-1) for k, z in arms.items()}
-    for policy in timing.REPEAT:
+    features = gain.features(arms["direct"], scores[:, 0])
+    direct = [dict(nll=float(v), scored_tokens=1) for v in scores[:, 0]]
+    refined = [dict(nll=0., scored_tokens=1)]*16
+    params = gain.fit(features.numpy(), direct, refined)
+    predictor = gain.Predictor(torch.from_numpy(params))
+    for policy in (*timing.REPEAT, "gain12_8"):
         torch.set_rng_state(state)
         with patch.object(timing, "refine", wraps=t.refine) as calls:
-            ids, prefix, selected, ranking = timing.generate(runtime, initial, policy)
+            ids, prefix, selected, ranking = timing.generate(runtime, initial, policy, predictor)
         assert torch.equal(prefix, codes)
         if policy in timing.EXPANDED_FIXED:
             assert torch.equal(ids, expected[policy]) and selected is None and ranking is None
@@ -84,7 +95,11 @@ def check_timing(model, codec, eos, options):
         rule, level, count = timing.ROUTES[policy]
         assert calls.call_count == 1 and calls.call_args.args[3].size(0) == count
         assert calls.call_args.args[4:] == (level-1, "mean")
-        if rule in timing.RULES:
+        if rule == "gain":
+            assert torch.equal(features, predictor.last)
+            mean, scale, coef = params
+            np.testing.assert_allclose(ranking.numpy(), (features.numpy()-mean)/scale @ coef, atol=1e-6)
+        elif rule in timing.RULES:
             assert torch.equal(ranking, scores[:, ("entropy", "margin").index(rule)])
         else:
             assert ((ranking >= 0) & (ranking < 1)).all()
@@ -101,7 +116,10 @@ def check_manifest(folder, worker, seeds):
     assert "T4" in meta["hardware"]
     assert meta["checked_levels"] == t.CHECKED_LEVELS or (
         "repeat" not in meta and meta["checked_levels"] == [9, 12])
-    assert meta["config_sha256"] == hashlib.sha256(t.config_path(worker).read_bytes()).hexdigest()
+    # Earlier Windows packages included CRLF for LM1B. Git checkouts use LF.
+    config = t.config_path(worker).read_bytes().replace(b"\r\n", b"\n")
+    assert meta["config_sha256"] in {hashlib.sha256(data).hexdigest()
+                                     for data in (config, config.replace(b"\n", b"\r\n"))}
     assert meta["bert_revision"] == (t.BERT_REVISION if worker else None)
     assert meta["eos"] == (0, 101)[worker] and meta["cut_at_eos"] is (worker == 0)
     return meta

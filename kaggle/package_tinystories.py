@@ -32,8 +32,9 @@ study.add_argument("--level9", action="store_true", help="Compare selective leve
 study.add_argument("--transfer", action="store_true", help="Probe the frozen rule on TinyStories and LM1B small")
 study.add_argument("--transfer-timing", action="store_true", help="Time partial batches on both released models")
 study.add_argument("--transfer-repeat", action="store_true", help="Replicate timing and vary the level-twelve budget")
+study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
 args = parser.parse_args()
-transfer_timing = args.transfer_timing or args.transfer_repeat
+transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -52,7 +53,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.transfer_repeat, "transfer-repeat"),
+name = next((label for flag, label in [(args.transfer_gain, "transfer-gain"),
+                                       (args.transfer_repeat, "transfer-repeat"),
                                        (args.transfer_timing, "transfer-timing"),
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
                                        (args.routing, "routing"), (args.adaptive, "adaptive"), (args.memory, "memory"),
@@ -68,7 +70,7 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     if runner == "transfer":
         files.extend(["kaggle/refinement.py", "kaggle/adaptive.py", "runtime/config/eval/lm1b-small.yaml"])
     if transfer_timing:
-        files.append("kaggle/transfer_timing.py")
+        files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
     if runner in ("semantics", "residual", "coupling", "edits"):
         files.append("kaggle/refinement.py")
     if runner in ("residual", "coupling", "edits"):
@@ -130,6 +132,8 @@ if runner != "grok":
         runner, extra = "routing", ["--level9"]
     if transfer_timing:
         runner, extra = "transfer_timing", ["--repeat"] if args.transfer_repeat else []
+        if args.transfer_gain:
+            extra = ["--gain"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
 else:
