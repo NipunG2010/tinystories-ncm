@@ -6,10 +6,16 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 22 independent scoring.** [Pythia-410M](#pythia-results)
+favored the locally fitted selector over all three controls on both
+models. Relative to the original fixed mixture, mean loss fell by
+0.01924 nats/token on TinyStories and 0.01959 on LM1B. We rescored
+the same drafts. Human preference remains open.
+
 **December 22 transfer check.** [Moving a fitted selector between models](#cross-corpus-results)
 lost to the fixed mixture in both directions under GPT-2. Fitting on
 4,096 local pairs retained 84% of the full gain on TinyStories and 79%
-on LM1B in an exploratory replay. The independent scorer is pending.
+on LM1B in an exploratory replay under GPT-2.
 
 **December 22 gain study.** [Predicting the benefit of a pass](#gain-prediction-results)
 beat random allocation, entropy and the calibrated fixed mixture on
@@ -935,7 +941,71 @@ replication of the test set or measurement of training speed.
 
 At 4,096 pairs the gains ranged from 0.01977 to 0.02118 on TinyStories
 and 0.01162 to 0.01395 on LM1B. That size is a candidate for testing on
-new seeds. Pythia scoring is pending. No human ratings have been collected.
+new seeds. No human ratings have been collected.
+
+### Pythia results
+
+**The local fits passed all six comparisons with an independent scorer.**
+The [combined audit](results/tinystories/rescore-v1/analysis.json)
+replayed the original decisions on the same 8,320 held-out drafts per
+target. GPT-2 supplied the training labels. Pythia-410M supplied only
+the new scores. The table gives control minus local mean passage loss
+in Pythia nats/token, with 95% intervals from 10,000 paired resamples
+of the 520 batches per model.
+
+| Target | Control | Local gain | 95% batch interval |
+|---|---|---:|---:|
+| TinyStories | Random | +0.03585 | 0.03193 to 0.03982 |
+| TinyStories | Entropy | +0.01270 | 0.00971 to 0.01573 |
+| TinyStories | Fixed mixture | +0.01924 | 0.01661 to 0.02192 |
+| LM1B | Random | +0.03396 | 0.03009 to 0.03791 |
+| LM1B | Entropy | +0.03536 | 0.03116 to 0.03954 |
+| LM1B | Fixed mixture | +0.01959 | 0.01697 to 0.02226 |
+
+**The average gain came with a nearly even split of passage wins.**
+In an exploratory check against entropy, count a win if the selected
+text has lower Pythia loss on a draft where the choices differ. The
+local fit won 1,143 of 2,282 such comparisons on TinyStories (50.09%)
+and 2,573 of 4,970 on LM1B (51.77%). The remaining 6,038 and 3,350
+drafts respectively produced identical text. On TinyStories, a win
+reduced loss by 0.662 nats/token on average while a loss cost 0.571.
+The corresponding LM1B figures were 0.529 and 0.445. These scores
+cannot establish which stories readers would prefer.
+
+**Moving the weights still failed.** Positive values below favor the
+fit from the other corpus. Both directions lost to the fixed mixture
+and to fitting locally. Replacing the feature normalization alone left
+deficits of 0.02209 and 0.01146 against the mixture.
+
+| Source → target | Control | Transferred gain | 95% batch interval |
+|---|---|---:|---:|
+| LM1B → TinyStories | Random | −0.00824 | −0.01208 to −0.00439 |
+| LM1B → TinyStories | Entropy | −0.03139 | −0.03605 to −0.02682 |
+| LM1B → TinyStories | Fixed mixture | −0.02486 | −0.02760 to −0.02211 |
+| LM1B → TinyStories | Local fit | −0.04410 | −0.04822 to −0.03993 |
+| TinyStories → LM1B | Random | +0.00636 | 0.00259 to 0.01014 |
+| TinyStories → LM1B | Entropy | +0.00776 | 0.00431 to 0.01127 |
+| TinyStories → LM1B | Fixed mixture | −0.00801 | −0.01074 to −0.00525 |
+| TinyStories → LM1B | Local fit | −0.02761 | −0.03118 to −0.02397 |
+
+**Smaller local fits.** Under Pythia, all four 4,096-pair fits per
+target beat all three controls by point estimate. The average gains
+over the mixture were 0.01605 on TinyStories and 0.01603 on LM1B,
+83% and 82% of the full gains. As in the [GPT-2 replay](#cross-corpus-results),
+the fits share test drafts. A fresh-seed evaluation is needed.
+
+**Verification and limits.** Both T4 archives passed integrity, revision
+and input-hash checks. CPU token counts matched all 33,280 passages,
+totaling 4,124,786 scored tokens. Unpadded CPU cross-entropy on eight
+passages per branch per corpus agreed within 0.000036 nats/token.
+Recomputing the 14 gains from selection differences and branch losses
+reproduced every point estimate. A second bootstrap with independent
+draws preserved every interval's sign. Worker scoring took 577.08 and
+502.76 seconds in parallel, excluding setup. The Windows client failed
+to save the full session log, so total runtime is unavailable. Pythia
+scored complete passages with its own tokenizer. GPT-2 used a 128-token
+cap. Compare policies within each scorer. These results use the original
+calibrated mixture and generation times. They do not measure a new speedup.
 
 ## Does memory across levels preserve character roles?
 

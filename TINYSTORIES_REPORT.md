@@ -17,6 +17,19 @@ fixed mixture. The learned rule changed 4,970 decisions there. Distinct-3
 fell from 71.92% to 71.60% on matched excerpts. GPT-2 supplied both
 the training targets and the test metric. Reader preference is unknown.
 
+**[Pythia-410M confirmed the direction of all six gains](TINYSTORIES.md#pythia-results).**
+This independent scorer evaluated the saved texts. The original
+generation decisions, timing and control mixture stayed fixed.
+
+| Released model | vs random | vs entropy | vs fixed mixture (95% interval), Pythia nats/token |
+|---|---:|---:|---:|
+| TinyStories | +0.03585 | +0.01270 | +0.01924 (0.01661 to 0.02192) |
+| LM1B small | +0.03396 | +0.03536 | +0.01959 (0.01697 to 0.02226) |
+
+Where the learned rule and entropy chose different texts, the learned
+rule had lower Pythia loss on 50.09% of TinyStories drafts and 51.77%
+of LM1B drafts. The size of the changes matters for the average gain.
+
 **Weights did not transfer unchanged.** With the LM1B weights on
 TinyStories the [replay](TINYSTORIES.md#cross-corpus-results) lost
 0.02829 nats/token to the fixed mixture. With TinyStories weights on
@@ -27,7 +40,9 @@ Each of four disjoint local fits per model using 4,096 training pairs
 beat all three controls in mean GPT-2 loss on the same test drafts.
 The average gains over the fixed mixture were 0.02057 on TinyStories
 and 0.01314 on LM1B. These exploratory fits used one quarter of the
-original pairs each. Independent Pythia scoring is pending.
+original pairs each. They retained 83% and 82% of the corresponding
+full gains under Pythia. The transferred fits lost to the mixture
+under Pythia on both models.
 
 **Earlier entropy test.** Selective level twelve beat both controls
 on TinyStories only.

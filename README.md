@@ -14,6 +14,13 @@ on LM1B small**. Each model had its own fit and 8,320 held-out drafts.
 GPT-2 supplied both the training labels and the test metric. Word-trigram
 diversity was slightly lower than with entropy on both datasets.
 
+**[Pythia-410M](TINYSTORIES.md#pythia-results) also favored the local
+selector in all six comparisons.** Rescoring the same texts with this
+independent model gave gains of 0.01924 nats/token on TinyStories and
+0.01959 on LM1B against the frozen mixture. The TinyStories selector
+won only 50.09% of passages where it differed from entropy. Reader
+preference remains unknown.
+
 **The fitted weights did not generalize across checkpoints.** In a
 [replay on the same drafts](TINYSTORIES.md#cross-corpus-results), moving
 the LM1B fit to TinyStories increased GPT-2 loss by 0.02829 relative to

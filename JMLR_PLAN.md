@@ -205,9 +205,17 @@ pairs beat all three controls by point estimate in four blocks per
 model. All blocks shared test drafts. Test the smaller fit on new seeds
 before making a data-efficiency claim.
 
-The [independent Pythia test](TINYSTORIES.md#independent-scoring-and-cross-corpus-selection)
-is queued. It changes the evaluator on saved texts. Keep the existing reader
-pilot as a test of the instructions and reader agreement. Its pairs
+**The [independent Pythia test](TINYSTORIES.md#pythia-results) passed
+for the local fits.** All six lower 95% bounds were positive. The
+gains over the original mixture were 0.01924 nats/token on TinyStories
+and 0.01959 on LM1B. Transferring weights still failed. On TinyStories,
+the local selector achieved lower Pythia loss on only 1,143 of 2,282
+drafts where it differed from entropy. The same test texts were reused.
+This result supports an average predictability gain across scorers.
+It leaves the blinded preference milestone open.
+
+Use the existing reader pilot to test the instructions and measure
+reader agreement. Its pairs
 compare entropy with random selection on the edited model. They cannot
 establish a preference for the learned selector. Before confirmation,
 choose the primary model and comparator, obtain fresh paired outputs
@@ -223,7 +231,8 @@ December 22 the transfer repeat took 6,389 seconds. Kaggle reported
 10.93 free GPU hours remaining afterward, with paid scaling disabled.
 The gain study finished in about 4,966 seconds on two T4s, including
 parallel training and scoring. Preparing the two selectors took 879
-and 945 seconds respectively.
+and 945 seconds respectively. The subsequent Pythia evaluation used
+577 and 503 seconds of scoring on the two T4s in parallel, excluding setup.
 
 Before submitting, reproduce the main table from a clean checkout without
 private Kaggle paths. Provide pinned versions, legal access to weights or
