@@ -3,7 +3,11 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
+
 from check_transfer_timing import judge, judge_results, pythia_groups, rescore, t
+from check_preference import choices, compare
+import preference
 
 
 def check(worker):
@@ -34,6 +38,21 @@ def check(worker):
     assert result["inconsistent"] == 2 and result["always_a"] == 1 and result["always_b"] == 0
     assert result["identical"] == 1274 and result["preference"] == 640.5/1280
     assert result["preference_on_different"] == 3.5/6
+
+    train, test = preference.splits(worker)
+    assert len(train) == 256 and set(train).isdisjoint(test)
+    assert len(test) == 440 and set(test).isdisjoint(design["seeds"])
+    assert set(test) | set(design["seeds"]) == set(study.seeds(worker)[study.calibration:])
+    # Two decisive opposite choices, two position effects, a tie and a mixed response.
+    sample = dict(train=[1], test=[], pilot=0, positions=[0, 1, 2, 3, 4, 5])
+    a, b, tie = [20, 0, 0], [0, 20, 0], [0, 0, 20]
+    example = dict(report, design=sample, logits=[a, b, b, a, a, a, b, b, tie, tie, a, tie])
+    stable, soft, _ = choices(example, worker, sample, prompts)
+    np.testing.assert_array_equal(stable, [1, 0] + [.5]*14)
+    np.testing.assert_allclose(soft, [1, 0, .5, .5, .5, .75] + [.5]*10, atol=1e-7)
+    left = np.arange(16) % 2 == 0
+    delta = compare(left, ~left, stable, soft, {}, np.ones((2, 1)))
+    assert delta["preference"]["value"] == .5 + 1/16
 
     # Score each distinct text once, preserving the original GPT-2 calibration rows.
     with patch.object(rescore, "load", return_value=(SimpleNamespace(dtype="torch.float32"), None)), \

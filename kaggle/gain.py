@@ -23,9 +23,15 @@ def fit(x, direct, refined):
         return np.array([r["nll"]/r["scored_tokens"] if r["scored_tokens"] else np.nan
                          for r in rows])
 
-    if len(direct) != len(x) or len(refined) != len(x) or not np.isfinite(x).all():
-        raise ValueError("Invalid training features or pair count")
-    y = loss(direct) - loss(refined)
+    if len(direct) != len(x) or len(refined) != len(x):
+        raise ValueError("Invalid training pair count")
+    return fit_targets(x, loss(direct) - loss(refined))
+
+
+def fit_targets(x, y):
+    """Fit the same selector to a signed benefit for each training draft."""
+    if y.shape != (len(x),) or not np.isfinite(x).all():
+        raise ValueError("Invalid training features or target shape")
     keep = np.isfinite(y)
     if keep.sum() < 2:
         raise ValueError("Insufficient scoreable training pairs")

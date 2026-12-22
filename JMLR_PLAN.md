@@ -1,6 +1,6 @@
 # When is another concept pass worth its cost?
 
-Research plan, December 22, 2026. These are proposed experiments and
+Research plan, December 23, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -272,8 +272,8 @@ the transferred fits lost to the frozen mixture by 0.02829 GPT-2
 nats/token on TinyStories and 0.00865 on LM1B. Replacing only the feature
 normalization did not solve this. Locally fitting on 4,096 training
 pairs beat all three controls by point estimate in four blocks per
-model. All blocks shared test drafts. Test the smaller fit on new seeds
-before making a data-efficiency claim.
+model. All blocks shared test drafts. The smaller fit was subsequently
+tested on new seeds.
 
 **The [independent Pythia test](TINYSTORIES.md#pythia-results) passed
 for the local fits.** All six lower 95% bounds were positive. The
@@ -282,7 +282,22 @@ and 0.01959 on LM1B. Transferring weights still failed. On TinyStories,
 the local selector achieved lower Pythia loss on only 1,143 of 2,282
 drafts where it differed from entropy. The same test texts were reused.
 This result supports an average predictability gain across scorers.
-It leaves the blinded preference milestone open.
+It leaves human preference for the learned rule open.
+
+**The [4,096-pair repeat](TINYSTORIES.md#smaller-fit-results) passed
+all 12 matched-time loss comparisons.** On fresh seeds, the gains over
+the fixed mixture were 0.01743 and 0.01132 GPT-2 nats/token and 0.01371
+and 0.01334 Pythia nats/token on TinyStories and LM1B respectively.
+Both checkpoints showed slightly lower diversity than entropy. Qwen
+gave the selector 50.12% and 51.05% against entropy. Both intervals
+included 50%, with substantial sensitivity to presentation order.
+
+**[Preference replay](TINYSTORIES.md#preference-prediction-protocol)
+queued December 23.** Compare training on Qwen preferences with
+training on GPT-2 loss reduction. Check Qwen against human pilot
+choices locally. Training and testing against one judge can measure
+agreement with that judge. Confirmation still requires fresh human
+ratings on the chosen selector and its comparator.
 
 ## Compute and submission
 
@@ -296,6 +311,10 @@ The gain study finished in about 4,966 seconds on two T4s, including
 parallel training and scoring. Preparing the two selectors took 879
 and 945 seconds respectively. The subsequent Pythia evaluation used
 577 and 503 seconds of scoring on the two T4s in parallel, excluding setup.
+In the 4,096-pair repeat the fits took 281 and 265 seconds, Pythia
+scoring took 2,227 and 1,909 seconds, and Qwen scoring took 179 and
+305 seconds plus about 101 seconds of setup per device. The follow-up
+had 7.334 free hours available before submission and a 2.5-hour cap.
 
 Before submitting, reproduce the main table from a clean checkout without
 private Kaggle paths. Provide pinned versions, legal access to weights or

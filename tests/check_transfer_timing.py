@@ -122,13 +122,12 @@ def pythia_groups(groups, report, worker, cut):
     return rescored
 
 
-def judge_results(groups, report, worker):
-    """Only an order-stable preference counts as a win or loss. Report instability separately."""
+def judge_labels(report, worker, design, prompts):
+    """Validate the exact prompt manifest and decode constrained A/B/T predictions."""
     assert report["worker"] == worker and report["model"] == judge.MODEL
     assert report["revision"] == judge.REVISION and report["labels"] == "ABT"
     assert report["dtype"] == "torch.float16" and report["parameters"] == 4022468096
     assert all(0 < report[k] < np.inf for k in ("seconds", "setup_seconds"))
-    design, prompts = judge.sample(groups, worker)
     assert report["design"] == design
     logits = np.asarray(report["logits"], dtype=float)
     assert len(logits) == len(prompts) and np.isfinite(logits).all()
@@ -137,7 +136,13 @@ def judge_results(groups, report, worker):
     logits = logits.reshape(-1, 3)
     labels = logits.argmax(axis=1)
     labels[(logits == logits.max(axis=1, keepdims=True)).sum(axis=1) > 1] = 2
-    first, second = labels.reshape(-1, 2).T
+    return labels.reshape(-1, 2).T
+
+
+def judge_results(groups, report, worker):
+    """Only an order-stable preference counts as a win or loss. Report instability separately."""
+    design, prompts = judge.sample(groups, worker)
+    first, second = judge_labels(report, worker, design, prompts)
     wins = (first == 0) & (second == 1)
     losses = (first == 1) & (second == 0)
     ties = (first == 2) & (second == 2)

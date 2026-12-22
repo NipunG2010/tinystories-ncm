@@ -34,9 +34,10 @@ study.add_argument("--transfer-timing", action="store_true", help="Time partial 
 study.add_argument("--transfer-repeat", action="store_true", help="Replicate timing and vary the level-twelve budget")
 study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
 study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,096 pairs, two scorers and Qwen")
+study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
-transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
+transfer_timing = args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat or args.preference
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -57,7 +58,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.gain_repeat, "gain-repeat"), (args.transfer_gain, "transfer-gain"),
+name = next((label for flag, label in [(args.preference, "preference"), (args.gain_repeat, "gain-repeat"),
+                                       (args.transfer_gain, "transfer-gain"),
                                        (args.transfer_repeat, "transfer-repeat"),
                                        (args.transfer_timing, "transfer-timing"),
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
@@ -77,6 +79,15 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
     if args.gain_repeat:
         files.extend(["kaggle/rescore.py", "kaggle/judge.py"])
+    if args.preference:
+        files.extend(["kaggle/preference.py", "kaggle/judge.py"])
+        # Include only generated excerpts. Remove order, labels and IDs from the blank packet.
+        source = root/"results/tinystories/routing-v1/reader-pilot/reader-1.json"
+        blank = json.loads(source.read_bytes())
+        if len(blank) != 48 or any(p.keys() != {"id", "A", "B"} for p in blank):
+            raise ValueError("Expected the original blank routing pilot")
+        pilot = sorted(sorted((p["A"].strip(), p["B"].strip())) for p in blank)
+        bundle.writestr("kaggle/pilot.json", json.dumps(pilot, ensure_ascii=False))
     if runner in ("semantics", "residual", "coupling", "edits"):
         files.append("kaggle/refinement.py")
     if runner in ("residual", "coupling", "edits"):
@@ -143,6 +154,8 @@ if runner != "grok":
             extra = ["--gain"]
         if args.gain_repeat:
             extra = ["--gain", "--repeat"]
+        if args.preference:
+            runner, extra = "preference", ["/kaggle/input"]
     if args.rescore:
         extra = ["/kaggle/input"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
@@ -166,4 +179,6 @@ if with_editor:
     metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-edits"]
 if args.rescore:
     metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-transfer-gain"]
+if args.preference:
+    metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-gain-repeat"]
 (out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))

@@ -33,12 +33,16 @@ def messages(worker, a, b):
             dict(role="user", content=json.dumps(dict(A=a, B=b), ensure_ascii=False))]
 
 
+def sampled_batches(study, worker):
+    rng = np.random.default_rng(20261224+worker)
+    return sorted(rng.choice(study.test, 80, replace=False).tolist())
+
+
 def sample(groups, worker):
     """Select entire batches before examining their texts. Keep equal rows in the denominator."""
     study = timing.plan(repeat=True, gain=True)
     held = study.seeds(worker)[study.calibration:]
-    rng = np.random.default_rng(20261224+worker)
-    batches = sorted(rng.choice(study.test, 80, replace=False).tolist())
+    batches = sampled_batches(study, worker)
     pairs, prompts = [], []
     for batch in batches:
         for index in range(timing.BATCH):
@@ -73,15 +77,15 @@ def logits(model, tokenizer, prompts):
         if not torch.isfinite(scores).all():
             raise ValueError("Non-finite Qwen scores")
         result.extend(scores.tolist())
+        if len(result) % 2048 == 0:
+            print("Scored", len(result), "of", len(prompts), flush=True)
     return result
 
 
-def main(folder, worker):
+def evaluate(worker, design, prompts):
     from huggingface_hub import snapshot_download
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    groups = {p: json.loads((folder/f"{p}.json").read_text(encoding="utf-8")) for p in POLICIES}
-    design, prompts = sample(groups, worker)
     print(worker, "Qwen comparisons in both orders", len(prompts)//2, flush=True)
     start = time.perf_counter()
     path = snapshot_download(MODEL, revision=REVISION, cache_dir=ts.ROOT/".cache/huggingface",
@@ -94,8 +98,13 @@ def main(folder, worker):
     report = dict(worker=worker, model=MODEL, revision=REVISION, parameters=model.num_parameters(),
                   dtype=str(model.dtype), labels=LABELS, design=design, logits=scores,
                   setup_seconds=loaded-start, seconds=time.perf_counter()-loaded)
-    ts.save(Path(f"qwen{worker}.json"), report)
     print(worker, "Qwen seconds", report["seconds"], flush=True)
+    return report
+
+
+def main(folder, worker):
+    groups = {p: json.loads((folder/f"{p}.json").read_text(encoding="utf-8")) for p in POLICIES}
+    ts.save(Path(f"qwen{worker}.json"), evaluate(worker, *sample(groups, worker)))
 
 
 if __name__ == "__main__":

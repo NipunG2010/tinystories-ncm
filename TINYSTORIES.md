@@ -6,6 +6,14 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 23 replication.** [Training on 4,096 pairs](#smaller-fit-results)
+per corpus passed all 12 loss comparisons on fresh drafts at matched
+time. Both automatic scorers favored the learned selector. Diversity
+declined slightly and the blinded Qwen test found no clear preference
+over entropy. The [next test](#preference-prediction-protocol) uses
+Qwen judgments as training labels and checks the judge against the
+earlier pilot.
+
 **December 22 reader pilot.** Three blinded readers gave entropy a
 [47.9% continuity score](#blinded-reader-pilot) against random selection
 on 48 differing pairs from the earlier edited model. The estimated
@@ -15,8 +23,8 @@ Readers often preferred the refined excerpt regardless of which policy
 selected it. The learned selector still needs its own human test.
 
 **December 22 follow-up.** The [new protocol](#smaller-fit-and-blinded-model-comparison)
-tests a smaller local fit on fresh drafts. A blinded 4B language model
-will also compare the learned and entropy policies in both orders.
+tested a smaller local fit on fresh drafts. A blinded 4B language model
+also compared the learned and entropy policies in both orders.
 
 **December 22 independent scoring.** [Pythia-410M](#pythia-results)
 favored the locally fitted selector over all three controls on both
@@ -1134,7 +1142,129 @@ and trimming outer whitespace (SHA-256
 `d139545c96d0160a08031250156f86fb613c53354239280057008880af1025bf`).
 CPU checks covered both small NCM architectures, the pinned Qwen
 tokenizer with a reduced Qwen3 network, score deduplication, option
-reversal and ties. No outcomes from this run have been audited.
+reversal and ties.
+
+### Smaller fit results
+
+**The 4,096-pair replication passed the planned joint test.** The
+[audit](results/tinystories/gain-repeat-v1/analysis.json) verified the
+remote script, both archives, checkpoint metadata, disjoint seeds and
+draft hashes, training coefficients, held-out rankings, calibration
+and both orders of every judged pair. We independently recomputed
+the 12 gains, their intervals, time ratios and judge estimates. Each
+model had 1,280 calibration and 8,320 held-out drafts. Every test
+draft was scoreable under both scorers.
+
+Entries show control loss minus selector loss in nats/token, with
+95% intervals from 10,000 paired resamples of 520 whole batches.
+The time ratio divides mean selector time by mean control time.
+
+| Released checkpoint | Control | GPT-2 gain (95% interval) | Pythia gain (95% interval) | Time ratio |
+|---|---|---:|---:|---:|
+| TinyStories | Random | 0.03590 (0.03199–0.03989) | 0.03217 (0.02833–0.03601) | 1.00532 |
+| TinyStories | Entropy | 0.00933 (0.00634–0.01238) | 0.01036 (0.00745–0.01330) | 1.00114 |
+| TinyStories | Fixed mixture | 0.01743 (0.01457–0.02028) | 0.01371 (0.01092–0.01649) | 0.99924 |
+| LM1B small | Random | 0.02559 (0.02203–0.02921) | 0.02734 (0.02377–0.03106) | 1.00139 |
+| LM1B small | Entropy | 0.02545 (0.02163–0.02930) | 0.03002 (0.02596–0.03407) | 1.00023 |
+| LM1B small | Fixed mixture | 0.01132 (0.00881–0.01385) | 0.01334 (0.01067–0.01605) | 0.99979 |
+
+The frozen calibration mixed full mean-twelve refinement on 52.94%
+and 52.98% of batches respectively with direct decoding on the rest.
+No single fixed setting was cheaper and better. One LM1B random
+output differed from its saved branch. We scored the actual output.
+Every learned and entropy text matched its branch. The earlier
+16,384-pair fits had larger point gains over the mixture on other
+drafts. This replication establishes neither equivalence to those
+fits nor a speed improvement.
+
+**Diversity and time.** Each entry covers a single T4. Matched-length
+Distinct-3 used 8,318 TinyStories and 8,101 LM1B passages. Repeat counts
+use all 8,320 per corpus. The learned policy had lower diversity and
+more adjacent repeats than entropy on both corpora.
+
+| Model | Policy | Mean ms per 16 | Words/s | Adjacent repeats | Distinct-3 at 80 |
+|---|---|---:|---:|---:|---:|
+| TinyStories | Random | 429.15 | 3,847 | 26,116 | 41.33% |
+| TinyStories | Entropy | 430.95 | 3,835 | 23,863 | 41.38% |
+| TinyStories | Learned | 431.44 | 3,831 | 24,084 | 41.27% |
+| LM1B small | Random | 472.83 | 3,183 | 409 | 71.68% |
+| LM1B small | Entropy | 473.38 | 3,184 | 363 | 71.85% |
+| LM1B small | Learned | 473.49 | 3,184 | 377 | 71.46% |
+
+**Qwen preference was inconclusive.** Intervals use 10,000 paired
+resamples of 80 whole batches per task. Both include 50%. The score
+gives half credit to identical texts, stable ties and order changes.
+
+| Task | Identical | Learned wins | Entropy wins | Stable ties | Order changes | Score on differing texts | Overall (95% interval) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TinyStories | 888 | 60 | 57 | 14 | 261 | 50.38% | 50.12% (49.38–50.86%) |
+| LM1B small | 520 | 218 | 191 | 0 | 351 | 51.78% | 51.05% (49.96–52.15%) |
+
+Of 392 differing TinyStories pairs, Qwen chose the first position
+twice on 82 and the second twice on 9. On 760 differing LM1B pairs
+the corresponding counts were 303 and 15. The rest of the order
+changes involved a tie in one presentation. This position sensitivity
+limits what the automated preferences can tell us about reader quality.
+
+### Preference prediction protocol
+
+**Fixed December 23 before launch.** Can a selector trained on
+order-balanced preferences pick more useful passes than the same
+selector trained on GPT-2 loss reductions? Use the archived
+gain-repeat v1 branches on both corpora. Keep the original 4,096
+training pairs, skip calibration and exclude all 80 test batches per
+corpus in the first Qwen comparison. This leaves 440 batches of 16
+(7,040 drafts per corpus). The earlier loss analysis included these
+drafts. This is an exploratory replay with no new latency claim.
+
+Use the same pinned Qwen3-4B, rubric, constrained A/B/T logits and
+two orders. For each direct and refined pair, compute a softmax over
+the three choices in each order. Average the refined probability plus
+half the tie probability across orders. Give identical texts 0.5.
+Fit the original ridge rule separately on each corpus with only these
+training targets. Keep the same 1,153 features, penalties and selection
+of eight of 16 before decoding.
+
+* **Primary diagnostic.** Compare the new rule with the frozen GPT-2
+  rule. Award a win or loss on differing selections only if Qwen picks
+  the same branch in both orders. Give half credit to every other
+  draft. Report the mean across all drafts and the 95% interval from
+  10,000 whole-batch resamples (seeds 20261227 and 20261228). A lower
+  bound above 50% on both corpora would support follow-up under this
+  judge. The judge provided the labels, so a win cannot validate human
+  preference.
+* **Checks.** Report agreement across presentation orders, ties, first
+  and second position choices, and the continuous score. Compare both
+  rules against random and entropy. Replay the saved full branches for
+  all policies. Check GPT-2 and Pythia loss changes separately and report
+  regressions. These measures describe the saved texts.
+* **Human pilot calibration.** Score only the 48 pairs of generated
+  excerpts from the earlier edited model after removing IDs, order
+  and labels. Keep human ratings and keys local. Compare stable Qwen
+  preferences with the direction of the three-reader mean and report
+  coverage, abstentions and disagreements. These 48 pairs serve only
+  as a diagnostic of the judge on a different model.
+
+Build with `python kaggle/package_tinystories.py --preference` after
+generating the blank routing pilot. The job reads only frozen worker
+archives verified by SHA-256 and the generated pilot texts. The
+local tokenizer check covered all 44,638 prompts in both orders.
+Maximum lengths were 405 and 561 tokens, below the 1,024-token limit.
+
+[Private Kaggle preference v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-preference)
+was queued December 23 on T4×2 with a 9,000-second cap. Kaggle
+reported 7.334 free GPU hours before submission and paid scaling off.
+The remote script matched the local package after normalizing line
+endings and trimming outer whitespace (SHA-256
+`20bcd10971b47fda865826dadb5788681be4587899a6d6ca52a9ae21ebb4fddc`).
+No results from this study have been audited yet.
+
+Keep the two output ZIPs together in a new folder. Run
+`python tests/check_preference.py <gain-repeat-folder> <preference-folder>`
+to reconstruct the prompts, verify both fits and replay the selectors.
+Add `--returns <private-votes.csv>` locally for the comparison with
+the pilot. The test uses the original blank pilot and the archived
+gain-repeat inputs. It writes aggregate results to `analysis.json`.
 
 ## Does memory across levels preserve character roles?
 
