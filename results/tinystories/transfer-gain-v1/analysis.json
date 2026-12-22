@@ -1,0 +1,1915 @@
+{
+  "tinystories": {
+    "common_scored": 8320,
+    "eligible80": 8320,
+    "policies": {
+      "direct": {
+        "samples": 8320,
+        "scored_tokens": 1044546,
+        "unscored": 0,
+        "gen_ppl": 44.96241019540643,
+        "words_per_sample": 102.76670673076923,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.05495223213916634,
+        "unique_texts": 8320,
+        "seconds": 148.01676924199865,
+        "words_per_second": 5776.5008949904495,
+        "samples_per_second": 56.20984732072684,
+        "passage_nll": 3.8073192646384726,
+        "mean_ms": 284.6476331576897,
+        "median_ms": 284.6630005001316,
+        "p95_ms": 289.21401349987264,
+        "peak_bytes": 748097024,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 846699,
+          "all_repeats": 46528,
+          "space_repeats": 41940,
+          "other_repeats": 4588,
+          "space_pct": 4.953354143562234,
+          "affected": 8240
+        },
+        "distinct3_80": 0.4162860576923077
+      },
+      "mean9": {
+        "samples": 8320,
+        "scored_tokens": 1046739,
+        "unscored": 0,
+        "gen_ppl": 32.797823698438705,
+        "words_per_sample": 103.30204326923077,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.03993171615443992,
+        "unique_texts": 8320,
+        "seconds": 189.5224911750006,
+        "words_per_second": 4534.939334489767,
+        "samples_per_second": 43.899802859374134,
+        "passage_nll": 3.491579315906267,
+        "mean_ms": 364.46632918269347,
+        "median_ms": 363.6409685000217,
+        "p95_ms": 368.1563221499573,
+        "peak_bytes": 748097024,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851153,
+          "all_repeats": 33988,
+          "space_repeats": 29650,
+          "other_repeats": 4338,
+          "space_pct": 3.4835100152381533,
+          "affected": 7973
+        },
+        "distinct3_80": 0.4062453772189349
+      },
+      "mean12": {
+        "samples": 8320,
+        "scored_tokens": 1050259,
+        "unscored": 0,
+        "gen_ppl": 24.678053985812657,
+        "words_per_sample": 103.62175480769231,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.01753194200603645,
+        "unique_texts": 8320,
+        "seconds": 222.14107735799416,
+        "words_per_second": 3881.0156601996623,
+        "samples_per_second": 37.453676280644856,
+        "passage_nll": 3.2063872601513514,
+        "mean_ms": 427.19437953460414,
+        "median_ms": 427.1965010002532,
+        "p95_ms": 431.03316514977905,
+        "peak_bytes": 773526528,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 853813,
+          "all_repeats": 14969,
+          "space_repeats": 9753,
+          "other_repeats": 5216,
+          "space_pct": 1.142287596932818,
+          "affected": 5571
+        },
+        "distinct3_80": 0.4044856385601578
+      },
+      "sample9": {
+        "samples": 8320,
+        "scored_tokens": 1046356,
+        "unscored": 0,
+        "gen_ppl": 35.55010724565756,
+        "words_per_sample": 103.31298076923076,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.045640262956332146,
+        "unique_texts": 8320,
+        "seconds": 191.41752959499513,
+        "words_per_second": 4490.51872009153,
+        "samples_per_second": 43.465193692571496,
+        "passage_nll": 3.5722559536566703,
+        "mean_ms": 368.1106338365291,
+        "median_ms": 367.82333249993826,
+        "p95_ms": 373.6389098500126,
+        "peak_bytes": 766368768,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851244,
+          "all_repeats": 38851,
+          "space_repeats": 34573,
+          "other_repeats": 4278,
+          "space_pct": 4.061467687290601,
+          "affected": 8131
+        },
+        "distinct3_80": 0.41067708333333336
+      },
+      "sample12": {
+        "samples": 8320,
+        "scored_tokens": 1050371,
+        "unscored": 0,
+        "gen_ppl": 19.860368305731445,
+        "words_per_sample": 103.78100961538462,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.00851792342288613,
+        "unique_texts": 8320,
+        "seconds": 379.4700699300017,
+        "words_per_second": 2275.4311035894775,
+        "samples_per_second": 21.925312848875627,
+        "passage_nll": 2.9890836920170596,
+        "mean_ms": 729.7501344807725,
+        "median_ms": 730.4553085000407,
+        "p95_ms": 735.2409565500807,
+        "peak_bytes": 820791296,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 855138,
+          "all_repeats": 7284,
+          "space_repeats": 2543,
+          "other_repeats": 4741,
+          "space_pct": 0.29737890258648314,
+          "affected": 2155
+        },
+        "distinct3_80": 0.3896727071005917
+      },
+      "mean10": {
+        "samples": 8320,
+        "scored_tokens": 1046544,
+        "unscored": 0,
+        "gen_ppl": 33.31081696152405,
+        "words_per_sample": 103.14290865384615,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.039105514168144416,
+        "unique_texts": 8320,
+        "seconds": 202.64626624699895,
+        "words_per_second": 4234.714095121941,
+        "samples_per_second": 41.056764351429116,
+        "passage_nll": 3.507115650066609,
+        "mean_ms": 389.70435816730566,
+        "median_ms": 389.44830300010835,
+        "p95_ms": 394.29998869993597,
+        "peak_bytes": 748097024,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 849829,
+          "all_repeats": 33233,
+          "space_repeats": 28819,
+          "other_repeats": 4414,
+          "space_pct": 3.391152808388511,
+          "affected": 7963
+        },
+        "distinct3_80": 0.40697731755424066
+      },
+      "mean11": {
+        "samples": 8320,
+        "scored_tokens": 1045714,
+        "unscored": 0,
+        "gen_ppl": 36.23595235009553,
+        "words_per_sample": 103.0733173076923,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.04429908743008537,
+        "unique_texts": 8320,
+        "seconds": 211.27599269299662,
+        "words_per_second": 4059.0035293130904,
+        "samples_per_second": 39.37977000581284,
+        "passage_nll": 3.591507535392167,
+        "mean_ms": 406.29998594807046,
+        "median_ms": 405.97545200000695,
+        "p95_ms": 411.4774696999348,
+        "peak_bytes": 757797888,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 849250,
+          "all_repeats": 37621,
+          "space_repeats": 33226,
+          "other_repeats": 4395,
+          "space_pct": 3.9123932881954664,
+          "affected": 8106
+        },
+        "distinct3_80": 0.4107001972386588
+      },
+      "random12_8": {
+        "samples": 8320,
+        "scored_tokens": 1047494,
+        "unscored": 0,
+        "gen_ppl": 33.29546005334565,
+        "words_per_sample": 103.19242788461538,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.03585689233993656,
+        "unique_texts": 8320,
+        "seconds": 185.85542845499208,
+        "words_per_second": 4619.509944569171,
+        "samples_per_second": 44.76597788487423,
+        "passage_nll": 3.5072072026923657,
+        "mean_ms": 357.41428549036937,
+        "median_ms": 356.95545600015066,
+        "p95_ms": 361.84148839993213,
+        "peak_bytes": 748097024,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 850241,
+          "all_repeats": 30487,
+          "space_repeats": 25577,
+          "other_repeats": 4910,
+          "space_pct": 3.0082059086776574,
+          "affected": 6885
+        },
+        "distinct3_80": 0.4136356632149901
+      },
+      "entropy12_8": {
+        "samples": 8320,
+        "scored_tokens": 1047934,
+        "unscored": 0,
+        "gen_ppl": 32.38608152061314,
+        "words_per_sample": 103.30336538461539,
+        "eos_fraction": 0.0045673076923076926,
+        "adjacent_repeat_fraction": 0.033447138271825404,
+        "unique_texts": 8320,
+        "seconds": 186.85574023499544,
+        "words_per_second": 4599.719542568438,
+        "samples_per_second": 44.52632811567103,
+        "passage_nll": 3.478471531317717,
+        "mean_ms": 359.33796199037585,
+        "median_ms": 359.5503704998464,
+        "p95_ms": 363.59463644996595,
+        "peak_bytes": 748097536,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851164,
+          "all_repeats": 28469,
+          "space_repeats": 23540,
+          "other_repeats": 4929,
+          "space_pct": 2.765624485997998,
+          "affected": 7215
+        },
+        "distinct3_80": 0.4137342825443787
+      },
+      "gain12_8": {
+        "samples": 8320,
+        "scored_tokens": 1047914,
+        "unscored": 0,
+        "gen_ppl": 31.981704103942178,
+        "words_per_sample": 103.30048076923077,
+        "eos_fraction": 0.004807692307692308,
+        "adjacent_repeat_fraction": 0.03346805460911249,
+        "unique_texts": 8320,
+        "seconds": 186.98841750299607,
+        "words_per_second": 4596.3274703163315,
+        "samples_per_second": 44.49473454614744,
+        "passage_nll": 3.4660771173902356,
+        "mean_ms": 359.59311058268474,
+        "median_ms": 359.89179050011444,
+        "p95_ms": 363.60177005033165,
+        "peak_bytes": 748097536,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851140,
+          "all_repeats": 28486,
+          "space_repeats": 23526,
+          "other_repeats": 4960,
+          "space_pct": 2.7640576168432927,
+          "affected": 7091
+        },
+        "distinct3_80": 0.41316413954635106
+      }
+    },
+    "learned": {
+      "calibration": {
+        "budget_seconds": 0.36108631183750506,
+        "seconds_and_loss": {
+          "direct": [
+            0.28596019472501266,
+            3.777083713081658
+          ],
+          "mean9": [
+            0.36475643550000997,
+            3.461161268461339
+          ],
+          "mean12": [
+            0.42845946338750307,
+            3.1931113639112225
+          ],
+          "sample9": [
+            0.36933750358749934,
+            3.544938691052181
+          ],
+          "sample12": [
+            0.7320912899749942,
+            2.9774702464922083
+          ],
+          "mean10": [
+            0.3911068935375255,
+            3.487271165293106
+          ],
+          "mean11": [
+            0.40787431519999584,
+            3.563512366082051
+          ]
+        },
+        "mixture": {
+          "direct": 0.4727964724476682,
+          "mean12": 0.5272035275523318
+        },
+        "scored": 1280
+      },
+      "gain_vs": {
+        "direct": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.3412421472482369,
+            "interval": [
+              0.3372264743251194,
+              0.3451654204953827
+            ]
+          },
+          "gain_by_worker": [
+            0.3412421472482369
+          ],
+          "time_ratio": {
+            "value": 1.263292115214872,
+            "interval": [
+              1.2618521210158458,
+              1.2647149459111673
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.7956940635640516,
+            "interval": [
+              0.7947617005994773,
+              0.7966372305518467
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "mean9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.025502198516031697,
+            "interval": [
+              0.02086083949325913,
+              0.0301954803587942
+            ]
+          },
+          "gain_by_worker": [
+            0.025502198516031697
+          ],
+          "time_ratio": {
+            "value": 0.9866291665105614,
+            "interval": [
+              0.9820053921936986,
+              0.9893920483049217
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0135367049697195,
+            "interval": [
+              1.0106685616040247,
+              1.0183162381104245
+            ]
+          },
+          "identical_texts": 1
+        },
+        "mean12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.25968985723888366,
+            "interval": [
+              -0.26337318335827703,
+              -0.2558392150359153
+            ]
+          },
+          "gain_by_worker": [
+            -0.2596898572388836
+          ],
+          "time_ratio": {
+            "value": 0.8417552472821251,
+            "interval": [
+              0.8410632595124652,
+              0.8424333811644712
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1843104673480935,
+            "interval": [
+              1.1833135678290925,
+              1.1853216575680992
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "sample9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.10617883626643534,
+            "interval": [
+              0.10131876365461953,
+              0.11116588923409892
+            ]
+          },
+          "gain_by_worker": [
+            0.10617883626643532
+          ],
+          "time_ratio": {
+            "value": 0.9768615126244171,
+            "interval": [
+              0.9758373964859319,
+              0.9778609052972881
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0235627010642203,
+            "interval": [
+              1.0224797093672784,
+              1.0246683316667986
+            ]
+          },
+          "identical_texts": 0
+        },
+        "sample12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.47699342537317574,
+            "interval": [
+              -0.4823549612232824,
+              -0.4715778617510287
+            ]
+          },
+          "gain_by_worker": [
+            -0.47699342537317574
+          ],
+          "time_ratio": {
+            "value": 0.4927619654891058,
+            "interval": [
+              0.4923417816364542,
+              0.4931718325753326
+            ]
+          },
+          "throughput_ratio": {
+            "value": 2.019980944738628,
+            "interval": [
+              2.0181815429051873,
+              2.021794635488014
+            ]
+          },
+          "identical_texts": 4
+        },
+        "mean10": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.04103853267637393,
+            "interval": [
+              0.03659670489302627,
+              0.045620135845440536
+            ]
+          },
+          "gain_by_worker": [
+            0.04103853267637394
+          ],
+          "time_ratio": {
+            "value": 0.9227331002244175,
+            "interval": [
+              0.9218523035982227,
+              0.9235886326436287
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.085392630310259,
+            "interval": [
+              1.0843346229505966,
+              1.0864527850177383
+            ]
+          },
+          "identical_texts": 2
+        },
+        "mean11": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.12543041800193186,
+            "interval": [
+              0.12085922042427977,
+              0.1299398785616846
+            ]
+          },
+          "gain_by_worker": [
+            0.1254304180019319
+          ],
+          "time_ratio": {
+            "value": 0.8850433744013092,
+            "interval": [
+              0.8842303472329326,
+              0.8858560833715133
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1323782886915037,
+            "interval": [
+              1.131266348122905,
+              1.1334807384048986
+            ]
+          },
+          "identical_texts": 3
+        },
+        "random12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.0411300853021305,
+            "interval": [
+              0.037181961344623614,
+              0.045122618456552216
+            ]
+          },
+          "gain_by_worker": [
+            0.041130085302130505
+          ],
+          "time_ratio": {
+            "value": 1.0060960772435998,
+            "interval": [
+              1.0050731271069346,
+              1.007096218043046
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.9949816161170746,
+            "interval": [
+              0.9939683912482232,
+              0.996003948646353
+            ]
+          },
+          "identical_texts": 4068,
+          "different_decisions": 4252,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": 0.0411300853021305,
+            "interval": [
+              0.037181961344623614,
+              0.045122618456552216
+            ]
+          }
+        },
+        "entropy12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.01239441392748137,
+            "interval": [
+              0.009437980726703647,
+              0.015391223663577432
+            ]
+          },
+          "gain_by_worker": [
+            0.012394413927481368
+          ],
+          "time_ratio": {
+            "value": 1.0007100518712124,
+            "interval": [
+              0.9998228416682233,
+              1.0016029928297627
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.9992625480269581,
+            "interval": [
+              0.9983483953302751,
+              1.000153806034478
+            ]
+          },
+          "identical_texts": 6038,
+          "different_decisions": 2282,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": 0.01239441392748137,
+            "interval": [
+              0.009437980726703647,
+              0.015391223663577432
+            ]
+          }
+        }
+      },
+      "faster_lower_loss": [],
+      "fixed_mixture": {
+        "paired": 8320,
+        "gain": {
+          "value": 0.024428674663533306,
+          "interval": [
+            0.021749737185468205,
+            0.027151128255354297
+          ]
+        },
+        "gain_by_worker": [
+          0.024428674663533302
+        ],
+        "time_ratio": {
+          "value": 0.9994283746442159,
+          "interval": [
+            0.9986275479275761,
+            1.0002155691529375
+          ]
+        },
+        "throughput_ratio": {
+          "value": 1.0013764394189337,
+          "interval": [
+            1.0005761018623982,
+            1.0021852397545723
+          ]
+        },
+        "expected_ms": 359.79878068870664,
+        "expected_loss": 3.4905057920537685
+      },
+      "random_passed": true,
+      "fixed_passed": true,
+      "passed": true,
+      "entropy_passed": true
+    },
+    "entropy": {
+      "calibration": {
+        "budget_seconds": 0.36048791709999933,
+        "seconds_and_loss": {
+          "direct": [
+            0.28596019472501266,
+            3.777083713081658
+          ],
+          "mean9": [
+            0.36475643550000997,
+            3.461161268461339
+          ],
+          "mean12": [
+            0.42845946338750307,
+            3.1931113639112225
+          ],
+          "sample9": [
+            0.36933750358749934,
+            3.544938691052181
+          ],
+          "sample12": [
+            0.7320912899749942,
+            2.9774702464922083
+          ],
+          "mean10": [
+            0.3911068935375255,
+            3.487271165293106
+          ],
+          "mean11": [
+            0.40787431519999584,
+            3.563512366082051
+          ]
+        },
+        "mixture": {
+          "direct": 0.47699575531502814,
+          "mean12": 0.5230042446849719
+        },
+        "scored": 1280
+      },
+      "entropy_vs": {
+        "direct": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.3288477333207557,
+            "interval": [
+              0.3247662701630255,
+              0.3328685603011826
+            ]
+          },
+          "gain_by_worker": [
+            0.32884773332075556
+          ],
+          "time_ratio": {
+            "value": 1.2623957487512605,
+            "interval": [
+              1.2608914789459986,
+              1.263898161627127
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.7962812827671245,
+            "interval": [
+              0.795318324869408,
+              0.7972474815288181
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "mean9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.01310778458855032,
+            "interval": [
+              0.008315731911629315,
+              0.017817114490587233
+            ]
+          },
+          "gain_by_worker": [
+            0.013107784588550327
+          ],
+          "time_ratio": {
+            "value": 0.9859291057041735,
+            "interval": [
+              0.9812875120731442,
+              0.9887013148616408
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0142846912164833,
+            "interval": [
+              1.0114053824120701,
+              1.0190861645787572
+            ]
+          },
+          "identical_texts": 1
+        },
+        "mean12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.272084271166365,
+            "interval": [
+              -0.27585453813529487,
+              -0.26824537148754046
+            ]
+          },
+          "gain_by_worker": [
+            -0.272084271166365
+          ],
+          "time_ratio": {
+            "value": 0.8411579814833876,
+            "interval": [
+              0.8404511107894163,
+              0.8418700307825268
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1851844839842263,
+            "interval": [
+              1.1841890351152213,
+              1.1861966849316703
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "sample9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.09378442233895397,
+            "interval": [
+              0.08876141742599734,
+              0.09869564199049446
+            ]
+          },
+          "gain_by_worker": [
+            0.09378442233895395
+          ],
+          "time_ratio": {
+            "value": 0.9761683824378488,
+            "interval": [
+              0.9751628671060658,
+              0.9771322550578072
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0243180864581012,
+            "interval": [
+              1.0232620800348062,
+              1.0254152463518305
+            ]
+          },
+          "identical_texts": 0
+        },
+        "sample12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.48938783930065716,
+            "interval": [
+              -0.49470564536903344,
+              -0.48411518804835363
+            ]
+          },
+          "gain_by_worker": [
+            -0.4893878393006571
+          ],
+          "time_ratio": {
+            "value": 0.49241232719477307,
+            "interval": [
+              0.49200525411085105,
+              0.4928112642430281
+            ]
+          },
+          "throughput_ratio": {
+            "value": 2.021471683019719,
+            "interval": [
+              2.0197349528163846,
+              2.0232464159755073
+            ]
+          },
+          "identical_texts": 1
+        },
+        "mean10": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.02864411874889257,
+            "interval": [
+              0.024023606419451556,
+              0.0332341781832891
+            ]
+          },
+          "gain_by_worker": [
+            0.02864411874889257
+          ],
+          "time_ratio": {
+            "value": 0.9220783767476034,
+            "interval": [
+              0.9211645615376935,
+              0.9229653564620957
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0861936459575758,
+            "interval": [
+              1.0851063209355662,
+              1.0873205432711157
+            ]
+          },
+          "identical_texts": 2
+        },
+        "mean11": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.11303600407445052,
+            "interval": [
+              0.10845020646065864,
+              0.11753503669855403
+            ]
+          },
+          "gain_by_worker": [
+            0.11303600407445052
+          ],
+          "time_ratio": {
+            "value": 0.8844153935961572,
+            "interval": [
+              0.883611150450744,
+              0.8852199626619067
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1332139795766212,
+            "interval": [
+              1.1321424197465815,
+              1.1342850053116094
+            ]
+          },
+          "identical_texts": 2
+        },
+        "random12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.028735671374649135,
+            "interval": [
+              0.024829741864829103,
+              0.032649826903851265
+            ]
+          },
+          "gain_by_worker": [
+            0.028735671374649135
+          ],
+          "time_ratio": {
+            "value": 1.005382203728559,
+            "interval": [
+              1.0043768342852626,
+              1.006366688135971
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.9957159087785925,
+            "interval": [
+              0.9947163062901614,
+              0.9967210219041415
+            ]
+          },
+          "identical_texts": 4108,
+          "different_decisions": 4212,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": 0.028735671374649135,
+            "interval": [
+              0.024829741864829103,
+              0.032649826903851265
+            ]
+          }
+        }
+      },
+      "faster_lower_loss": [],
+      "fixed_mixture": {
+        "paired": 8320,
+        "gain": {
+          "value": 0.014557744206942965,
+          "interval": [
+            0.011866962158054974,
+            0.01724923876828567
+          ]
+        },
+        "gain_by_worker": [
+          0.014557744206942969
+        ],
+        "time_ratio": {
+          "value": 1.000383561636869,
+          "interval": [
+            0.9995531972404534,
+            1.0012156211392185
+          ]
+        },
+        "throughput_ratio": {
+          "value": 1.0004830440876316,
+          "interval": [
+            0.9996659745065857,
+            1.001311057309087
+          ]
+        },
+        "expected_ms": 359.20018657884805,
+        "expected_loss": 3.4930292755246595
+      },
+      "random_passed": true,
+      "fixed_passed": true,
+      "passed": true
+    },
+    "passed": true,
+    "training": {
+      "seconds": 879.1221878759999,
+      "paired": 16384,
+      "features": 1153
+    }
+  },
+  "lm1b-small": {
+    "common_scored": 8320,
+    "eligible80": 8104,
+    "policies": {
+      "direct": {
+        "samples": 8320,
+        "scored_tokens": 996757,
+        "unscored": 0,
+        "gen_ppl": 460.46530938054383,
+        "words_per_sample": 94.371875,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.004716458948528295,
+        "unique_texts": 8320,
+        "seconds": 173.44041020299892,
+        "words_per_second": 4527.053407455696,
+        "samples_per_second": 47.97036625006864,
+        "passage_nll": 6.132443204509891,
+        "mean_ms": 333.5392503903825,
+        "median_ms": 333.411406499863,
+        "p95_ms": 336.65799624997135,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 776854,
+          "all_repeats": 3664,
+          "space_repeats": 218,
+          "other_repeats": 3446,
+          "space_pct": 0.028061900949213108,
+          "affected": 217
+        },
+        "distinct3_80": 0.7084598931834865
+      },
+      "mean9": {
+        "samples": 8320,
+        "scored_tokens": 999388,
+        "unscored": 0,
+        "gen_ppl": 397.64967768500276,
+        "words_per_sample": 94.49639423076923,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0031508310943706695,
+        "unique_texts": 8320,
+        "seconds": 221.70799998100324,
+        "words_per_second": 3546.1507932386985,
+        "samples_per_second": 37.52683710426727,
+        "passage_nll": 5.985797922358247,
+        "mean_ms": 426.3615384250062,
+        "median_ms": 426.87547650029956,
+        "p95_ms": 430.7217791998937,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 777890,
+          "all_repeats": 2451,
+          "space_repeats": 336,
+          "other_repeats": 2115,
+          "space_pct": 0.04319376775636658,
+          "affected": 336
+        },
+        "distinct3_80": 0.6974729161920672
+      },
+      "mean12": {
+        "samples": 8320,
+        "scored_tokens": 1009855,
+        "unscored": 0,
+        "gen_ppl": 298.27183164114285,
+        "words_per_sample": 93.61670673076924,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0015897302130498034,
+        "unique_texts": 8320,
+        "seconds": 251.70419274300298,
+        "words_per_second": 3094.4697087158556,
+        "samples_per_second": 33.05467385875035,
+        "passage_nll": 5.698809463875421,
+        "mean_ms": 484.0465245057749,
+        "median_ms": 483.9010554999277,
+        "p95_ms": 488.3664356000054,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 770571,
+          "all_repeats": 1225,
+          "space_repeats": 520,
+          "other_repeats": 705,
+          "space_pct": 0.06748242537027736,
+          "affected": 507
+        },
+        "distinct3_80": 0.7150378413951958
+      },
+      "sample9": {
+        "samples": 8320,
+        "scored_tokens": 1000773,
+        "unscored": 0,
+        "gen_ppl": 404.2234543988602,
+        "words_per_sample": 94.84110576923077,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0025782636873397393,
+        "unique_texts": 8320,
+        "seconds": 218.31714763700325,
+        "words_per_second": 3614.365653549134,
+        "samples_per_second": 38.10969541354441,
+        "passage_nll": 6.002134578989707,
+        "mean_ms": 419.8406685326985,
+        "median_ms": 419.74937700013015,
+        "p95_ms": 423.54656249997333,
+        "peak_bytes": 1262534656,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 780758,
+          "all_repeats": 2013,
+          "space_repeats": 384,
+          "other_repeats": 1629,
+          "space_pct": 0.049182973469372074,
+          "affected": 384
+        },
+        "distinct3_80": 0.7144873060470296
+      },
+      "sample12": {
+        "samples": 8320,
+        "scored_tokens": 1015170,
+        "unscored": 0,
+        "gen_ppl": 219.26585337427565,
+        "words_per_sample": 96.38942307692308,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0009399727836298574,
+        "unique_texts": 8320,
+        "seconds": 405.5370842930015,
+        "words_per_second": 1977.5256839904239,
+        "samples_per_second": 20.51600290637978,
+        "passage_nll": 5.390638053578278,
+        "mean_ms": 779.8790082557721,
+        "median_ms": 778.9039879999109,
+        "p95_ms": 786.3362217001395,
+        "peak_bytes": 1288326656,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 793640,
+          "all_repeats": 746,
+          "space_repeats": 426,
+          "other_repeats": 320,
+          "space_pct": 0.053676730003528045,
+          "affected": 414
+        },
+        "distinct3_80": 0.6788417242513984
+      },
+      "mean10": {
+        "samples": 8320,
+        "scored_tokens": 1000001,
+        "unscored": 0,
+        "gen_ppl": 380.77424805964415,
+        "words_per_sample": 94.50360576923077,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002884504145510637,
+        "unique_texts": 8320,
+        "seconds": 233.58636131800768,
+        "words_per_second": 3366.078377022883,
+        "samples_per_second": 35.61851793509912,
+        "passage_nll": 5.942447900122185,
+        "mean_ms": 449.2045409961686,
+        "median_ms": 448.84435650010346,
+        "p95_ms": 454.79277044983064,
+        "peak_bytes": 1263278592,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 777950,
+          "all_repeats": 2244,
+          "space_repeats": 385,
+          "other_repeats": 1859,
+          "space_pct": 0.0494890417121923,
+          "affected": 384
+        },
+        "distinct3_80": 0.6959383780089604
+      },
+      "mean11": {
+        "samples": 8320,
+        "scored_tokens": 999907,
+        "unscored": 0,
+        "gen_ppl": 385.9045585709197,
+        "words_per_sample": 94.39891826923076,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002984252566341389,
+        "unique_texts": 8320,
+        "seconds": 240.4390639880021,
+        "words_per_second": 3266.5199530105947,
+        "samples_per_second": 34.60336212428097,
+        "passage_nll": 5.955853848918983,
+        "mean_ms": 462.3828153615425,
+        "median_ms": 462.36364050014345,
+        "p95_ms": 466.2457946497625,
+        "peak_bytes": 1262885376,
+        "mismatches": null,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 777079,
+          "all_repeats": 2319,
+          "space_repeats": 413,
+          "other_repeats": 1906,
+          "space_pct": 0.05314774945661895,
+          "affected": 413
+        },
+        "distinct3_80": 0.6990738982965045
+      },
+      "random12_8": {
+        "samples": 8320,
+        "scored_tokens": 1003305,
+        "unscored": 0,
+        "gen_ppl": 370.4378050262208,
+        "words_per_sample": 93.96754807692308,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0031235051519735227,
+        "unique_texts": 8320,
+        "seconds": 213.99619088600116,
+        "words_per_second": 3653.382785754731,
+        "samples_per_second": 38.87919670697402,
+        "passage_nll": 5.916514766559474,
+        "mean_ms": 411.531136319233,
+        "median_ms": 411.16849349987206,
+        "p95_ms": 414.83154474985895,
+        "peak_bytes": 1264623104,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 773490,
+          "all_repeats": 2416,
+          "space_repeats": 374,
+          "other_repeats": 2042,
+          "space_pct": 0.04835227346184178,
+          "affected": 365
+        },
+        "distinct3_80": 0.7176180803401929
+      },
+      "entropy12_8": {
+        "samples": 8320,
+        "scored_tokens": 1003029,
+        "unscored": 0,
+        "gen_ppl": 370.6069041446288,
+        "words_per_sample": 94.17067307692308,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.00296834283650249,
+        "unique_texts": 8320,
+        "seconds": 215.02345440300132,
+        "words_per_second": 3643.7885447210256,
+        "samples_per_second": 38.69345334024114,
+        "passage_nll": 5.916587387375489,
+        "mean_ms": 413.50664308269484,
+        "median_ms": 412.59670599993115,
+        "p95_ms": 415.838344849999,
+        "peak_bytes": 1264623104,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775180,
+          "all_repeats": 2301,
+          "space_repeats": 380,
+          "other_repeats": 1921,
+          "space_pct": 0.04902087257153177,
+          "affected": 371
+        },
+        "distinct3_80": 0.7192364644240261
+      },
+      "gain12_8": {
+        "samples": 8320,
+        "scored_tokens": 1004128,
+        "unscored": 0,
+        "gen_ppl": 359.1729715411181,
+        "words_per_sample": 94.18701923076924,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0032386794545707816,
+        "unique_texts": 8320,
+        "seconds": 214.67004414000644,
+        "words_per_second": 3650.420826712634,
+        "samples_per_second": 38.757154186700355,
+        "passage_nll": 5.88679010160317,
+        "mean_ms": 412.8270079615508,
+        "median_ms": 412.6433814998336,
+        "p95_ms": 415.81380959999024,
+        "peak_bytes": 1264623104,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775316,
+          "all_repeats": 2511,
+          "space_repeats": 375,
+          "other_repeats": 2136,
+          "space_pct": 0.04836737536694716,
+          "affected": 366
+        },
+        "distinct3_80": 0.7159633102994406
+      }
+    },
+    "learned": {
+      "calibration": {
+        "budget_seconds": 0.41322220480002725,
+        "seconds_and_loss": {
+          "direct": [
+            0.3339972222750191,
+            6.123684794250346
+          ],
+          "mean9": [
+            0.42677916911248703,
+            5.979840482905603
+          ],
+          "mean12": [
+            0.4839845509249955,
+            5.697238129038644
+          ],
+          "sample9": [
+            0.4202084890499947,
+            6.004030158909682
+          ],
+          "sample12": [
+            0.780087173187502,
+            5.389929070372814
+          ],
+          "mean10": [
+            0.4492555684749959,
+            5.939672075121172
+          ],
+          "mean11": [
+            0.4620854699125033,
+            5.944308647207306
+          ]
+        },
+        "mixture": {
+          "direct": 0.4717888288423715,
+          "mean12": 0.5282111711576285
+        },
+        "scored": 1280
+      },
+      "gain_vs": {
+        "direct": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.24565310290672177,
+            "interval": [
+              0.24196143599810913,
+              0.24929378043169687
+            ]
+          },
+          "gain_by_worker": [
+            0.24565310290672174
+          ],
+          "time_ratio": {
+            "value": 1.2377164231147249,
+            "interval": [
+              1.236747727619793,
+              1.2386099953612304
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.8063569165543049,
+            "interval": [
+              0.8056833240713699,
+              0.807063909301372
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "mean9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.09900782075507807,
+            "interval": [
+              0.09452259305188539,
+              0.10349371451890461
+            ]
+          },
+          "gain_by_worker": [
+            0.09900782075507808
+          ],
+          "time_ratio": {
+            "value": 0.9682557425009479,
+            "interval": [
+              0.9674869429287277,
+              0.9689927272701092
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0294037223890036,
+            "interval": [
+              1.0284480716359006,
+              1.0303772005171858
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.18798063772774845,
+            "interval": [
+              -0.19187343297664536,
+              -0.1840433526017232
+            ]
+          },
+          "gain_by_worker": [
+            -0.18798063772774842
+          ],
+          "time_ratio": {
+            "value": 0.8528663817657999,
+            "interval": [
+              0.8523449939582686,
+              0.8533955164744345
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1796595767057896,
+            "interval": [
+              1.178690272621156,
+              1.180586467990439
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "sample9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.11534447738653768,
+            "interval": [
+              0.1104613410895241,
+              0.12032200142966132
+            ]
+          },
+          "gain_by_worker": [
+            0.11534447738653766
+          ],
+          "time_ratio": {
+            "value": 0.9832944707437234,
+            "interval": [
+              0.9826966287900547,
+              0.9838908836608767
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.009975518976088,
+            "interval": [
+              1.0090973650697677,
+              1.010850807604443
+            ]
+          },
+          "identical_texts": 0
+        },
+        "sample12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.49615204802489116,
+            "interval": [
+              -0.5018642850657216,
+              -0.4904986204152346
+            ]
+          },
+          "gain_by_worker": [
+            -0.49615204802489116
+          ],
+          "time_ratio": {
+            "value": 0.5293475059482028,
+            "interval": [
+              0.5290422037546161,
+              0.5296624552595739
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.8459536866021868,
+            "interval": [
+              1.8442204672506668,
+              1.8476482211462968
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean10": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.055657798519016956,
+            "interval": [
+              0.05127877341304655,
+              0.06020857325967894
+            ]
+          },
+          "gain_by_worker": [
+            0.055657798519016956
+          ],
+          "time_ratio": {
+            "value": 0.9190178866982379,
+            "interval": [
+              0.9182966271890983,
+              0.9197279356263164
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0844729141278155,
+            "interval": [
+              1.0834853845276997,
+              1.0854528787994515
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean11": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.06906374731581436,
+            "interval": [
+              0.06470014167692945,
+              0.07362264936496046
+            ]
+          },
+          "gain_by_worker": [
+            0.06906374731581436
+          ],
+          "time_ratio": {
+            "value": 0.8928251531985604,
+            "interval": [
+              0.8922286454927253,
+              0.8934170046824995
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.117525953989112,
+            "interval": [
+              1.1165833448376503,
+              1.118487040881517
+            ]
+          },
+          "identical_texts": 0
+        },
+        "random12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.029724664956304353,
+            "interval": [
+              0.02590509917348507,
+              0.03364093899105132
+            ]
+          },
+          "gain_by_worker": [
+            0.029724664956304363
+          ],
+          "time_ratio": {
+            "value": 1.0031489030305416,
+            "interval": [
+              1.0025296591145538,
+              1.0037666075511025
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.9991892557621813,
+            "interval": [
+              0.9984390575909409,
+              0.9999517114783701
+            ]
+          },
+          "identical_texts": 4092,
+          "different_decisions": 4228,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": 0.029724664956304353,
+            "interval": [
+              0.02590509917348507,
+              0.03364093899105132
+            ]
+          }
+        },
+        "entropy12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.02979728577231966,
+            "interval": [
+              0.02559768381497781,
+              0.03410625824827616
+            ]
+          },
+          "gain_by_worker": [
+            0.02979728577231967
+          ],
+          "time_ratio": {
+            "value": 0.9983564106344766,
+            "interval": [
+              0.9945275599318685,
+              1.0005599815956998
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.001820161052215,
+            "interval": [
+              0.9994729306414334,
+              1.0058759162602529
+            ]
+          },
+          "identical_texts": 3350,
+          "different_decisions": 4970,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": 0.02979728577231966,
+            "interval": [
+              0.02559768381497781,
+              0.03410625824827616
+            ]
+          }
+        }
+      },
+      "faster_lower_loss": [],
+      "fixed_mixture": {
+        "paired": 8320,
+        "gain": {
+          "value": 0.016602916912724943,
+          "interval": [
+            0.01393227229658541,
+            0.019294498608632568
+          ]
+        },
+        "gain_by_worker": [
+          0.016602916912724943
+        ],
+        "time_ratio": {
+          "value": 0.9994870556491322,
+          "interval": [
+            0.9989340210313166,
+            1.000054792772019
+          ]
+        },
+        "throughput_ratio": {
+          "value": 1.0027919729894998,
+          "interval": [
+            1.0021283166385937,
+            1.0034249392519643
+          ]
+        },
+        "expected_ms": 413.03887391861616,
+        "expected_loss": 5.903393018515894
+      },
+      "random_passed": true,
+      "fixed_passed": true,
+      "passed": true,
+      "entropy_passed": true
+    },
+    "entropy": {
+      "calibration": {
+        "budget_seconds": 0.41267690701250787,
+        "seconds_and_loss": {
+          "direct": [
+            0.3339972222750191,
+            6.123684794250346
+          ],
+          "mean9": [
+            0.42677916911248703,
+            5.979840482905603
+          ],
+          "mean12": [
+            0.4839845509249955,
+            5.697238129038644
+          ],
+          "sample9": [
+            0.4202084890499947,
+            6.004030158909682
+          ],
+          "sample12": [
+            0.780087173187502,
+            5.389929070372814
+          ],
+          "mean10": [
+            0.4492555684749959,
+            5.939672075121172
+          ],
+          "mean11": [
+            0.4620854699125033,
+            5.944308647207306
+          ]
+        },
+        "mixture": {
+          "direct": 0.47542445454773985,
+          "mean12": 0.5245755454522602
+        },
+        "scored": 1280
+      },
+      "entropy_vs": {
+        "direct": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.21585581713440208,
+            "interval": [
+              0.21227420932981747,
+              0.21946548373382346
+            ]
+          },
+          "gain_by_worker": [
+            0.21585581713440208
+          ],
+          "time_ratio": {
+            "value": 1.2397540697195804,
+            "interval": [
+              1.2368599521021095,
+              1.2447617239610462
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.8048918836963567,
+            "interval": [
+              0.8016160746433928,
+              0.8068373343717421
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "mean9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.06921053498275839,
+            "interval": [
+              0.06459427765419568,
+              0.07382937605515137
+            ]
+          },
+          "gain_by_worker": [
+            0.06921053498275842
+          ],
+          "time_ratio": {
+            "value": 0.9698497772810423,
+            "interval": [
+              0.9675802217139647,
+              0.9737245451774379
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0275334460306902,
+            "interval": [
+              1.0233522707661922,
+              1.030050982203452
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.2177779235000681,
+            "interval": [
+              -0.22194192303627464,
+              -0.21348842126635123
+            ]
+          },
+          "gain_by_worker": [
+            -0.21777792350006808
+          ],
+          "time_ratio": {
+            "value": 0.8542704515953228,
+            "interval": [
+              0.8523687287514455,
+              0.8576213067726487
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1775163073847397,
+            "interval": [
+              1.1727296880783145,
+              1.1803422050067256
+            ]
+          },
+          "identical_texts": 4160
+        },
+        "sample9": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.08554719161421799,
+            "interval": [
+              0.08058310489948872,
+              0.09046771270257377
+            ]
+          },
+          "gain_by_worker": [
+            0.085547191614218
+          ],
+          "time_ratio": {
+            "value": 0.98491326370992,
+            "interval": [
+              0.9827372375012883,
+              0.9887342339356788
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.008140540828513,
+            "interval": [
+              1.0040677301214271,
+              1.010569861298862
+            ]
+          },
+          "identical_texts": 0
+        },
+        "sample12": {
+          "paired": 8320,
+          "gain": {
+            "value": -0.5259493337972109,
+            "interval": [
+              -0.5320368054509583,
+              -0.5197996298024387
+            ]
+          },
+          "gain_by_worker": [
+            -0.5259493337972109
+          ],
+          "time_ratio": {
+            "value": 0.5302189682057445,
+            "interval": [
+              0.5290435329274505,
+              0.5323019603214687
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.842599858105646,
+            "interval": [
+              1.8347882559026352,
+              1.8472187405132192
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean10": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.025860512746697286,
+            "interval": [
+              0.021159234411188117,
+              0.030543853450117026
+            ]
+          },
+          "gain_by_worker": [
+            0.02586051274669729
+          ],
+          "time_ratio": {
+            "value": 0.9205308614327249,
+            "interval": [
+              0.9184012322394833,
+              0.9242071957145063
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.0825025850835244,
+            "interval": [
+              1.0780777609638865,
+              1.0851236289084498
+            ]
+          },
+          "identical_texts": 0
+        },
+        "mean11": {
+          "paired": 8320,
+          "gain": {
+            "value": 0.03926646154349468,
+            "interval": [
+              0.034699031513004255,
+              0.04381802902496973
+            ]
+          },
+          "gain_by_worker": [
+            0.03926646154349468
+          ],
+          "time_ratio": {
+            "value": 0.8942950069616433,
+            "interval": [
+              0.8922762724189793,
+              0.8978020880474845
+            ]
+          },
+          "throughput_ratio": {
+            "value": 1.1154955723943216,
+            "interval": [
+              1.111037200476254,
+              1.1181196980028976
+            ]
+          },
+          "identical_texts": 0
+        },
+        "random12_8": {
+          "paired": 8320,
+          "gain": {
+            "value": -7.262081601530229e-05,
+            "interval": [
+              -0.003812518026493513,
+              0.0037291234466234695
+            ]
+          },
+          "gain_by_worker": [
+            -7.262081601530335e-05
+          ],
+          "time_ratio": {
+            "value": 1.004800382253287,
+            "interval": [
+              1.0025685975495737,
+              1.0087442287700725
+            ]
+          },
+          "throughput_ratio": {
+            "value": 0.9973738746809901,
+            "interval": [
+              0.9933782224200832,
+              0.9996918350382303
+            ]
+          },
+          "identical_texts": 4200,
+          "different_decisions": 4120,
+          "reference_matches": 8320,
+          "gain_on_matches": {
+            "value": -7.262081601530229e-05,
+            "interval": [
+              -0.003812518026493513,
+              0.0037291234466234695
+            ]
+          }
+        }
+      },
+      "faster_lower_loss": [],
+      "fixed_mixture": {
+        "paired": 8320,
+        "gain": {
+          "value": -0.011617838885429008,
+          "interval": [
+            -0.014433039558668627,
+            -0.008831964720323153
+          ]
+        },
+        "gain_by_worker": [
+          -0.011617838885429008
+        ],
+        "time_ratio": {
+          "value": 1.0024605520877812,
+          "interval": [
+            1.0002563312951571,
+            1.0063679014609734
+          ]
+        },
+        "throughput_ratio": {
+          "value": 0.9996147705148378,
+          "interval": [
+            0.995670557725747,
+            1.0018900532481785
+          ]
+        },
+        "expected_ms": 412.49168580399737,
+        "expected_loss": 5.90496954849006
+      },
+      "random_passed": false,
+      "fixed_passed": false,
+      "passed": false
+    },
+    "passed": true,
+    "training": {
+      "seconds": 945.486838411,
+      "paired": 16384,
+      "features": 1153
+    }
+  },
+  "passed": true
+}

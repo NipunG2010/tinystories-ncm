@@ -6,8 +6,16 @@ How much faster can a next-concept model generate short passages, and what does 
 
 ## Which drafts benefit from another pass?
 
+The [learned selector](TINYSTORIES.md#gain-prediction-results) beat random
+selection, entropy and a calibrated mixture of fixed policies on both
+released models. At nearly the same generation time as the mixture, it
+reduced GPT-2 loss by **0.02443 nats/token on TinyStories** and **0.01660
+on LM1B small**. Each model had its own fit and 8,320 held-out drafts.
+GPT-2 supplied both the training labels and the test metric. Word-trigram
+diversity was slightly lower than with entropy on both datasets.
+
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
-sending half of each batch straight from level eight to a mean pass at
+sending the highest-entropy half of each batch from level eight to a mean pass at
 twelve reduced GPT-2 loss on released TinyStories by 0.03118 nats/token
 versus random allocation and 0.01401 versus the calibrated fixed mixture.
 The time differences were below 0.3%. LM1B failed both comparisons.

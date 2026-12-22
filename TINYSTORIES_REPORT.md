@@ -1,6 +1,24 @@
 # TinyStories NCM | 22 December 2026
 
-**Selective level twelve beat both controls on TinyStories only.**
+**Learning which drafts to refine worked on both released models.**
+The [selector](TINYSTORIES.md#gain-prediction-results) ranked sixteen
+drafts before decoding and gave eight a level-twelve mean pass. We fit
+it separately on each dataset. The table shows reductions in GPT-2 loss
+in nats/token on 8,320 held-out drafts per model.
+
+| Released model | vs random | vs entropy | vs calibrated fixed mixture (95% interval) |
+|---|---:|---:|---:|
+| TinyStories | +0.04113 | +0.01239 | +0.02443 (0.02175 to 0.02715) |
+| LM1B small | +0.02972 | +0.02980 | +0.01660 (0.01393 to 0.01929) |
+
+All six intervals excluded zero. Mean generation time differed by at
+most 0.61% from the controls. On LM1B, entropy alone again lost to the
+fixed mixture. The learned rule changed 4,970 decisions there. Distinct-3
+fell from 71.92% to 71.60% on matched excerpts. GPT-2 supplied both
+the training targets and the test metric. Reader preference is unknown.
+
+**Earlier entropy test.** Selective level twelve beat both controls
+on TinyStories only.
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 refining the eight highest-entropy drafts out of sixteen reduced
 GPT-2 loss by 0.03118 nats/token against random and 0.01401 against

@@ -2,9 +2,16 @@
 
 How do the released next-concept and next-token systems compare on short
 TinyStories passages? This study measures generation throughput, predictability
-under an independent language model, diversity and repeated words. The Sudoku runs
+under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
+
+**December 22 gain study.** [Predicting the benefit of a pass](#gain-prediction-results)
+beat random allocation, entropy and the calibrated fixed mixture on
+both released models. The largest change was on LM1B, where entropy
+alone again lost to the mixture. We fit a separate predictor per
+corpus using GPT-2 labels. The result concerns predictability under
+that same scorer. Human preference remains open.
 
 **December 22 repeat.** On the released TinyStories checkpoint,
 [selective level twelve](#transfer-repeat-results) beat both random
@@ -757,6 +764,81 @@ Before submission, both reduced architectures passed the routing tests.
 A CPU check fit the predictor on 32 released TinyStories drafts using
 GPT-2 and verified both output branches on a fresh batch of sixteen.
 The revised auditor reproduced both earlier JSON reports exactly.
+
+### Gain prediction results
+
+**Both models passed all three comparisons.** The [audit](results/tinystories/transfer-gain-v1/analysis.json)
+covered 16,384 training pairs, 1,280 calibration drafts and 8,320
+held-out drafts per corpus. All were scoreable. Each entry below is
+the control's mean passage loss minus the learned selector's in GPT-2
+nats/token. Intervals use 10,000 paired resamples of the 520 held-out
+batches. Time ratios divide the selector's mean batch time by the
+control's. The prespecified range was 0.98 to 1.02.
+
+| Released model | Control | Gain | 95% interval | Time ratio |
+|---|---|---:|---:|---:|
+| TinyStories | Random half | +0.04113 | 0.03718 to 0.04512 | 1.00610 |
+| TinyStories | Entropy half | +0.01239 | 0.00944 to 0.01539 | 1.00071 |
+| TinyStories | Fixed mixture | +0.02443 | 0.02175 to 0.02715 | 0.99943 |
+| LM1B small | Random half | +0.02972 | 0.02591 to 0.03364 | 1.00315 |
+| LM1B small | Entropy half | +0.02980 | 0.02560 to 0.03411 | 0.99836 |
+| LM1B small | Fixed mixture | +0.01660 | 0.01393 to 0.01929 | 0.99949 |
+
+Calibration chose a level-twelve mean pass for 52.72% of TinyStories
+batches and 52.82% of LM1B batches, with direct decoding for the rest.
+The mixture's loss and time are expectations over measured whole
+batches. No single fixed setting was both faster and lower in loss.
+At its own calibrated budget, entropy beat the mixture by 0.01456 on
+TinyStories and lost by 0.01162 on LM1B. Its LM1B gain against random
+was −0.00007 (95% interval −0.00381 to 0.00373).
+
+**Which decisions changed?** In an exploratory check, we subtracted
+mean-twelve loss from direct loss on each held-out draft. The Pearson
+correlation of this benefit with entropy was 0.235 on TinyStories and
+0.014 on LM1B. With the learned score it was 0.384 and 0.373.
+The selector changed 2,282 decisions on TinyStories and 4,970 on LM1B
+relative to entropy. On LM1B, the 2,485 drafts selected only by the
+learned rule benefited by 0.49806 nats/token on average. The 2,485
+selected only by entropy benefited by 0.39830. Both groups benefited
+on average, but the learned rule spent the same eight passes per batch
+on drafts that gained more.
+
+**Generation and diversity.** Repeats count adjacent identical words
+separated by spaces or tabs across all held-out passages. Distinct-3
+uses each passage's first 80 words on the common set of 8,320 TinyStories
+and 8,104 LM1B excerpts. The learned selector slightly reduced diversity
+relative to entropy on both models.
+
+| Model and rule | Mean ms per batch | Words/s | Repeats | Distinct-3 |
+|---|---:|---:|---:|---:|
+| TinyStories, random | 357.41 | 4,620 | 25,577 | 41.36% |
+| TinyStories, entropy | 359.34 | 4,600 | 23,540 | 41.37% |
+| TinyStories, learned | 359.59 | 4,596 | 23,526 | 41.32% |
+| LM1B, random | 411.53 | 3,653 | 374 | 71.76% |
+| LM1B, entropy | 413.51 | 3,644 | 380 | 71.92% |
+| LM1B, learned | 412.83 | 3,650 | 375 | 71.60% |
+
+**Cost and checks.** The dual-T4 log ended at 4,966 seconds. Generating
+training pairs, scoring and fitting took 879.12 seconds on TinyStories
+and 945.49 on LM1B in parallel, outside the generation timings. Learned
+selection had median/p95 latency of 359.89/363.60 ms and 412.64/415.81 ms,
+with peak allocations of 0.75 and 1.26 GB respectively.
+
+Both archives passed integrity checks. Training and evaluation batch
+hashes were disjoint, and all ten policies shared the same draft hashes.
+The local refits and replayed rankings agreed with both workers. All
+three selective policies matched their reference branch texts on every
+held-out row. A CPU spot check used the pinned GPT-2 and unpadded
+next-token cross-entropy on 48 records per model, eight training and
+four held-out per policy. Token counts matched and the largest absolute
+loss difference was below 0.00003 nats/token.
+
+**Limits.** Each corpus had one fit and one timing session. The
+intervals condition on those fits. The experiment used the same GPT-2
+for training labels and evaluation. It shows that a draft can predict
+the benefit of a pass under that metric. We have yet to test whether
+readers prefer the result or whether one fitted selector transfers
+unchanged to another corpus.
 
 ## Does memory across levels preserve character roles?
 

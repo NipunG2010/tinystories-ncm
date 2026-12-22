@@ -189,11 +189,20 @@ each reader. Keep responses in separate files keyed by reader and ID.
   separately. For a stronger task test, use XSum with source-grounded
   entity checks and ROUGE. Restrict claims if transfer fails.
 
-The next [gain prediction study](TINYSTORIES.md#predicting-the-benefit-of-refinement)
-tests whether features of the sampled draft improve on entropy at
-level twelve. The selector learns from paired GPT-2 scores separately
-on each corpus. This tests a mechanism behind the difference between
-models. The blinded reader milestones still require human judgments.
+**The [gain prediction study](TINYSTORIES.md#gain-prediction-results)
+passed on both released models.** With a separate fit on each corpus,
+the learned selector beat entropy by 0.01239 nats/token on TinyStories
+and 0.02980 on LM1B. It beat the calibrated fixed mixture by 0.02443
+and 0.01660 respectively at nearly identical generation time. GPT-2
+provided both the labels and the outcome. This evidence covers one
+fit per corpus. It leaves cross-corpus reuse and reader preference open.
+
+The next check is independent evaluation. Keep the existing reader
+pilot as a test of the instructions and reader agreement. Its pairs
+compare entropy with random selection on the edited model. They cannot
+establish a preference for the learned selector. Before confirmation,
+choose the primary model and comparator, obtain fresh paired outputs
+and account for how often the two policies produce identical text.
 
 ## Compute and submission
 
@@ -203,6 +212,9 @@ December 21, with a December 26 reset. The repeat log spans about
 about 374 seconds. Transfer timing took about 3,415 seconds. On
 December 22 the transfer repeat took 6,389 seconds. Kaggle reported
 10.93 free GPU hours remaining afterward, with paid scaling disabled.
+The gain study finished in about 4,966 seconds on two T4s, including
+parallel training and scoring. Preparing the two selectors took 879
+and 945 seconds respectively.
 
 Before submitting, reproduce the main table from a clean checkout without
 private Kaggle paths. Provide pinned versions, legal access to weights or
