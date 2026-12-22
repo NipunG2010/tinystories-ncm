@@ -1,7 +1,15 @@
 # TinyStories NCM | 22 December 2026
 
-**The released models benefited from selecting drafts, but fixed
-settings used the time better.** Each model generated 8,192 held-out
+**Selective level twelve beat both controls on TinyStories only.**
+In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
+refining the eight highest-entropy drafts out of sixteen reduced
+GPT-2 loss by 0.03118 nats/token against random and 0.01401 against
+the calibrated mixture on TinyStories. It used 0.28% and 0.11% more
+time respectively. LM1B tied random within uncertainty and lost by
+0.01304 against the mixture. Both models repeated the earlier
+level-nine finding below. Human preference remains unknown.
+
+**First timing session at level nine.** Each model generated 8,192 held-out
 passages per policy. The table gives reductions in mean GPT-2 passage
 loss for selective level nine in nats/token with 95% batch intervals.
 
@@ -14,11 +22,7 @@ The fixed mix sent about 30% of whole batches straight from level
 eight to a mean pass at twelve and decoded the rest directly. Its
 expected mean time was within 0.07% of selective nine on both models.
 The [timed test](TINYSTORIES.md#transfer-timing-results) therefore
-failed its joint criterion. Human preference remains unknown.
-
-The [repeat](TINYSTORIES.md#transfer-timing-repeat) retains the original
-test on fresh drafts and measures the cost of sending 4, 8 or 12 rows
-per batch directly to level twelve. Its primary new comparison uses 8.
+failed its joint criterion.
 
 ## What changed with our learned edits?
 

@@ -6,11 +6,12 @@ under an independent language model, diversity and repeated words. The Sudoku ru
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 22 transfer result.** In [timed generation](#transfer-timing-results)
-on both released models, entropy beat random allocation but lost to a
-calibrated mix of direct decoding and full-resolution refinement. Choosing
-drafts helped at level nine. Spending the same time on fewer level-twelve
-passes helped more on the GPT-2 measure.
+**December 22 repeat.** On the released TinyStories checkpoint,
+[selective level twelve](#transfer-repeat-results) beat both random
+selection and a calibrated fixed mixture on fresh drafts. On LM1B it
+missed both tests. At level nine the [earlier result](#transfer-timing-results)
+replicated on both models. Entropy beat random selection but lost to the
+fixed mixture.
 
 On 8,192 held-out drafts from our edited model, [selective level nine](#level-nine-results)
 reduced mean GPT-2 loss by 0.00495 nats per token versus random selection
@@ -625,7 +626,73 @@ submission after line-ending normalization (SHA-256
 `429dc3d71999a2ea12897110577c0a527b33bd0684ea018e898322dd7081a7df`).
 Both reduced-size architectures and one batch of 16 with the released
 TinyStories weights reproduced the expected draft codes and output
-IDs for all sixteen policies on CPU. GPU results are pending.
+IDs for all sixteen policies on CPU.
+
+### Transfer repeat results
+
+**Selective twelve passed on TinyStories only.** Both dual-corpus
+tests failed their joint criteria. The [repeat audit](results/tinystories/transfer-repeat-v1/analysis.json)
+covered 1,024 calibration and 8,192 held-out passages per model, all
+scoreable under all sixteen policies. Both archives passed integrity
+checks. The log spans 6,389 seconds. Draft hashes matched across
+policies. The [first session](results/tinystories/transfer-timing-v1/analysis.json)
+and repeat are reported separately.
+
+Each gain is the control's mean passage loss minus entropy's in GPT-2
+nats/token, with 95% paired batch intervals. The last column divides
+entropy's mean batch time by each control's, in table order. The first
+two rows use the original five fixed settings. Adding mean ten and
+eleven left that mixture unchanged. Neither test found a single faster
+fixed setting with lower loss.
+
+| Model and pass | Gain over random | Gain over fixed mixture | Time ratios |
+|---|---:|---:|---:|
+| TinyStories, nine | +0.01184 (0.00868 to 0.01501) | −0.00668 (−0.00953 to −0.00388) | 0.99572 / 0.99836 |
+| LM1B, nine | +0.00754 (0.00493 to 0.01014) | −0.05880 (−0.06144 to −0.05611) | 1.00228 / 1.00090 |
+| TinyStories, twelve | +0.03118 (0.02700 to 0.03525) | +0.01401 (0.01129 to 0.01664) | 1.00280 / 1.00113 |
+| LM1B, twelve | +0.00073 (−0.00307 to 0.00459) | −0.01304 (−0.01578 to −0.01025) | 1.00091 / 0.99899 |
+
+For the eight-row comparison at level nine, calibration sent 29.55%
+of TinyStories and 31.45% of LM1B batches to full mean twelve. At
+level twelve those fractions were 52.45% and 52.76%. Other batches
+used direct eight. These are expected scores and times of whole-batch
+mixtures. They explain why beating a random half can still fall short.
+
+**Secondary budgets at level twelve.** The twelve-row LM1B result
+against the mixture also needs the random comparison. Its interval
+includes zero against random. Eight rows remains the primary budget.
+
+| Model and rows | Gain over random | Gain over fixed mixture | Time ratios |
+|---|---:|---:|---:|
+| TinyStories, 4 | +0.02197 (0.01826 to 0.02568) | +0.01571 (0.01305 to 0.01837) | 0.99910 / 1.00305 |
+| TinyStories, 12 | +0.02238 (0.01900 to 0.02572) | +0.04523 (0.04290 to 0.04748) | 1.00311 / 1.00410 |
+| LM1B, 4 | −0.00260 (−0.00580 to 0.00072) | −0.00843 (−0.01066 to −0.00616) | 1.00252 / 0.99924 |
+| LM1B, 12 | +0.00134 (−0.00185 to 0.00452) | +0.00906 (0.00666 to 0.01144) | 1.00404 / 0.99516 |
+
+**Timing and wording.** The table uses the common first 80 words of
+8,189 TinyStories and 7,971 LM1B passages for Distinct-3. Repeats
+count adjacent identical words separated by spaces or tabs across all
+8,192 full passages. Median/p95 latency for entropy at twelve was
+406.13/410.53 ms on TinyStories and 455.79/462.04 ms on LM1B, with
+0.75 and 1.26 GB peak allocated memory respectively.
+
+| Model and policy, 8 rows | Mean ms | Words/s | Repeats | Distinct-3 |
+|---|---:|---:|---:|---:|
+| TinyStories, random nine | 369.09 | 4,466 | 35,328 | 41.09% |
+| TinyStories, entropy nine | 367.51 | 4,489 | 34,811 | 41.11% |
+| TinyStories, random twelve | 405.18 | 4,076 | 25,580 | 41.28% |
+| TinyStories, entropy twelve | 406.32 | 4,068 | 23,133 | 41.31% |
+| LM1B, random nine | 418.82 | 3,606 | 283 | 70.31% |
+| LM1B, entropy nine | 419.77 | 3,598 | 269 | 70.23% |
+| LM1B, random twelve | 455.60 | 3,299 | 342 | 71.75% |
+| LM1B, entropy twelve | 456.01 | 3,303 | 339 | 71.81% |
+
+TinyStories had no selective text mismatches. LM1B had seven across
+all nine routed policies, counted per policy and row. Restricting
+the half-batch comparisons to rows matching both full branches left
+8,190 at nine and 8,189 at twelve. Gains over random were +0.00755
+and +0.00077 respectively. Neither conclusion changed. A GPT-2 gain
+does not establish better continuity for readers.
 
 ## Does memory across levels preserve character roles?
 

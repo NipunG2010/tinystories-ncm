@@ -16,7 +16,7 @@ completed work and may narrow the paper's claim.
 - [x] Time actual conditional generation on the edited model, including the [failed repeat](TINYSTORIES.md#repeat-results) and [level-nine controls](TINYSTORIES.md#level-nine-results).
 - [x] Test the frozen rule on [two public checkpoints](TINYSTORIES.md#transfer-pilot-results) without learned edits.
 - [x] Audit and report the [timed transfer study](TINYSTORIES.md#transfer-timing-results) against random and calibrated fixed policies.
-- [ ] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-timing-repeat) on fresh seeds, including diversity and sensitivity to the time budget.
+- [x] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-repeat-results) on fresh seeds, including diversity and sensitivity to the time budget.
 - [ ] Complete the [blinded reader pilot](#4-confirm-quality-and-transfer) and use observed disagreement to size the main study.
 - [ ] Lock and run the confirmatory quality study and report its uncertainty and limitations.
 - [ ] Reproduce the main table from a clean checkout with accessible inputs and publishable instructions.
@@ -180,9 +180,11 @@ each reader. Keep responses in separate files keyed by reader and ID.
   on 8,192 held-out drafts per corpus beat random by 0.00653 and
   0.00432 but lost to the fixed mixture by 0.01636 and 0.05628,
   respectively. The selection effect transferred. The fixed-budget
-  advantage did not. The [repeat](TINYSTORIES.md#transfer-timing-repeat)
-  retains this test and separately evaluates a jump to level twelve
-  against seven fixed controls at three budgets. LM1B packs sentences, so also assess
+  advantage did not. The [repeat](TINYSTORIES.md#transfer-repeat-results)
+  reproduced both findings at level nine. At twelve the primary
+  eight-row test beat both controls on TinyStories and neither on
+  LM1B. The four- and twelve-row budgets also failed to establish a
+  joint advantage on LM1B. LM1B packs sentences, so also assess
   sentence quality before claiming a reader benefit. Report recalibration
   separately. For a stronger task test, use XSum with source-grounded
   entity checks and ROUGE. Restrict claims if transfer fails.
@@ -193,8 +195,8 @@ Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on
 December 21, with a December 26 reset. The repeat log spans about
 409 seconds, level nine about 1,092 seconds and the transfer pilot
 about 374 seconds. Transfer timing took about 3,415 seconds. On
-December 22 Kaggle reported 12.71 free GPU hours remaining with paid
-scaling disabled.
+December 22 the transfer repeat took 6,389 seconds. Kaggle reported
+10.93 free GPU hours remaining afterward, with paid scaling disabled.
 
 Before submitting, reproduce the main table from a clean checkout without
 private Kaggle paths. Provide pinned versions, legal access to weights or

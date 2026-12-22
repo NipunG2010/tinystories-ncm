@@ -6,6 +6,13 @@ How much faster can a next-concept model generate short passages, and what does 
 
 ## Which drafts benefit from another pass?
 
+In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
+sending half of each batch straight from level eight to a mean pass at
+twelve reduced GPT-2 loss on released TinyStories by 0.03118 nats/token
+versus random allocation and 0.01401 versus the calibrated fixed mixture.
+The time differences were below 0.3%. LM1B failed both comparisons.
+Level nine again beat random but lost to the mixture on both models.
+
 Refining the most uncertain half of a batch reduced mean GPT-2 loss
 relative to random selection in [two timing sessions](TINYSTORIES.md#conditional-execution-results).
 The [repeat](TINYSTORIES.md#repeat-results) had a smaller gain and its
