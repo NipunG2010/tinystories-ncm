@@ -90,6 +90,12 @@ python tests/check_tinystories.py results/tinystories/local
 
 Choose a fresh output directory for each run. This small benchmark exercises the original hierarchy and GPT-Neo. The edited variants need additional checkpoints.
 
+To try the [scaled mean pass](TINYSTORIES.md#where-do-repeated-words-enter)
+with the public checkpoint, append `--depth 8 --mean12-scale 1.1298460161182238`
+to the benchmark command. Use `--depth 8 --mean12-scale 1` as the control
+with the same seeds. The scale multiplies a single final residual before
+decoding. It was estimated on TinyStories and remains experimental.
+
 ## Reproduce the GPU studies
 
 1. [Train the neighbor predictor](kaggle/coupling.py) and [parallel editor](kaggle/edits.py) using the procedures in the [research log](TINYSTORIES.md#can-neighboring-concept-choices-improve-generation). Exact replay requires the original private checkpoints. The loaders verify their hashes in [coupling.py](kaggle/coupling.py) and [verify_edits.py](kaggle/verify_edits.py).
@@ -120,6 +126,16 @@ fits a separate linear selector on each corpus. Build it with
 `python kaggle/package_tinystories.py --transfer-gain` and audit the
 extracted workers with `python tests/check_transfer_timing.py <run-folder> --gain`.
 The evaluator refits the predictor and checks the timed decisions.
+
+Run `python tests/check_codec.py` on CPU to [compare reconstruction
+and generation](TINYSTORIES.md#where-do-repeated-words-enter) with
+public checkpoints. To replay the [compact selector](TINYSTORIES.md#compact-selector-replay),
+run `python tests/check_compact.py results/tinystories` with the three
+local archives described in the log. For new fits, use
+`gain.features(z, entropy, compact=True)` and
+`gain.fit(x, direct, refined, latent_penalty=4.)`. The predictor infers
+the feature set from the coefficient count. The default and the
+frozen reader fit still use all 1,153 features.
 
 Run `python tests/check_rescore.py <gain-folder>` for the GPT-2 replay,
 including the smaller local fits. For [independent scoring](TINYSTORIES.md#independent-scoring-and-cross-corpus-selection),

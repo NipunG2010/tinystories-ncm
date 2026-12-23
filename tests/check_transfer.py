@@ -58,8 +58,18 @@ def check():
         state = torch.get_rng_state()
         codes, scores, arms = t.trace(model, codec, eos, initial, options, verify=True)
         torch.set_rng_state(state)
-        expected, direct = model.generate(initial, torch.full_like(initial, eos), max_levels=8, **options)
+        with patch.object(codec.vq, "get_next_autoregressive_input",
+                          wraps=codec.vq.get_next_autoregressive_input) as resize:
+            expected, direct = model.generate(initial, torch.full_like(initial, eos), max_levels=8, **options)
+            assert [call.args[0] for call in resize.call_args_list] == list(range(7))
         assert torch.equal(codes, expected) and torch.equal(arms["direct"], direct[:, -1])
+        torch.set_rng_state(state)
+        full, trajectory = model.generate(initial, torch.full_like(initial, eos), **options)
+        reconstructed, = codec.vq.idx_to_zhats(full, return_zlevels=False)
+        assert torch.equal(trajectory, torch.stack(reconstructed, dim=1))
+        assert torch.equal(trajectory[:, :8], direct)
+        assert torch.equal(trajectory[:, -1], codec.vq.idx_to_z_q(full))
+        check_quantization(codec.vq, trajectory[:, -1])
         assert list(arms) == list(t.BRANCHES)
         assert scores.shape == (2, 2) and torch.isfinite(scores).all()
         for name in t.BRANCHES[1:]:
@@ -67,6 +77,16 @@ def check():
         print(task, "cached logits, eight-level prefix and draft match", flush=True)
         check_timing(model, codec, eos, options)
         print(task, "timed branches, selected rows and sampling verified", flush=True)
+
+
+def check_quantization(vq, z):
+    """Skipping unused histories must leave the codes and requested tensors identical."""
+    codes, full, resized = vq.z_to_idx(z, return_zhats=True, return_zlevels=True)
+    assert torch.equal(vq.z_to_idx(z), codes)
+    for options, expected in ((dict(return_zhats=True), full), (dict(return_zlevels=True), resized)):
+        ids, levels = vq.z_to_idx(z, **options)
+        assert torch.equal(ids, codes)
+        assert all(torch.equal(a, b) for a, b in zip(levels, expected, strict=True))
 
 
 def check_timing(model, codec, eos, options):
@@ -107,6 +127,21 @@ def check_timing(model, codec, eos, options):
         keep = ranking.argsort(descending=True, stable=True)[:count]
         assert torch.equal(selected, keep)
         assert torch.equal(ids, expected["direct"].index_copy(0, keep, expected[f"mean{level}"][keep]))
+
+    # A compact fit drops the neighbor differences in training and inference alike.
+    width = 1 + 2*codec.embed_dim
+    compact = features[:, :width].numpy()
+    params = gain.fit(compact, direct, refined, latent_penalty=4.)
+    predictor = gain.Predictor(torch.from_numpy(params))
+    torch.set_rng_state(state)
+    ids, prefix, selected, ranking = timing.generate(runtime, initial, "gain12_8", predictor)
+    assert torch.equal(prefix, codes)
+    np.testing.assert_array_equal(predictor.last.numpy(), compact)
+    mean, scale, coef = params
+    prediction = (compact-mean)/scale @ coef
+    np.testing.assert_allclose(ranking.numpy(), prediction, atol=1e-6)
+    np.testing.assert_array_equal(selected.numpy(), np.argsort(-prediction, kind="stable")[:8])
+    assert torch.equal(ids, expected["direct"].index_copy(0, selected, expected["mean12"][selected]))
 
 
 def check_manifest(folder, worker, seeds, *, corpus=None):

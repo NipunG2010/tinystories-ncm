@@ -1,0 +1,482 @@
+{
+  "tinystories": {
+    "gain-repeat-v1": {
+      "original": {
+        "changed": 0,
+        "gpt2": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.03508058324711838
+        },
+        "pythia": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.031649180338594984
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851049,
+          "all_repeats": 28965,
+          "space_repeats": 24084,
+          "other_repeats": 4881,
+          "space_pct": 2.829919311344,
+          "affected": 7091
+        },
+        "first80": {
+          "total": 648804,
+          "unique": 267734,
+          "repeated_within": 6131,
+          "shared": 374939,
+          "distinct3": 0.41265775180177683,
+          "passages": 8318
+        }
+      },
+      "moments_only": {
+        "changed": 724,
+        "gpt2": {
+          "gain": 0.0014236732279763068,
+          "interval": [
+            -4.750898511566315e-05,
+            0.0029056029872936216
+          ],
+          "vs_expected_random": 0.03650425647509481
+        },
+        "pythia": {
+          "gain": 0.0013442295257240784,
+          "interval": [
+            -7.460381908183199e-05,
+            0.0027900841791893027
+          ],
+          "vs_expected_random": 0.03299340986431876
+        }
+      },
+      "penalty_only": {
+        "changed": 788,
+        "gpt2": {
+          "gain": 0.001979562763916178,
+          "interval": [
+            0.0003803365503342148,
+            0.0036120092489548596
+          ],
+          "vs_expected_random": 0.03706014601103469
+        },
+        "pythia": {
+          "gain": 0.0017612389415463821,
+          "interval": [
+            0.00019257897073565362,
+            0.0033663459981127354
+          ],
+          "vs_expected_random": 0.03341041928014077
+        }
+      },
+      "compact": {
+        "changed": 1012,
+        "gpt2": {
+          "gain": 0.00222762903838016,
+          "interval": [
+            0.0003641929440198456,
+            0.004062769218687894
+          ],
+          "vs_expected_random": 0.037308212285498854
+        },
+        "pythia": {
+          "gain": 0.0019025451346323947,
+          "interval": [
+            0.00012457347582776936,
+            0.003702658806810901
+          ],
+          "vs_expected_random": 0.03355172547322738
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851118,
+          "all_repeats": 28821,
+          "space_repeats": 23936,
+          "other_repeats": 4885,
+          "space_pct": 2.8123009970415382,
+          "affected": 7141
+        },
+        "first80": {
+          "total": 648804,
+          "unique": 267799,
+          "repeated_within": 6143,
+          "shared": 374862,
+          "distinct3": 0.4127579361409609,
+          "passages": 8318
+        }
+      },
+      "gpt2_ceiling": 0.10013779333273343,
+      "pythia_ceiling": 0.09855848466640982,
+      "space_repeats": {
+        "direct": 42115,
+        "refined": 9882,
+        "minimum_at_half": 18747
+      }
+    },
+    "transfer-gain-v1": {
+      "original": {
+        "changed": 0,
+        "gpt2": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.035884285256177595
+        },
+        "pythia": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.03163645986888408
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851076,
+          "all_repeats": 28716,
+          "space_repeats": 23771,
+          "other_repeats": 4945,
+          "space_pct": 2.7930525593484012,
+          "affected": 7119
+        },
+        "first80": {
+          "total": 648960,
+          "unique": 268189,
+          "repeated_within": 5967,
+          "shared": 374804,
+          "distinct3": 0.41325967702169625,
+          "passages": 8320
+        }
+      },
+      "moments_only": {
+        "changed": 726,
+        "gpt2": {
+          "gain": 0.0008559846072526454,
+          "interval": [
+            -0.0007485033520593928,
+            0.0024428946795514717
+          ],
+          "vs_expected_random": 0.036740269863430264
+        },
+        "pythia": {
+          "gain": 0.0008928200473834262,
+          "interval": [
+            -0.0006889553768409398,
+            0.0024490691883006454
+          ],
+          "vs_expected_random": 0.03252927991626775
+        }
+      },
+      "penalty_only": {
+        "changed": 760,
+        "gpt2": {
+          "gain": 0.0022315825124248276,
+          "interval": [
+            0.0005579519180983857,
+            0.0039024155426204995
+          ],
+          "vs_expected_random": 0.03811586776860265
+        },
+        "pythia": {
+          "gain": 0.0014632890313795695,
+          "interval": [
+            -0.00020435968967515717,
+            0.00311482161910854
+          ],
+          "vs_expected_random": 0.033099748900264014
+        }
+      },
+      "compact": {
+        "changed": 1008,
+        "gpt2": {
+          "gain": 0.0019289019629427878,
+          "interval": [
+            1.8335018886325595e-05,
+            0.0038093033319433396
+          ],
+          "vs_expected_random": 0.03781318721912008
+        },
+        "pythia": {
+          "gain": 0.0015434516438305639,
+          "interval": [
+            -0.0003971263813579764,
+            0.0034123955055558554
+          ],
+          "vs_expected_random": 0.03317991151271471
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 851140,
+          "all_repeats": 28604,
+          "space_repeats": 23650,
+          "other_repeats": 4954,
+          "space_pct": 2.7786263129449913,
+          "affected": 7138
+        },
+        "first80": {
+          "total": 648960,
+          "unique": 268292,
+          "repeated_within": 5953,
+          "shared": 374715,
+          "distinct3": 0.41341839250493095,
+          "passages": 8320
+        }
+      },
+      "gpt2_ceiling": 0.10151523774408844,
+      "pythia_ceiling": 0.09931450597710212,
+      "space_repeats": {
+        "direct": 41940,
+        "refined": 9753,
+        "minimum_at_half": 18444
+      }
+    }
+  },
+  "lm1b-small": {
+    "gain-repeat-v1": {
+      "original": {
+        "changed": 0,
+        "gpt2": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.024210574911646354
+        },
+        "pythia": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.02724398040711762
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775723,
+          "all_repeats": 2466,
+          "space_repeats": 377,
+          "other_repeats": 2089,
+          "space_pct": 0.04859982235927,
+          "affected": 371
+        },
+        "first80": {
+          "total": 636948,
+          "unique": 454840,
+          "repeated_within": 94,
+          "shared": 182014,
+          "distinct3": 0.7140928301839397,
+          "passages": 8166
+        }
+      },
+      "moments_only": {
+        "changed": 1074,
+        "gpt2": {
+          "gain": 0.000592955274842452,
+          "interval": [
+            -0.0011472664386181334,
+            0.0023356095742309685
+          ],
+          "vs_expected_random": 0.024803530186488842
+        },
+        "pythia": {
+          "gain": 0.0010784221688221731,
+          "interval": [
+            -0.0007086362589310806,
+            0.002891472414540196
+          ],
+          "vs_expected_random": 0.028322402575939876
+        }
+      },
+      "penalty_only": {
+        "changed": 946,
+        "gpt2": {
+          "gain": 0.00032027374145099537,
+          "interval": [
+            -0.0012869860632463554,
+            0.0019772017768838438
+          ],
+          "vs_expected_random": 0.024530848653098403
+        },
+        "pythia": {
+          "gain": 0.001348071426899014,
+          "interval": [
+            -0.000306288554895934,
+            0.0030534732485153694
+          ],
+          "vs_expected_random": 0.028592051834016807
+        }
+      },
+      "compact": {
+        "changed": 1398,
+        "gpt2": {
+          "gain": 0.00032871263169577294,
+          "interval": [
+            -0.0017737436306682368,
+            0.0024667296521528395
+          ],
+          "vs_expected_random": 0.024539287543341892
+        },
+        "pythia": {
+          "gain": 0.001445295967693012,
+          "interval": [
+            -0.0006695277982883865,
+            0.003577554627007098
+          ],
+          "vs_expected_random": 0.028689276374810113
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775934,
+          "all_repeats": 2494,
+          "space_repeats": 372,
+          "other_repeats": 2122,
+          "space_pct": 0.04794222189000611,
+          "affected": 367
+        },
+        "first80": {
+          "total": 636948,
+          "unique": 454639,
+          "repeated_within": 91,
+          "shared": 182218,
+          "distinct3": 0.7137772628220828,
+          "passages": 8166
+        }
+      },
+      "gpt2_ceiling": 0.09240865302587498,
+      "pythia_ceiling": 0.09571720940648554,
+      "space_repeats": {
+        "direct": 243,
+        "refined": 519,
+        "minimum_at_half": 35
+      }
+    },
+    "transfer-gain-v1": {
+      "original": {
+        "changed": 0,
+        "gpt2": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.024486036211858853
+        },
+        "pythia": {
+          "gain": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "vs_expected_random": 0.028323887920440605
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775019,
+          "all_repeats": 2480,
+          "space_repeats": 366,
+          "other_repeats": 2114,
+          "space_pct": 0.04722464868603221,
+          "affected": 358
+        },
+        "first80": {
+          "total": 637260,
+          "unique": 456204,
+          "repeated_within": 88,
+          "shared": 180968,
+          "distinct3": 0.7158836267771397,
+          "passages": 8170
+        }
+      },
+      "moments_only": {
+        "changed": 1064,
+        "gpt2": {
+          "gain": 0.001432754465583024,
+          "interval": [
+            -0.00024683895253442323,
+            0.003155142196463715
+          ],
+          "vs_expected_random": 0.025918790677441628
+        },
+        "pythia": {
+          "gain": 0.0021366293493271433,
+          "interval": [
+            0.0003966335130434766,
+            0.0038695790757008273
+          ],
+          "vs_expected_random": 0.03046051726976806
+        }
+      },
+      "penalty_only": {
+        "changed": 906,
+        "gpt2": {
+          "gain": 0.0019236759492580755,
+          "interval": [
+            0.00035727592728644186,
+            0.0034941193078945726
+          ],
+          "vs_expected_random": 0.02640971216111687
+        },
+        "pythia": {
+          "gain": 0.0025441958965239093,
+          "interval": [
+            0.0010127986359025148,
+            0.0040702076497968745
+          ],
+          "vs_expected_random": 0.030868083816965708
+        }
+      },
+      "compact": {
+        "changed": 1386,
+        "gpt2": {
+          "gain": 0.001484145143186992,
+          "interval": [
+            -0.0005031289650370832,
+            0.0034849484232871352
+          ],
+          "vs_expected_random": 0.025970181355045696
+        },
+        "pythia": {
+          "gain": 0.0024201410437026233,
+          "interval": [
+            0.0004452041109355725,
+            0.00436418343505115
+          ],
+          "vs_expected_random": 0.0307440289641443
+        },
+        "repeats": {
+          "samples": 8320,
+          "word_pairs": 775181,
+          "all_repeats": 2496,
+          "space_repeats": 376,
+          "other_repeats": 2120,
+          "space_pct": 0.048504800814261444,
+          "affected": 367
+        },
+        "first80": {
+          "total": 637260,
+          "unique": 456333,
+          "repeated_within": 87,
+          "shared": 180840,
+          "distinct3": 0.7160860559269372,
+          "passages": 8170
+        }
+      },
+      "gpt2_ceiling": 0.09242888892291568,
+      "pythia_ceiling": 0.0960187928182572,
+      "space_repeats": {
+        "direct": 218,
+        "refined": 520,
+        "minimum_at_half": 28
+      }
+    }
+  }
+}

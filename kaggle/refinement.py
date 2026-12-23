@@ -46,7 +46,7 @@ def refine(model, codec, eos, z, index, choice):
         q = codec.vq.embeddings[index](logits.argmax(-1))
     else:
         raise ValueError(choice)
-    return codec.vq.get_next_autoregressive_input(index, z.clone(), q)[0]
+    return codec.vq.accumulate_level(index, z.clone(), q)
 
 
 @torch.inference_mode()

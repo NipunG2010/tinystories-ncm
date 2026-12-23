@@ -1,0 +1,37 @@
+{
+  "scale": 1.1298460161182238,
+  "seeds": [
+    612100,
+    612101,
+    612102,
+    612103,
+    612104,
+    612105,
+    612106,
+    612107
+  ],
+  "batch": 8,
+  "revisions": {
+    "hazyresearch/ncm-checkpoints": "171e156fdf51d73e5013087e8eb45eb68c31fd39",
+    "hazyresearch/ncm-datasets": "6580ba41a4b0a976dde876fbe84d25327617b0e6",
+    "roneneldan/TinyStories-33M": "2ad0a164221b7c4d21cac7c46aec74f6f98dbfc8",
+    "openai-community/gpt2": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  },
+  "mean12": {
+    "loss": 3.187788955446454,
+    "words": 6571,
+    "space_repeats": 61
+  },
+  "scaled": {
+    "loss": 3.147217460165489,
+    "words": 6572,
+    "space_repeats": 48
+  },
+  "gain": 0.04057149528096461,
+  "improved": 28,
+  "worsened": 5,
+  "interval": [
+    0.024964490747672912,
+    0.052847931826953486
+  ]
+}

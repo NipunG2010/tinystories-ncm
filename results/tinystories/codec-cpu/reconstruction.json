@@ -1,0 +1,43 @@
+{
+  "calibration": 64,
+  "test": 64,
+  "positions": 8192,
+  "scale": 1.1298460161182238,
+  "source_repeats": 0,
+  "revisions": {
+    "hazyresearch/ncm-checkpoints": "171e156fdf51d73e5013087e8eb45eb68c31fd39",
+    "hazyresearch/ncm-datasets": "6580ba41a4b0a976dde876fbe84d25327617b0e6",
+    "roneneldan/TinyStories-33M": "2ad0a164221b7c4d21cac7c46aec74f6f98dbfc8",
+    "openai-community/gpt2": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  },
+  "results": {
+    "direct": {
+      "errors": 248,
+      "space_repeats": 134,
+      "corrected": 0,
+      "introduced": 0,
+      "with_eos": 0
+    },
+    "mean12": {
+      "errors": 37,
+      "space_repeats": 2,
+      "corrected": 224,
+      "introduced": 13,
+      "with_eos": 0
+    },
+    "scaled": {
+      "errors": 32,
+      "space_repeats": 2,
+      "corrected": 226,
+      "introduced": 10,
+      "with_eos": 0
+    },
+    "full": {
+      "errors": 1,
+      "space_repeats": 0,
+      "corrected": 247,
+      "introduced": 0,
+      "with_eos": 0
+    }
+  }
+}

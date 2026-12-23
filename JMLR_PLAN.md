@@ -301,6 +301,18 @@ eight. Keep the GPT-2 fit for the [fresh TinyStories comparison](TINYSTORIES.md#
 Both devices will generate pairs for this one comparison. Complete
 the design and ethics checks before collecting any confirmatory ratings.
 
+**December 23 local follow-up.** The [compact selector](TINYSTORIES.md#compact-selector-replay)
+used one third fewer features. The eight archived point estimates
+favored it, with four intervals including zero. Keep it separate from
+the frozen reader study. The [codec diagnostic](TINYSTORIES.md#where-do-repeated-words-enter)
+showed that early decoding alone can create duplicates even with
+real encoded stories. Increasing the residual strength to 1.129846
+saved 0.04057 GPT-2 nats/token on 64 generated drafts with every row
+refined. For a follow-up, cross original and compact selectors with
+both strengths at the same eight-of-sixteen budget. Time each treatment
+directly on fresh seeds and report both scorers, diversity and repetition.
+Neither diagnostic completes the confirmatory quality milestone.
+
 ## Compute and submission
 
 Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on

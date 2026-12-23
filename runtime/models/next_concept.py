@@ -610,13 +610,15 @@ class NextConceptTransformer(Transformer):
         if not self.use_rope:
             prefix_emb = prefix_emb + self.wpe(self.wp_prefix)
 
+        # Include the level-zero query slot when present, even for supplied codes.
+        positions = sum(self.levels[self._lvl_first:max_levels])
         if self.config.use_level_encoding:
-            level_pos_embed = self.transformer.wle(self.lvl_1L)
+            level_pos_embed = self.transformer.wle(self.lvl_1L[:, :positions])
         else:
-            level_pos_embed = torch.zeros(1, self.L - self.levels[0], self.config.n_embd, device=dev)
+            level_pos_embed = torch.zeros(1, positions, self.config.n_embd, device=dev)
 
         if not self.use_rope:
-            level_pos_embed = level_pos_embed + self.wpe(self.wp_1L)
+            level_pos_embed = level_pos_embed + self.wpe(self.wp_1L[:, :positions])
 
         P = self.prefix_len
         prefix_kv = None
@@ -770,7 +772,7 @@ class NextConceptTransformer(Transformer):
         if return_latent:
             last = max_levels - 1
             z_q_level = soft_embedding if soft_embedding is not None else vq.embeddings[last](idx_next)
-            z_hat, _ = vq.get_next_autoregressive_input(last, z_hat, z_q_level)
+            vq.accumulate_level(last, z_hat, z_q_level)
             if return_trajectory:
                 trajectory.append(z_hat.clone())
                 z_hat = torch.stack(trajectory, dim=1)

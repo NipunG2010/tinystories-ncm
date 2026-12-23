@@ -3,6 +3,8 @@ import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import torch
 
@@ -43,6 +45,29 @@ def check_benchmark():
     for r in retained:
         assert ts.decoded(r.pop("token_ids"), tokenizer)["text"] == r["text"]
     assert retained == rows
+
+
+def check_mean_pass():
+    # At unit scale the leading token still wins. Scaling only the residual flips it.
+    draft = torch.tensor([[[1.05, 0.]]])
+    updated = torch.tensor([[[1.05, 1.]]])
+    codec = SimpleNamespace(decoder=torch.nn.Identity())
+    for scale, expected in ((None, 0), (1., 0), (1.13, 1)):
+        parts = (lambda size, depth, trajectory: draft, object(), codec, Tokenizer(), {})
+        with patch.object(ts, "load_hierarchy", return_value=parts), \
+                patch("refinement.refine", return_value=updated) as refine:
+            generate, _, info = ts.load_ncm("cpu", depth=8, mean12_scale=scale)
+            assert info.get("mean12_scale") == scale and generate(1).item() == expected
+            if scale is None:
+                refine.assert_not_called()
+            else:
+                refine.assert_called_once_with(parts[1], codec, 0, draft, 11, "mean")
+    for value in (0., -1., math.inf, math.nan):
+        try:
+            ts.load_ncm("cpu", mean12_scale=value)
+        except ValueError:
+            continue
+        raise AssertionError("Accepted invalid mean pass scale")
 
 
 def check_repair():
@@ -124,6 +149,7 @@ def audit(out, *, levels=None, expected_temperatures=None):
 
 
 if __name__ == "__main__":
+    check_mean_pass()
     check_repair()
     check_benchmark()
     check_metrics()

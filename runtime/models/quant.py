@@ -584,7 +584,9 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
         z_no_grad = z.detach()
 
         z_rest = z_no_grad.clone()
-        z_hat = torch.zeros_like(z_rest)
+        reconstruct = return_zhats or return_zlevels
+        if reconstruct:
+            z_hat = torch.zeros_like(z_rest)
 
         z_hats = []
         z_levels = []
@@ -608,22 +610,28 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
                 indices = torch.argmin(distances, dim=1).view(B, level)
             idx.append(indices)
 
+            # Codes alone need no last residual and no reconstruction history.
+            if not reconstruct and i == num_levels - 1:
+                break
             if i != num_levels - 1:
                 quantized = self._up_to_full(emb_i(indices), i, L)
             else:
                 quantized = emb_i(indices)
             quantized = self._apply_quant_resi(quantized, i)
 
-            z_hat = z_hat + quantized
             z_rest -= quantized
-            z_hats.append(z_hat)
-            z_levels.append(
-                F.interpolate(
-                    z_hat.transpose(-1, -2), size=(level,), mode="area"
-                ).transpose(-1, -2)
-                if i != num_levels - 1
-                else z_hat
-            )
+            if reconstruct:
+                z_hat = z_hat + quantized
+            if return_zhats:
+                z_hats.append(z_hat)
+            if return_zlevels:
+                z_levels.append(
+                    F.interpolate(
+                        z_hat.transpose(-1, -2), size=(level,), mode="area"
+                    ).transpose(-1, -2)
+                    if i != num_levels - 1
+                    else z_hat
+                )
 
         idx = torch.cat(idx, dim=-1)
 
@@ -634,10 +642,7 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
         if return_zlevels:
             response = response + (z_levels,)
 
-        if not (return_zhats or return_zlevels):
-            return idx
-        else:
-            return response
+        return response if reconstruct else idx
 
     @torch.no_grad()
     def idx_to_zhats(self, idx, return_zlevels=True):
@@ -688,9 +693,7 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
         for level_idx in range(n_levels - 1):
             emb_i = self.embeddings[level_idx]
             emb_at_level = emb_i(idx[:, level_accum : level_accum + self.levels[level_idx]])
-            z_q_level = self._up_to_full(emb_at_level, level_idx, self.levels[-1])
-            z_q_level = self._apply_quant_resi(z_q_level, level_idx)
-            z_hat.add_(z_q_level)
+            self.accumulate_level(level_idx, z_hat, emb_at_level)
             next_concepts.append(
                 F.interpolate(
                     z_hat.transpose(-1, -2),
@@ -703,19 +706,20 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
         return torch.cat(next_concepts, dim=1)
 
     @torch.no_grad()
+    def accumulate_level(self, level_idx, z_hat, z_q_level):
+        """Add a residual in place. An early exit needs only this full-size latent."""
+        if level_idx != len(self.levels) - 1:
+            z_q_level = self._up_to_full(z_q_level, level_idx, self.levels[-1])
+        return z_hat.add_(self._apply_quant_resi(z_q_level, level_idx))
+
+    @torch.no_grad()
     def get_next_autoregressive_input(self, level_idx, z_hat, z_q_level):
-        n_levels = len(self.levels)
-        if level_idx != n_levels - 1:
-            upsampled = self._up_to_full(z_q_level, level_idx, self.levels[-1])
-            upsampled = self._apply_quant_resi(upsampled, level_idx)
-            z_hat.add_(upsampled)
-            return z_hat, (F.interpolate(
-                z_hat.transpose(-1, -2), size=(self.levels[level_idx + 1],), mode="area"
-            ).transpose(-1, -2))
-        else:
-            z_q_level = self._apply_quant_resi(z_q_level, level_idx)
-            z_hat.add_(z_q_level)
+        self.accumulate_level(level_idx, z_hat, z_q_level)
+        if level_idx == len(self.levels) - 1:
             return z_hat, z_hat
+        return z_hat, F.interpolate(
+            z_hat.transpose(-1, -2), size=(self.levels[level_idx + 1],), mode="area"
+        ).transpose(-1, -2)
 
     @torch.no_grad()
     def idx_to_z_q(self, indices):
@@ -725,12 +729,7 @@ class MultiscaleResidualVectorQuantizer(VectorQuantizerBaseClass):
         for level_idx in range(len(self.levels)):
             emb_i = self.embeddings[level_idx]
             emb_at_level = emb_i(indices[:, level_accum : level_accum + self.levels[level_idx]])
-            if level_idx != len(self.levels) - 1:
-                z_q_level = self._up_to_full(emb_at_level, level_idx, self.levels[-1])
-            else:
-                z_q_level = emb_at_level
-            z_q_level = self._apply_quant_resi(z_q_level, level_idx)
-            z_hat.add_(z_q_level)
+            self.accumulate_level(level_idx, z_hat, emb_at_level)
             level_accum += self.levels[level_idx]
         return z_hat
 

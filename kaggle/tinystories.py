@@ -120,9 +120,18 @@ def load_hierarchy(device, temperature, final_temperature):
 
 
 def load_ncm(device, temperature=1., final_temperature=None, depth=12, repair=False, margin=4.,
-             *, return_components=False):
-    sample, _, codec, bpe, info = load_hierarchy(device, temperature, final_temperature)
+             *, return_components=False, mean12_scale=None):
+    if mean12_scale is not None:
+        if not math.isfinite(mean12_scale) or mean12_scale <= 0:
+            raise ValueError("Expected a positive finite mean pass scale")
+        if return_components:
+            raise ValueError("The raw trajectory excludes post-sampling refinement")
+        from refinement import refine
+
+    sample, model, codec, bpe, info = load_hierarchy(device, temperature, final_temperature)
     info.update(depth=depth, repair=repair, repair_margin=margin if repair else None)
+    if mean12_scale is not None:
+        info["mean12_scale"] = mean12_scale
     if repair:
         eligible = torch.tensor([bool(re.fullmatch(r" [A-Za-z]+", bpe.decode([i])))
                                  for i in range(len(bpe.vocab))], device=device)
@@ -131,7 +140,11 @@ def load_ncm(device, temperature=1., final_temperature=None, depth=12, repair=Fa
         return sample(size, levels, trajectory)
 
     def generate(size):
-        logits = codec.decoder(latent(size))
+        z = latent(size)
+        if mean12_scale is not None:
+            updated = refine(model, codec, bpe.eos_token_id, z, 11, "mean")
+            z = updated if mean12_scale == 1. else torch.lerp(z, updated, mean12_scale)
+        logits = codec.decoder(z)
         return resolve_pairs(logits, eligible, bpe.eos_token_id, margin) if repair else logits.argmax(-1)
 
     if return_components:
@@ -248,7 +261,8 @@ def run(args, device):
     for name, loader in systems:
         print(f"Loading {name}", flush=True)
         generate, tokenizer, info = (loader(device, args.ncm_temperature, args.ncm_final_temperature,
-                                             args.depth, args.repair, args.repair_margin)
+                                             args.depth, args.repair, args.repair_margin,
+                                             mean12_scale=args.mean12_scale)
                                      if name == "ncm" else loader(device))
         manifest["models"][name] = info
         save(out / "manifest.json", manifest)
@@ -377,6 +391,8 @@ def main():
     parser.add_argument("--ncm-final-temperature", type=float,
                         help="Linearly vary temperature by level to this final value")
     parser.add_argument("--depth", type=int, choices=range(1, 13), default=12)
+    parser.add_argument("--mean12-scale", type=float,
+                        help="Add one final level-12 mean update after sampling. 1 uses its original strength.")
     parser.add_argument("--repair", action="store_true")
     parser.add_argument("--repair-margin", type=float, default=4.)
     parser.add_argument("--ar-first", action="store_true", help="Benchmark GPT-Neo before NCM")
@@ -384,6 +400,8 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.repair_margin) or args.repair_margin < 0:
         parser.error("Repair margin must be finite and nonnegative")
+    if args.mean12_scale is not None and (not math.isfinite(args.mean12_scale) or args.mean12_scale <= 0):
+        parser.error("Mean pass scale must be finite and positive")
     if any(t is not None and (not math.isfinite(t) or t <= 0)
            for t in (args.ncm_temperature, args.ncm_final_temperature)):
         parser.error("NCM temperature must be positive and finite")

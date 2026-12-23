@@ -6,6 +6,13 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 23 local audit.** The [compact selector](#compact-selector-replay)
+uses 769 features instead of 1,153. Both automatic scorers favored it on
+average in two archives from each corpus. Four of eight intervals included
+zero. A [scaled final pass](#where-do-repeated-words-enter) reduced
+adjacent word repeats from 61 to 48 on 64 fresh TinyStories drafts.
+The reader comparison keeps the original fit and refinement strength.
+
 **December 23 preference replay.** [Training on Qwen scores](#preference-prediction-results)
 improved Qwen's own score on TinyStories only. Both loss measures
 worsened on both corpora. The judge gave a stable decision on 15 of
@@ -1210,6 +1217,147 @@ twice on 82 and the second twice on 9. On 760 differing LM1B pairs
 the corresponding counts were 303 and 15. The rest of the order
 changes involved a tie in one presentation. This position sensitivity
 limits what the automated preferences can tell us about reader quality.
+
+### Compact selector replay
+
+**Exploratory CPU analysis, December 23.** The timed study uses the
+released models in FP32. The fast edited TinyStories decoder runs a
+different temperature schedule, neighbor predictor, editor and cleanup.
+The speed comparison with GPT-Neo does not apply to this selector.
+
+With 4,096 examples, the original regression learns a coefficient for
+entropy and three per latent channel. I compared feature subsets and
+ridge penalties on the earlier 16,384 training pairs, fitting blocks of
+4,096 and checking the other blocks. The [compact fit](kaggle/gain.py)
+keeps entropy, mean and mean square. It omits mean squared neighbor
+differences and raises the latent penalty from 1 to 4. The entropy
+penalty stays at 0.001. Omitting the last block avoids computing a
+16 × 127 × 384 difference tensor. The NCM weights stay frozen.
+
+Fit each version on exactly the same 4,096 pairs per corpus from
+gain-repeat. Apply each fit unchanged to both archives. The comparator
+on the earlier archive is also the 4,096-pair fit, even though that job
+originally timed a larger fit. Each row uses 8,320 test drafts in 520
+batches of 16. Pick eight per batch and replay the saved direct and
+mean-twelve branches. Positive numbers are original minus compact mean
+loss in nats/token. The 95% intervals use 10,000 paired resamples of
+whole batches, conditional on the fit. Both archives had been examined
+in earlier studies. No correction for multiple comparisons was applied.
+
+| Corpus | Test archive | Changed decisions | GPT-2 gain (95% interval) | Pythia gain (95% interval) |
+|---|---|---:|---:|---:|
+| TinyStories | gain-repeat | 1,012 | 0.00223 (0.00036 to 0.00406) | 0.00190 (0.00012 to 0.00370) |
+| TinyStories | transfer-gain | 1,008 | 0.00193 (0.00002 to 0.00381) | 0.00154 (−0.00040 to 0.00341) |
+| LM1B | gain-repeat | 1,398 | 0.00033 (−0.00177 to 0.00247) | 0.00145 (−0.00067 to 0.00358) |
+| LM1B | transfer-gain | 1,386 | 0.00148 (−0.00050 to 0.00348) | 0.00242 (0.00045 to 0.00436) |
+
+On TinyStories gain-repeat, changing only the penalty saved 0.00198
+GPT-2 nats/token and removing only the last block saved 0.00142.
+On the other TinyStories archive the penalty alone saved 0.00223,
+slightly more than both changes together. The data give little reason
+to credit the entire gain to feature removal. First-80-word Distinct-3
+changed from 41.266% to 41.276% on 8,318 matched TinyStories drafts
+and from 71.409% to 71.378% on 8,166 matched LM1B drafts in gain-repeat.
+Each comparison uses the same eligible indices within that pair of policies.
+
+**Limits of selection.** On TinyStories gain-repeat, uniform random
+allocation in expectation lost 0.03731 GPT-2 nats/token to the compact
+fit. With both scores visible, selecting the best eight could save
+0.10014 over expected random. The compact fit captures 37.3% of that
+upper bound. Optimizing a different objective, even the best eight
+choices for space-separated repeats would leave 18,747 pairs, compared
+with 23,936 under the compact fit and 24,084 under the original.
+The number of passages with at least one such repeat rose from 7,091
+to 7,141. On LM1B, always refining increased this count of word pairs
+from 243 to 519. Its released token picker uses different penalties.
+These are separate hindsight bounds. Neither uses a deployable rule.
+
+Run `python tests/check_compact.py results/tinystories` with the extracted
+gain-repeat-v1 and transfer-gain-v1 workers and the rescore-v1 archives.
+The [aggregate report](results/tinystories/gain-repeat-v1/compact.json)
+includes both single-change controls. An independent double-precision
+least-squares calculation reproduced the counts of changed decisions
+and GPT-2 gains. A live CPU batch of 16 TinyStories drafts at seed 611027
+matched the compact ranking and all 2,048 output IDs from the two
+reference branches. Only eight rows entered the extra pass.
+This replay cannot establish end-to-end speed or reader preference.
+Keep the [frozen reader fit](#fresh-reader-comparison) unchanged.
+
+### Where do repeated words enter?
+
+**CPU diagnostic, December 23.** Feed the released encoder real TinyStories
+openings. This removes uncertainty from sampling early concepts. Decode
+the first eight levels, then compare a single mean pass at level twelve
+and the full reconstruction using all twelve encoded levels. No editor
+or duplicate filter runs. In each case compare every token at its original
+position. Count word pairs separated only by spaces or tabs in decoded
+text. No output contained an end token.
+
+The mean pass normally sees a level-eleven predecessor. Jumping from
+eight skips three residuals. To test whether the update was too small,
+fit one scalar on 64 real validation openings. Write the update as
+`u = mean12(z8) − z8` and the missing residual as `r = z12 − z8`.
+Minimizing total squared latent error gives `sum(u · r) / sum(u · u)`,
+here 1.129846. Evaluate `z8 + 1.129846 u` on 64 other validation
+openings. The 128 windows were distinct. This is an exploratory use of
+validation data previously available for diagnostics.
+
+| Reconstruction | Wrong tokens out of 8,192 | Direct errors fixed | New errors | Repeated word pairs |
+|---|---:|---:|---:|---:|
+| Eight encoded levels | 248 | 0 | 0 | 134 |
+| Eight plus mean twelve | 37 | 224 | 13 | 2 |
+| Eight plus scaled mean twelve | 32 | 226 | 10 | 2 |
+| Twelve encoded levels | 1 | 247 | 0 | 0 |
+
+The [source openings](results/tinystories/codec-cpu/reconstruction.json)
+had zero such repeats. Early decoding can introduce them even when
+the concepts come from real text. The extra pass cut net token errors
+by 85.1%. Scaling saved five more tokens here. Reconstructing an
+observed story is an easier problem than generating one.
+
+**Fresh generation check.** Keep the scale fixed and generate eight
+batches of eight new drafts in FP32 at temperature 1 (seeds
+612100–612107). Apply the mean pass to every row and decode the same
+update at both strengths. This isolates the step size. There is no
+selection, neighbor predictor, editing or cleanup.
+
+| Strength | GPT-2 loss per token | Words | Repeated word pairs |
+|---|---:|---:|---:|
+| 1.000000 | 3.18779 | 6,571 | 61 |
+| 1.129846 | 3.14722 | 6,572 | 48 |
+
+The [mean paired gain](results/tinystories/codec-cpu/generation.json)
+was 0.04057 nats/token (exploratory 95% batch interval 0.02496 to
+0.05285, 10,000 resamples). Loss fell on 28 drafts and rose on five.
+The remaining 31 had equal measured loss. With only eight batches
+and one scorer, the magnitude is uncertain. The result says little
+about plot continuity or how scaling interacts with selective refinement.
+Test the two changes separately and together on fresh seeds before
+adopting either. Keep the frozen study independent.
+
+Run `python tests/check_codec.py` for both diagnostics using the pinned
+public TinyStories files and GPT-2. The benchmark accepts
+`--depth 8 --mean12-scale 1.1298460161182238` for the experimental
+setting and `--depth 8 --mean12-scale 1` for its control. Without the
+scale option, generation stops after the requested sampled levels.
+An end-to-end CPU check with seeds 612120 and 612121, two samples
+per seed at batch two, verified the manifest, scores and timings.
+Scaled NCM produced 46.7 words/s at GPT-2 perplexity 17.89 versus
+55.2 words/s and 15.64 for cached GPT-Neo. Four passages per model
+are too few to draw a performance conclusion. This run used FP32
+and no CUDA graphs.
+
+**Runtime checks.** Generation now constructs positional embeddings
+only through the exit depth. The eight-level TinyStories path uses
+236 target positions instead of 640. After adding the final residual,
+it skips the resize for a level that will never run. Encoding also
+skips unrequested reconstruction histories. The [CPU tests](tests/check_transfer.py)
+verify the four encoder return modes, full and early trajectories,
+cached level logits and actual selected branches on both reduced
+architectures. On the released TinyStories weights, before/after
+fingerprints matched at depths 1, 8 and 12, for mean passes at 9 and
+12, and for edited output with and without matrix resizing. This
+checks output preservation on CPU. No new GPU speed was measured.
 
 ### Preference prediction protocol
 

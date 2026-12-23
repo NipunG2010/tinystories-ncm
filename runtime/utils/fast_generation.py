@@ -23,7 +23,6 @@ def enable_resize_matmuls(vq):
     length = int(vq.levels[-1])
     last = len(vq.levels) - 1
     original_up = vq._up_to_full
-    original_next = vq.get_next_autoregressive_input
 
     def matrix(nin, nout, mode):
         # CPU construction preserves the benchmark's interpolation coefficients.
@@ -48,9 +47,9 @@ def enable_resize_matmuls(vq):
         return resized.contiguous()
 
     def next_input(level, z, q):
+        vq.accumulate_level(level, z, q)
         if level == last:
-            return original_next(level, z, q)
-        z.add_(vq._apply_quant_resi(vq._up_to_full(q, level, length), level))
+            return z, z
         # Preserve the interpolation input dtype even under BF16 autocast.
         with torch.autocast(device_type=z.device.type, enabled=False):
             return z, down[level + 1].to(z.dtype) @ z
