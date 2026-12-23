@@ -19,7 +19,7 @@ completed work and may narrow the paper's claim.
 - [x] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-repeat-results) on fresh seeds, including diversity and sensitivity to the time budget.
 - [x] Complete the [blinded reader pilot](TINYSTORIES.md#blinded-reader-pilot) and use observed disagreement to [size the main study](#sizing-the-confirmatory-study).
 - [ ] Lock and run the confirmatory quality study and report its uncertainty and limitations.
-- [ ] Reproduce the main table from a clean checkout with accessible inputs and publishable instructions.
+- [x] Reproduce the [main table](TINYSTORIES.md#smaller-fit-results) from a clean checkout with [accessible inputs and instructions](reproduction/README.md).
 - [ ] Finish the manuscript and submission materials and check them against the JMLR author instructions.
 
 ## Claim to test
@@ -322,12 +322,20 @@ plus about 82 seconds of setup per device. The reader preparation
 job was queued December 23 with 5.918 free hours available, paid
 scaling disabled and a 2.5-hour cap.
 
-Before submitting, reproduce the main table from a clean checkout without
-private Kaggle paths. Provide pinned versions, legal access to weights or
-retraining instructions, split manifests, evaluation code, per-run results,
-uncertainty, failures and costs. Explain what the results teach beyond
-TinyStories. A null result needs a replicated explanation with useful
-predictions to support a general paper.
+**Clean checkout verified December 23.** A local Git clone of
+`9179d1f` and a new Python 3.13.0 environment with only NumPy 2.5.5
+reproduced the [matched-time table](TINYSTORIES.md#smaller-fit-results)
+from 12,000 batch measurements. Running `python -I reproduction/main_table.py`
+computed the table without reading the prior audit. Adding `--check`
+verified both calibrated mixtures, 12 gains and their 95% intervals,
+six time ratios and both pass decisions. The checkout stayed clean.
+This reproduces the table analysis from recorded measurements. A fresh
+GPU run would measure new timings. The [instructions](reproduction/README.md)
+cover both paths. The queued reader preparation earned no credit.
+
+Before submitting, report uncertainty, failures, costs and limitations.
+Explain what the results teach beyond TinyStories. A null result needs
+a replicated explanation with useful predictions to support a general paper.
 
 Follow the [JMLR author instructions](https://jmlr.org/author-info.html)
 and [reviewer criteria](https://jmlr.org/reviewer-guide.html). Use the

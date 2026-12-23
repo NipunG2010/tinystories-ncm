@@ -1361,6 +1361,14 @@ was `29d61c5b977244477b798377d2e7957b48194663ce874af2c6b01715bb0115c5`
 on both the local package and the private T4 job. The frozen coefficients
 reproduced the original 9,600 calibration and test decisions on CPU.
 
+Run `python tests/check_readers.py` for the offline schedule and
+sampling checks. After completion, extract each worker ZIP into a
+separate `worker0` or `worker1` directory under a new run folder.
+Run `python tests/check_readers.py <run-folder>` to verify the frozen
+rankings, replay the timing analysis and count eligible pairs. The
+aggregate report keeps time matching and sample sufficiency separate
+from loss comparisons. It contains no reader keys or judgments.
+
 ## Does memory across levels preserve character roles?
 
 **December 20, recorded before the GPU run.** The generator already passes

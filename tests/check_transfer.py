@@ -109,20 +109,21 @@ def check_timing(model, codec, eos, options):
         assert torch.equal(ids, expected["direct"].index_copy(0, keep, expected[f"mean{level}"][keep]))
 
 
-def check_manifest(folder, worker, seeds):
+def check_manifest(folder, worker, seeds, *, corpus=None):
+    corpus = worker if corpus is None else corpus
     meta = read(folder/"manifest.json")
-    assert meta["worker"] == worker and meta["task"] == t.TASKS[worker]
+    assert meta["worker"] == worker and meta["task"] == t.TASKS[corpus]
     assert meta["batch"] == 16 and meta["seeds"] == seeds
     assert meta["revisions"] == ts.REVISIONS and meta["dtype"] == "fp32"
     assert "T4" in meta["hardware"]
     assert meta["checked_levels"] == t.CHECKED_LEVELS or (
         "repeat" not in meta and meta["checked_levels"] == [9, 12])
     # Earlier Windows packages included CRLF for LM1B. Git checkouts use LF.
-    config = t.config_path(worker).read_bytes().replace(b"\r\n", b"\n")
+    config = t.config_path(corpus).read_bytes().replace(b"\r\n", b"\n")
     assert meta["config_sha256"] in {hashlib.sha256(data).hexdigest()
                                      for data in (config, config.replace(b"\n", b"\r\n"))}
-    assert meta["bert_revision"] == (t.BERT_REVISION if worker else None)
-    assert meta["eos"] == (0, 101)[worker] and meta["cut_at_eos"] is (worker == 0)
+    assert meta["bert_revision"] == (t.BERT_REVISION if corpus else None)
+    assert meta["eos"] == (0, 101)[corpus] and meta["cut_at_eos"] is (corpus == 0)
     return meta
 
 

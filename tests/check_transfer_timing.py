@@ -56,10 +56,12 @@ def check_gain(folder, worker, groups, repeat=False):
     return dict(seconds=training["seconds"], paired=int(scored.sum()), features=x.shape[1])
 
 
-def audit(folder, worker, repeat=False, gain=False):
-    study = t.plan(repeat, gain)
+def audit(folder, worker, repeat=False, gain=False, *, readers=False):
+    study = t.reader_plan() if readers else t.plan(repeat, gain)
+    corpus = 0 if readers else worker
     seeds = study.seeds(worker)
-    meta = check_manifest(folder, worker, seeds)
+    meta = check_manifest(folder, worker, seeds, corpus=corpus)
+    assert meta.get("reader_fit") == (t.READER_FIT if readers else None)
     assert meta.get("repeat", False) is repeat and meta.get("gain", False) is gain
     assert meta["cuda_graph"] is False and meta["calibration"] == study.calibration
     assert meta["orders"] == [list(study.order(worker, i)) for i in range(len(seeds))]
@@ -87,7 +89,7 @@ def audit(folder, worker, repeat=False, gain=False):
         scores = np.array([m["ranking"] for m in times])
         assert scores.shape == (len(seeds), t.BATCH) and np.isfinite(scores).all()
         if rule == "entropy":
-            assert 0 <= scores.min() and scores.max() <= np.log((4096, 8192)[worker])+1e-5
+            assert 0 <= scores.min() and scores.max() <= np.log((4096, 8192)[corpus])+1e-5
         elif rule == "margin":
             assert scores.max() <= 0
         elif rule == "random":
@@ -163,9 +165,11 @@ def judge_results(groups, report, worker):
                 preference=float(scores.mean()), interval=np.quantile(draws, [.025, .975]).tolist())
 
 
-def evaluate(groups, worker, *, expanded=False, gain=False):
+def evaluate(groups, worker, *, expanded=False, gain=False, readers=False):
     # Calibrate the time budget and fixed mixture without using held-out rows.
-    study = t.plan(expanded, gain)
+    if readers:
+        gain = True
+    study = t.reader_plan() if readers else t.plan(expanded, gain)
     groups = {k: groups[k] for k in study.policies}
     controls = t.EXPANDED_FIXED if expanded or gain else t.FIXED
     cut = study.calibration*t.BATCH
