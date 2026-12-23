@@ -6,6 +6,10 @@ How much faster can a next-concept model generate short passages, and what does 
 
 ## Which drafts benefit from another pass?
 
+**[Reproduce the main table](reproduction/README.md)** with Python and
+NumPy on CPU. The input contains the timing and loss measurements for
+each batch in the smaller fit replication. No private files are needed.
+
 The [learned selector](TINYSTORIES.md#gain-prediction-results) beat random
 selection, entropy and a calibrated mixture of fixed policies on both
 released models. At nearly the same generation time as the mixture, it
@@ -26,7 +30,12 @@ preference remains unknown.
 the LM1B fit to TinyStories increased GPT-2 loss by 0.02829 relative to
 the fixed mixture. In the opposite direction the increase was 0.00865.
 Using only 4,096 local training pairs recovered most of the original
-gain on each model. This smaller fit needs a fresh test.
+gain on each model. On [fresh seeds](TINYSTORIES.md#smaller-fit-results)
+the smaller fits beat all three controls on both corpora under both
+scorers at matched generation time. [Replacing the labels with Qwen
+preferences](TINYSTORIES.md#preference-prediction-results) worsened
+both losses on both corpora. The blinded reader pilot tested an earlier
+entropy rule. The learned selector still needs a human comparison.
 
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 sending the highest-entropy half of each batch from level eight to a mean pass at
@@ -66,7 +75,7 @@ Each setting generated 2,048 excerpts on two Tesla T4s. Throughput is per GPU at
 
 Direct decoding skips a full-resolution refinement pass. A learned predictor conditions neighboring early concepts, then two parallel edits and a duplicate filter repair the draft. Most of the original diversity gap came from reusing phrases across stories. Characters still change names and roles.
 
-These are exploratory comparisons of different pretrained systems. NCM and SNCM used CUDA graphs, while GPT-Neo used cached generation. Parameter counts, training histories and tokenizers differ. The speed ratios apply to these implementations. No independent human preference study has been conducted.
+These are exploratory comparisons of different pretrained systems. NCM and SNCM used CUDA graphs, while GPT-Neo used cached generation. Parameter counts, training histories and tokenizers differ. The speed ratios apply to these implementations. Readers have yet to compare these systems head to head.
 
 ## Run a small benchmark
 

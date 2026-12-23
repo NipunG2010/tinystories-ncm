@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import dataclass
 import hashlib
+import json
 from pathlib import Path
 import time
 from unittest.mock import patch
@@ -31,6 +32,7 @@ REPEAT = (*POLICIES, "mean10", "mean11", *FULL_ROUTES)
 GAIN = (*EXPANDED_FIXED, "random12_8", "entropy12_8", "gain12_8")
 ROUTES["gain12_8"] = ("gain", 12, 8)
 BATCH = adaptive.BATCH
+READER_FIT = "765e88982b474e91464ec094f6cdae5e10778bf7d8c53e1208fadd4a5f353a3a"
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,21 @@ def plan(repeat=False, gain=False):
     if gain:
         return Plan(GAIN, (55000, 56000) if repeat else (51000, 52000), 80, 520)
     return Plan(REPEAT, (45000, 46000)) if repeat else Plan(POLICIES, (43000, 44000))
+
+
+def reader_plan():
+    """Two devices, independent batches of the same TinyStories checkpoint."""
+    return Plan(GAIN, (57000, 58000), 80, 640)
+
+
+def reader_params():
+    raw = Path(__file__).with_name("selector.json").read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != READER_FIT:
+        raise ValueError("Expected frozen TinyStories gain-repeat v1 parameters")
+    params = np.array(json.loads(raw), dtype=np.float32)
+    if params.shape != (3, 1153) or not np.isfinite(params).all() or not (params[1] > 0).all():
+        raise ValueError("Invalid selector")
+    return params
 
 
 def draft(runtime, initial, depth, rule):
@@ -162,25 +179,32 @@ def measure(runtime, seed, policy, predictor=None):
 
 
 @torch.inference_mode()
-def main(out, worker, repeat=False, gain=False):
+def main(out, worker, repeat=False, gain=False, readers=False):
     import transformers
 
+    if readers and (repeat or gain):
+        raise ValueError("Reader study uses a frozen fit")
     out.mkdir(exist_ok=False)
-    runtime = transfer.load(worker)
+    corpus = 0 if readers else worker
+    runtime = transfer.load(corpus)
     transfer.batch(runtime, 42000+worker, 2, verify=True)
-    study = plan(repeat, gain)
-    predictor = train(runtime, worker, out, repeat) if gain else None
+    study = reader_plan() if readers else plan(repeat, gain)
+    if readers:
+        predictor = g.Predictor(torch.from_numpy(reader_params()).cuda())
+    else:
+        predictor = train(runtime, worker, out, repeat) if gain else None
     for name in study.policies:
         measure(runtime, 42002+worker, name, predictor)
     batch_seeds = study.seeds(worker)
-    ts.save(out/"manifest.json", dict(worker=worker, task=transfer.TASKS[worker],
+    ts.save(out/"manifest.json", dict(worker=worker, task=transfer.TASKS[corpus],
+            reader_fit=READER_FIT if readers else None,
             seeds=batch_seeds, calibration=study.calibration, batch=BATCH,
             repeat=repeat, gain=gain, orders=[study.order(worker, i) for i in range(len(batch_seeds))],
             torch=torch.__version__, transformers=transformers.__version__,
             hardware=torch.cuda.get_device_name(), dtype="fp32", cuda_graph=False,
-            revisions=ts.REVISIONS, bert_revision=transfer.BERT_REVISION if worker else None,
+            revisions=ts.REVISIONS, bert_revision=transfer.BERT_REVISION if corpus else None,
             eos=runtime.eos, cut_at_eos=runtime.cut_at_eos, checked_levels=transfer.CHECKED_LEVELS,
-            config_sha256=hashlib.sha256(transfer.config_path(worker).read_bytes()).hexdigest()))
+            config_sha256=hashlib.sha256(transfer.config_path(corpus).read_bytes()).hexdigest()))
     groups = {k: dict(rows=[], timings=[]) for k in study.policies}
     features = []
     for i, seed in enumerate(batch_seeds):
@@ -196,7 +220,7 @@ def main(out, worker, repeat=False, gain=False):
             raise RuntimeError(f"Different eight-level drafts at seed {seed}")
         if (i+1) % 32 == 0:
             print(worker, "paired batches", i+1, flush=True)
-    if gain:
+    if gain or readers:
         np.save(out/"features.npy", np.concatenate(features), allow_pickle=False)
     del runtime
     reference = ts.load_transformer("openai-community/gpt2", "cuda")
@@ -217,4 +241,5 @@ if __name__ == "__main__":
     parser.add_argument("worker", type=int, choices=(0, 1))
     parser.add_argument("--repeat", action="store_true", help="With --gain, fit on 4,096 fresh pairs and add Pythia")
     parser.add_argument("--gain", action="store_true")
+    parser.add_argument("--readers", action="store_true", help="Fresh TinyStories drafts for blinded comparisons")
     main(**vars(parser.parse_args()))

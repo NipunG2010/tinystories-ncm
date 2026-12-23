@@ -292,12 +292,14 @@ Both checkpoints showed slightly lower diversity than entropy. Qwen
 gave the selector 50.12% and 51.05% against entropy. Both intervals
 included 50%, with substantial sensitivity to presentation order.
 
-**[Preference replay](TINYSTORIES.md#preference-prediction-protocol)
-queued December 23.** Compare training on Qwen preferences with
-training on GPT-2 loss reduction. Check Qwen against human pilot
-choices locally. Training and testing against one judge can measure
-agreement with that judge. Confirmation still requires fresh human
-ratings on the chosen selector and its comparator.
+**The [preference replay](TINYSTORIES.md#preference-prediction-results)
+failed the joint test.** Against the GPT-2 fit, the Qwen fit scored
+51.14% on TinyStories and 50.18% on LM1B under Qwen. The LM1B interval
+included 50% and both loss measures worsened on both corpora.
+Qwen made a stable choice on 15 of 48 human pilot pairs, agreeing on
+eight. Keep the GPT-2 fit for the [fresh TinyStories comparison](TINYSTORIES.md#fresh-reader-comparison).
+Both devices will generate pairs for this one comparison. Complete
+the design and ethics checks before collecting any confirmatory ratings.
 
 ## Compute and submission
 
@@ -315,6 +317,10 @@ In the 4,096-pair repeat the fits took 281 and 265 seconds, Pythia
 scoring took 2,227 and 1,909 seconds, and Qwen scoring took 179 and
 305 seconds plus about 101 seconds of setup per device. The follow-up
 had 7.334 free hours available before submission and a 2.5-hour cap.
+Preference replay scoring took 4,364 and 4,962 seconds in parallel
+plus about 82 seconds of setup per device. The reader preparation
+job was queued December 23 with 5.918 free hours available, paid
+scaling disabled and a 2.5-hour cap.
 
 Before submitting, reproduce the main table from a clean checkout without
 private Kaggle paths. Provide pinned versions, legal access to weights or

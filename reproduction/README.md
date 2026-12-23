@@ -1,0 +1,93 @@
+# Reproduce the main matched-time comparison
+
+The [primary table](../TINYSTORIES.md#smaller-fit-results) tests whether
+a selector trained on 4,096 local pairs reduces mean passage loss against
+three controls. We ran ten policies on each of two released checkpoints.
+This replication used new training and test seeds. It measures how
+predictable the generated passages are under two external models.
+Readers have yet to evaluate the learned rule.
+
+## CPU reproduction
+
+From the root of a clean checkout, use Python 3.13 (tested with 3.13.0)
+in a fresh environment. The only analysis dependency is NumPy.
+
+```sh
+python -m pip install numpy==2.5.5
+python -I reproduction/main_table.py --check
+```
+
+Run without `--check` to compute the six Markdown rows using just the
+[batch data](batches.csv). The script first recalibrates each mixture,
+then computes control minus selector loss, paired 95% intervals and
+the ratio of mean selector time to mean control time. With `--check`,
+it also verifies the input SHA-256 and compares the results to the
+[original audit](../results/tinystories/gain-repeat-v1/analysis.json)
+within an absolute tolerance of 1e-11. No login, private archive,
+network access after installation, model or GPU is needed.
+
+The expected gains over the fixed mixture are 0.01743 and 0.01371
+nats/token for TinyStories and 0.01132 and 0.01334 for LM1B small
+(GPT-2 then Pythia). All twelve lower bounds should be positive.
+The timing criterion uses the point ratio in [0.98, 1.02]. We also
+check for a fixed policy with both lower mean loss and lower mean time.
+Each fit, calibration and measurement session is held fixed in this
+analysis. Intervals cover variation across batches within a session.
+
+## Measurements and splits
+
+The CSV contains 12,000 unique (corpus, policy, seed) rows. Each
+row records synchronized generation time in seconds and the arithmetic
+mean of 16 passage losses in nats per scored token. Every passage in
+the table was scoreable. Each policy used the same drafts in a batch.
+Statistics come from the actual timed outputs, including one LM1B
+random-policy passage that differed from the offline branch. There
+are no excerpts, individual ratings or panel assignments in the CSV.
+
+| Corpus | Training seeds | Calibration seeds | Test seeds | Bootstrap seed |
+|---|---|---|---|---:|
+| TinyStories | 53000–53255 | 55000–55079 | 55080–55599 | 20261221 |
+| LM1B small | 54000–54255 | 56000–56079 | 56080–56599 | 20261222 |
+
+For each corpus use 80 calibration batches to choose the lowest GPT-2
+loss among seven fixed policies and their feasible two-policy mixtures
+at the learned selector's mean time. Keep the weights fixed for both
+scorers. Pythia is blank during calibration. Each test has 520 batches
+of 16. Resample 520 entire batches with replacement 10,000 times,
+pairing draws across policies and scorers. Use the 2.5th and 97.5th
+percentiles. The intervals are marginal. The joint criterion requires
+every comparison to pass. Reduced diversity and the inconclusive
+first judge comparison are reported [alongside the table](../TINYSTORIES.md#smaller-fit-results).
+
+## Regenerating measurements on GPUs
+
+The CPU path starts from recorded measurements. To repeat generation
+from public checkpoints, use the [runtime](../runtime/) and
+[package builder](../kaggle/package_tinystories.py). The original
+workers used one Tesla T4 each, PyTorch 2.11.0+cu130, FP32 and
+Transformers 4.57.3. Checkpoint and tokenizer revisions are pinned in
+[tinystories.py](../kaggle/tinystories.py), [transfer.py](../kaggle/transfer.py),
+[rescore.py](../kaggle/rescore.py) and [judge.py](../kaggle/judge.py).
+Access the originals under the providers' terms. The selector is
+trained anew from the listed seeds. No private editor weights, pilot
+files or previous Kaggle jobs are used.
+
+1. Run `python kaggle/package_tinystories.py --gain-repeat`.
+   The script creates a bundle locally. Use your own account and a
+   fresh slug in its generated metadata. Run the script privately on
+   two T4s with Internet access for dependencies and public weights.
+2. Save the two worker ZIPs and the two Qwen JSON files together in a
+   new run directory. Extract each ZIP into the corresponding
+   `worker0` or `worker1` subdirectory. With the project dependencies
+   from `requirements.txt`, run
+   `python tests/check_transfer_timing.py RUN --gain --repeat`.
+   This checks the draft hashes, fit, actual decisions, timing, losses
+   and separate exploratory Qwen test. Substitute your directory for RUN.
+3. Use `python reproduction/export_batches.py RUN fresh.csv`, then
+   `python -I reproduction/main_table.py --input fresh.csv`. Timings and
+   model outputs can vary between sessions. Reserve `--check` for the
+   original measurements. The original worker ZIP digests are recorded
+   in [preference.py](../kaggle/preference.py).
+
+Human preference, fits on the earlier 16,384 pairs, and the separate
+Qwen-training experiment are outside this six-row table.
