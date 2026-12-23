@@ -3,6 +3,12 @@
   "test": 64,
   "positions": 8192,
   "scale": 1.1298460161182238,
+  "fit": {
+    "scale": 1.1298460161182238,
+    "slope": -0.31342874857865943,
+    "low": 0.17065992930053964,
+    "high": 0.21683437072806044
+  },
   "source_repeats": 0,
   "revisions": {
     "hazyresearch/ncm-checkpoints": "171e156fdf51d73e5013087e8eb45eb68c31fd39",
@@ -26,6 +32,13 @@
       "with_eos": 0
     },
     "scaled": {
+      "errors": 32,
+      "space_repeats": 2,
+      "corrected": 226,
+      "introduced": 10,
+      "with_eos": 0
+    },
+    "adaptive": {
       "errors": 32,
       "space_repeats": 2,
       "corrected": 226,

@@ -6,6 +6,24 @@ from check_tinystories import ts
 from analyze_repeats import counts
 from refinement import refine
 from semantics import validation_records
+from strength import Adaptive, FIT
+
+
+def fit_strength(batches):
+    """Fit the global step and its dependence on mean squared update size."""
+    moments = []
+    for draft, mean, full in batches:
+        update = (mean-draft).double()
+        energy = update.square().mean((1, 2))
+        dot = (update*(full-draft)).mean((1, 2))
+        moments.append(torch.stack((energy, dot), dim=1))
+    energy, dot = torch.cat(moments).numpy().T
+    assert np.isfinite([energy, dot]).all() and energy.min() > 0 and np.ptp(energy) > 0
+    # A row's squared latent error is minimized at dot / energy. Its
+    # quadratic coefficient is energy, so use that as the regression weight.
+    slope, _ = np.polyfit(energy, dot/energy, 1, w=np.sqrt(energy))
+    return dict(scale=float(dot.sum()/energy.sum()), slope=float(slope),
+                low=float(energy.min()), high=float(energy.max()))
 
 
 @torch.inference_mode()
@@ -24,19 +42,17 @@ def check():
 
     # Does skipping three levels just make the final update too small?
     # Fit a single least-squares step toward the full reconstruction on separate rows.
-    dot = norm = 0.
-    for tokens in calibration.split(8):
-        draft, mean, full = reconstruct(tokens)
-        update = (mean-draft).double()
-        dot += (update*(full-draft)).sum().item()
-        norm += update.square().sum().item()
-    scale = dot/norm
-    assert np.isfinite(scale)
-    print("Calibration scale", scale, flush=True)
-    predictions = {name: [] for name in ("direct", "mean12", "scaled", "full")}
+    fit = fit_strength(reconstruct(tokens) for tokens in calibration.split(8))
+    scale = fit["scale"]
+    for key, value in fit.items():
+        np.testing.assert_allclose(value, FIT[key], atol=1e-7)
+    print("Strength calibration", fit, flush=True)
+    predictions = {name: [] for name in ("direct", "mean12", "scaled", "adaptive", "full")}
+    adaptive = Adaptive()
     for tokens in test.split(8):
         draft, mean, full = reconstruct(tokens)
-        for name, z in zip(predictions, (draft, mean, torch.lerp(draft, mean, scale), full), strict=True):
+        scaled = torch.lerp(draft, mean, scale)
+        for name, z in zip(predictions, (draft, mean, scaled, adaptive(draft, mean), full), strict=True):
             logits = codec.decoder(z)
             assert torch.isfinite(logits).all()
             predictions[name].append(logits.argmax(-1))
@@ -45,7 +61,7 @@ def check():
         return sum(counts(ts.decoded(row, bpe)["text"])[1] for row in ids.tolist())
 
     report = dict(calibration=len(calibration), test=len(test), positions=test.numel(),
-                  scale=scale, source_repeats=spaces(test), revisions=ts.REVISIONS, results={})
+                  scale=scale, fit=fit, source_repeats=spaces(test), revisions=ts.REVISIONS, results={})
     direct_errors = torch.cat(predictions["direct"]).ne(test)
     for name, batches in predictions.items():
         ids = torch.cat(batches)

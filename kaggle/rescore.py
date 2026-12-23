@@ -55,9 +55,9 @@ def score(model, tokenizer, texts):
     return dict(nll=result.nll_sum.tolist(), scored_tokens=result.token_count.tolist())
 
 
-def score_policies(groups, cut, worker):
+def score_policies(groups, cut, worker, *, device="cuda"):
     """Score each distinct held-out text once, including all possible fixed controls."""
-    model, tokenizer = load("cuda")
+    model, tokenizer = load(device)
     start = time.perf_counter()
     scores = {}
     for name, data in groups.items():

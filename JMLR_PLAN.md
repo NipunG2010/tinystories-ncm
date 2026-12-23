@@ -308,10 +308,12 @@ the frozen reader study. The [codec diagnostic](TINYSTORIES.md#where-do-repeated
 showed that early decoding alone can create duplicates even with
 real encoded stories. Increasing the residual strength to 1.129846
 saved 0.04057 GPT-2 nats/token on 64 generated drafts with every row
-refined. For a follow-up, cross original and compact selectors with
-both strengths at the same eight-of-sixteen budget. Time each treatment
-directly on fresh seeds and report both scorers, diversity and repetition.
-Neither diagnostic completes the confirmatory quality milestone.
+refined. On 64 separate reconstruction targets, adaptive and fixed
+scaling tied at 32 errors out of 8,192 tokens. The queued
+[strength study](TINYSTORIES.md#selective-refinement-strength) crosses
+both selectors with unit, fixed and adaptive corrections on 19,200
+new drafts. All arms refine eight of sixteen rows. This automatic test
+leaves the confirmatory reader milestone open.
 
 ## Compute and submission
 

@@ -63,14 +63,18 @@ def reader_plan():
     return Plan(GAIN, (57000, 58000), 80, 640)
 
 
-def reader_params():
-    raw = Path(__file__).with_name("selector.json").read_bytes().replace(b"\r\n", b"\n")
-    if hashlib.sha256(raw).hexdigest() != READER_FIT:
-        raise ValueError("Expected frozen TinyStories gain-repeat v1 parameters")
+def frozen_params(filename, digest, width):
+    raw = Path(__file__).with_name(filename).read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError(f"Unexpected selector file {filename}")
     params = np.array(json.loads(raw), dtype=np.float32)
-    if params.shape != (3, 1153) or not np.isfinite(params).all() or not (params[1] > 0).all():
+    if params.shape != (3, width) or not np.isfinite(params).all() or not (params[1] > 0).all():
         raise ValueError("Invalid selector")
     return params
+
+
+def reader_params():
+    return frozen_params("selector.json", READER_FIT, 1153)
 
 
 def draft(runtime, initial, depth, rule):
@@ -96,9 +100,9 @@ def draft(runtime, initial, depth, rule):
     return codes[:, :sum(model.levels[:8])], z, ranking
 
 
-def generate(runtime, initial, policy, predictor=None):
+def generate(runtime, initial, policy, predictor=None, *, adjust=None):
     """Only the chosen rows go through the extra level. Decode once per batch."""
-    if policy not in REPEAT and policy != "gain12_8":
+    if (policy not in REPEAT and policy != "gain12_8") or (adjust is not None and policy != "gain12_8"):
         raise ValueError(policy)
     rule, level, count = ROUTES.get(policy, (None, None, None))
     model, codec = runtime.model, runtime.tokenizer.vqvae
@@ -113,7 +117,10 @@ def generate(runtime, initial, policy, predictor=None):
         elif rule == "gain":
             ranking = predictor(z, ranking)
         selected = ranking.argsort(descending=True, stable=True)[:count]
-        updated = refine(model, codec, runtime.eos, z.index_select(0, selected), level-1, "mean")
+        chosen = z.index_select(0, selected)
+        updated = refine(model, codec, runtime.eos, chosen, level-1, "mean")
+        if adjust is not None:
+            updated = adjust(chosen, updated)
         z = z.index_copy(0, selected, updated)
     ids = runtime.pick_tokens(runtime.decoder(z))
     return ids, codes, selected, ranking
@@ -155,12 +162,12 @@ def train(runtime, worker, out, repeat):
     return g.Predictor(torch.from_numpy(params).cuda())
 
 
-def measure(runtime, seed, policy, predictor=None):
+def measure(runtime, seed, policy, predictor=None, *, adjust=None):
     torch.manual_seed(seed)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
-    tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor)
+    tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor, adjust=adjust)
     ids = tokens.tolist()
     texts = [runtime.decode(row) for row in ids]
     elapsed = time.perf_counter()-start

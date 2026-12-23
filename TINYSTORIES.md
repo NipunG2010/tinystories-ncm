@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 23 strength study.** The [six-way test](#selective-refinement-strength)
+holds the number of final passes fixed. It separates the effect of
+increasing every selected update from adapting that increase to each
+draft. The reader comparison keeps its original settings.
+
 **December 23 local audit.** The [compact selector](#compact-selector-replay)
 uses 769 features instead of 1,153. Both automatic scorers favored it on
 average in two archives from each corpus. Four of eight intervals included
@@ -1307,6 +1312,7 @@ validation data previously available for diagnostics.
 | Eight encoded levels | 248 | 0 | 0 | 134 |
 | Eight plus mean twelve | 37 | 224 | 13 | 2 |
 | Eight plus scaled mean twelve | 32 | 226 | 10 | 2 |
+| Eight plus adaptive mean twelve | 32 | 226 | 10 | 2 |
 | Twelve encoded levels | 1 | 247 | 0 | 0 |
 
 The [source openings](results/tinystories/codec-cpu/reconstruction.json)
@@ -1358,6 +1364,71 @@ architectures. On the released TinyStories weights, before/after
 fingerprints matched at depths 1, 8 and 12, for mean passes at 9 and
 12, and for edited output with and without matrix resizing. This
 checks output preservation on CPU. No new GPU speed was measured.
+
+### Selective refinement strength
+
+**Protocol fixed December 23 before submission.** Test the released
+TinyStories model in FP32 with unrestricted sampling at temperature 1,
+eight sampled levels and no editor or cleanup. Score the same batches
+under the [original](kaggle/selector.json) and [compact](kaggle/selector_compact.json)
+selectors. Both were fitted on the same 4,096 gain-repeat training pairs.
+Each ranks 16 drafts and sends the top eight through mean level twelve.
+All six arms pay for sampling, selection, the actual eight-row pass,
+one decode and text conversion. Reference scoring runs separately.
+
+| Strength | Update on the selected rows |
+|---|---|
+| Unit | Keep the original mean result. |
+| Fixed | Multiply the update by 1.1298460161182238. |
+| Adaptive | Adjust the fixed multiplier by −0.31342875 times the difference between each clipped update energy and the mean of the eight clipped energies. |
+
+Energy is the mean squared component of the update before decoding.
+On the same 64 real calibration windows as the fixed rule, regress
+each row's least-squares step on energy, weighting by energy. Clip
+energy to the calibration range [0.17065993, 0.21683437] before
+centering. This keeps the mean multiplier equal to the fixed arm
+in every batch. The adaptive step depends on the other seven selected
+drafts. It cannot use decoded text or a reference score. On the 64
+separate reconstruction windows, it tied fixed scaling at 32 token
+errors and two repeats. These windows had already been inspected.
+
+**Test set.** Seeds 59000–59599 and 60000–60599 provide 600 batches
+per T4, or 19,200 drafts. Rotate all six arms through each timing
+position 100 times per device, reversing order on the second device.
+Exclude verification and warmup. Check draft hashes, ranks reconstructed
+from saved features, unchanged skipped outputs, exactly eight selected
+rows and identical routing across strengths within a selector.
+
+**Decision.** With the original selector, first test fixed against
+unit. Only if it passes, test adaptive against fixed. Report all nine
+within-factor comparisons, treating the rest as exploratory. Require
+lower mean passage loss under both GPT-2 (first 128 tokens) and
+Pythia-410M (full excerpt), a positive gain on each T4 and a positive
+lower 95% bound for each pooled gain. Use 10,000 paired bootstrap
+resamples of whole batches within device, seed 20261234. Require mean
+time ratios in [0.98, 1.02] on both devices, no increase in the observed
+space-separated adjacent repeat rate and at most a 0.2 percentage point
+drop in Distinct-3 on the first 80 words of passages reaching that length
+in all arms. These are study thresholds. Report the repeat-rate interval,
+actual throughput and latency, even if a criterion fails. This experiment
+measures predictability and wording. Reader preference remains open.
+
+Run `python tests/check_codec.py` to reproduce calibration and
+`python tests/check_strength.py --smoke` to compare partial passes
+against all 2,048 token IDs per arm from an independent CPU decode.
+Seed 612310 passed all six arms and both scorers on 24 unique texts.
+Build with `python kaggle/package_tinystories.py --strength`. Extract the
+two worker ZIPs under a fresh folder as `worker0` and `worker1`, then run
+`python tests/check_strength.py <run-folder>` to audit and write
+`analysis.json`. This study has no dependency on reader outputs.
+
+[Private strength v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-strength)
+was queued December 23 with a 5,400-second cap on two T4s. Kaggle
+reported 5.405 free GPU hours before submission and paid scaling off.
+The local and remote scripts matched after normalizing line endings and
+outer whitespace. Their SHA-256 was
+`2727992347309c1b34039397867b2a7978918a468347f406337b9acafa1e565f`.
+GPU results are pending.
 
 ### Preference prediction protocol
 

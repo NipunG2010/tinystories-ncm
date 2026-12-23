@@ -36,10 +36,11 @@ study.add_argument("--transfer-gain", action="store_true", help="Learn and time 
 study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,096 pairs, two scorers and Qwen")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
 study.add_argument("--readers", action="store_true", help="Time fresh TinyStories pairs with a frozen selector")
+study.add_argument("--strength", action="store_true", help="Cross two TinyStories selectors with three step sizes")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
-                   or args.preference or args.readers)
+                   or args.preference or args.readers or args.strength)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -60,7 +61,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.readers, "readers"), (args.preference, "preference"),
+name = next((label for flag, label in [(args.strength, "strength"),
+                                       (args.readers, "readers"), (args.preference, "preference"),
                                        (args.gain_repeat, "gain-repeat"),
                                        (args.transfer_gain, "transfer-gain"),
                                        (args.transfer_repeat, "transfer-repeat"),
@@ -82,8 +84,10 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
     if args.gain_repeat:
         files.extend(["kaggle/rescore.py", "kaggle/judge.py"])
-    if args.readers:
+    if args.readers or args.strength:
         files.append("kaggle/selector.json")
+    if args.strength:
+        files.extend(["kaggle/strength.py", "kaggle/selector_compact.json", "kaggle/rescore.py"])
     if args.preference:
         files.extend(["kaggle/preference.py", "kaggle/judge.py"])
         # Include only generated excerpts. Remove order, labels and IDs from the blank packet.
@@ -161,6 +165,8 @@ if runner != "grok":
             extra = ["--gain", "--repeat"]
         if args.readers:
             extra = ["--readers"]
+        if args.strength:
+            runner, extra = "strength", []
         if args.preference:
             runner, extra = "preference", ["/kaggle/input"]
     if args.rescore:
