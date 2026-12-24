@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 24 allocation study.** In [two archived replays](#repeat-aware-allocation),
+training on more pairs and rewarding repeat removal reduced the total
+number of repeated pairs. More passages contained at least one repeat.
+The new test measures both effects at fixed refinement strength.
+
 **December 24 strength results.** [Fixed scaling](#refinement-strength-results)
 reduced GPT-2 and Pythia loss on both T4s and removed 1,511 repeated
 word pairs across 19,200 drafts. Throughput was essentially unchanged.
@@ -1501,6 +1506,104 @@ worker archives are
 
 * `worker0.zip` — `844bf7734ce6e295eb8c609fb849d1f6c667fa3fdae0a35047e6b0036d8d3f33`
 * `worker1.zip` — `cbe265fc5f6a378f2ebb86eab811a6e8f04afb83036a088d9e5ce2028eb2807d`
+
+### Repeat-aware allocation
+
+**Development, December 24.** Can we reduce the repeat rate by changing
+which eight rows get the final pass? The [strength audit](#refinement-strength-results)
+found 78.1% of the remaining repeated pairs on skipped drafts. The
+selector must predict the benefit before decoding. It never sees
+the words or either scorer at generation time.
+
+Keep the original 1,153 features and ridge penalties. Combine the
+4,096 TinyStories training pairs from gain-repeat v1 with the 16,384
+from transfer-gain v1. The original fit used only the first set.
+The expanded fit uses all 20,480 pairs to predict the decrease in GPT-2
+passage loss per token. For the balanced fit add 0.05 times the decrease
+in the count of repeated word pairs separated by spaces or tabs. Both
+differences are direct minus refined. One saved pair therefore has
+the same weight in this training target as 0.05 nats/token of loss
+reduction. Both targets use archived unit-strength outputs.
+
+The [development replay](results/tinystories/gain-repeat-v1/allocation.json)
+uses the 8,320 evaluation drafts in each archive, excluding calibration.
+These drafts informed the choice of weight. We explored weights from
+0 to 1, repeat-only targets, a term for the presence of any repeat,
+both feature sets and both training sizes. Repeat-only selection
+worsened both loss estimates on both archives. We chose 0.05 to retain
+positive loss gains while removing more pairs than the expanded fit.
+
+| Archive | Selector | Repeated pairs | Affected passages | GPT-2 gain | Pythia gain |
+|---|---|---:|---:|---:|---:|
+| gain-repeat | Original | 24,084 | 7,091 | — | — |
+| gain-repeat | Expanded | 23,807 | 7,120 | 0.00469 | 0.00489 |
+| gain-repeat | Balanced | 23,517 | 7,147 | 0.00375 | 0.00342 |
+| transfer-gain | Original | 23,771 | 7,119 | — | — |
+| transfer-gain | Expanded | 23,494 | 7,097 | 0.00500 | 0.00406 |
+| transfer-gain | Balanced | 23,190 | 7,138 | 0.00462 | 0.00387 |
+
+Gains are mean nats/token saved against the original fit. Balanced
+removed 1,148 pairs across the archives but left 75 more affected
+passages. Expanded had the best loss estimates. With both branches
+visible after decoding, choosing eight rows to minimize repeated
+pairs would leave 18,747 and 18,444 pairs respectively. This bound
+ignores losses and uses information unavailable at decision time.
+
+#### Fresh allocation protocol
+
+**Fixed before submission on December 24.** Use the released TinyStories
+checkpoint, FP32, unrestricted temperature 1, eight sampled levels,
+no editor or cleanup. Use seeds 62000–62599 and 63000–63599 on two
+T4s, 600 batches of 16 per device, for 19,200 drafts. Exclude warmup.
+Rotate the five policies through every timing position 120 times per
+device, reversing order on worker 1. All three selectors use the
+same fixed multiplier 1.1298460161182238 on the level-twelve mean
+update of exactly eight rows. Each also pays for sampling, ranking,
+decoding and text conversion. The other two policies skip all rows
+or refine all 16 at fixed strength. They supply the two possible
+outputs and the hindsight bound at eight passes per batch.
+
+**Primary decision.** Compare balanced against original. Require all
+of the following.
+
+* The adjacent repeat rate (pairs separated by spaces or tabs divided
+  by all adjacent word pairs), mean GPT-2 loss on the first 128 tokens
+  and mean Pythia-410M loss on the full excerpt must all fall on each
+  GPU. The pooled lower 95% bound on each reduction must exceed zero.
+* The observed share of affected passages may rise by at most one
+  percentage point. This tolerance was chosen after the development
+  replay. Report its change and interval even when the test passes.
+  First-80-word Distinct-3 may fall by at most 0.2 percentage points
+  on drafts reaching 80 words in all five arms.
+* Mean batch time ratios must be in [0.98, 1.02] on both devices.
+  Require matching draft hashes, verified rankings and exact text
+  and end-token agreement with the corresponding full branches for
+  both policies in a comparison.
+
+Use 10,000 paired whole-batch bootstrap draws within device, seed
+20261235. Report expanded versus original and balanced versus expanded
+as exploratory controls to separate the effects of more training data
+and the repeat target. A win against original alone cannot establish
+that the repeat target improved the loss. This test leaves the frozen
+reader comparison unchanged.
+
+Run `python tests/fit_allocation.py results/tinystories` to check both
+fits against the archived inputs and reproduce the replay. Run
+`python tests/check_strength.py --allocation --smoke` on CPU and
+`python kaggle/package_tinystories.py --allocation` to build the private
+script. After extracting the two worker archives into separate
+`worker0` and `worker1` directories, audit with
+`python tests/check_strength.py --allocation <run-folder>`.
+
+**Submission.** On CPU, seed 612311 reproduced all 2,048 output IDs per
+policy against independently decoded branches. The three selectors each
+refined eight rows. Both scorers and the branch audit passed on 32
+distinct texts. [Private allocation v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-allocation)
+was queued December 24 on two T4s with a 5,400-second cap. Paid scaling
+was disabled and 4.04 free hours were available before submission. The
+normalized local and remote source SHA-256 matched at
+`e9430d6f74f773764b9caac14d13e192f26a4659a11300b53b42d8beb2099bfa`.
+GPU results are pending.
 
 ### Preference prediction protocol
 

@@ -1,0 +1,52 @@
+{
+  "gain-repeat-v1": {
+    "drafts": 8320,
+    "minimum_pairs": 18747,
+    "original": {
+      "space_repeats": 24084,
+      "affected": 7091,
+      "changed": 0,
+      "gpt2_gain": 0.0,
+      "pythia_gain": 0.0
+    },
+    "expanded": {
+      "space_repeats": 23807,
+      "affected": 7120,
+      "changed": 1258,
+      "gpt2_gain": 0.004691390613397417,
+      "pythia_gain": 0.004893710968475907
+    },
+    "balanced": {
+      "space_repeats": 23517,
+      "affected": 7147,
+      "changed": 1326,
+      "gpt2_gain": 0.0037522260615706843,
+      "pythia_gain": 0.003421146306340763
+    }
+  },
+  "transfer-gain-v1": {
+    "drafts": 8320,
+    "minimum_pairs": 18444,
+    "original": {
+      "space_repeats": 23771,
+      "affected": 7119,
+      "changed": 0,
+      "gpt2_gain": 0.0,
+      "pythia_gain": 0.0
+    },
+    "expanded": {
+      "space_repeats": 23494,
+      "affected": 7097,
+      "changed": 1240,
+      "gpt2_gain": 0.005004684647078831,
+      "pythia_gain": 0.0040627437611668125
+    },
+    "balanced": {
+      "space_repeats": 23190,
+      "affected": 7138,
+      "changed": 1282,
+      "gpt2_gain": 0.0046217641519599294,
+      "pythia_gain": 0.00387265089416815
+    }
+  }
+}

@@ -322,6 +322,17 @@ Use the original selector with fixed scaling for future automatic tests.
 Keep the confirmatory reader comparison unchanged. Its milestone remains
 open.
 
+**December 24 [allocation study](TINYSTORIES.md#repeat-aware-allocation).**
+On two previously examined TinyStories archives, increasing the fit
+from 4,096 to 20,480 training pairs improved both loss estimates.
+Rewarding repeat removal as well saved 1,148 pairs relative to the
+original selector but left 75 more passages with at least one repeat.
+These replays informed the weighting. Test the three frozen selectors
+on 19,200 new drafts with fixed strength. Compare their actual timings
+and measure how many repeats could be avoided at eight passes per batch
+if both possible outputs were known. This follow-up does not satisfy
+the confirmatory reader milestone.
+
 ## Compute and submission
 
 Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on

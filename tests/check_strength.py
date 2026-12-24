@@ -12,6 +12,7 @@ from check_transfer import check_manifest, check_score, read, ts
 from analyze_repeats import summarize as repeats
 from check_adaptive import ranks
 from check_diversity import trigrams
+from check_compact import minimum_total
 from check_transfer_timing import pythia_groups
 from check_routing import losses, paired, passes, totals
 import gain
@@ -20,49 +21,69 @@ import strength as s
 import transfer_timing as t
 
 
-def check_plan():
-    assert t.BATCH == 16 and len(s.ARMS) == 6 and s.PLAN.test == 600
+def check_plan(allocation=False):
+    plan = s.ALLOCATION if allocation else s.PLAN
+    assert t.BATCH == 16 and plan.test == 600 and plan.calibration == 0
+    assert len(set(plan.policies)) == len(plan.policies) == (5 if allocation else 6)
     seen = set()
     for worker in (0, 1):
-        seen.update(t.reader_plan().seeds(worker) + gain.training_seeds(worker, True))
+        seen.update(t.reader_plan().seeds(worker))
+        for repeat in (False, True):
+            seen.update(gain.training_seeds(worker, repeat))
+            seen.update(t.plan(repeat, gain=True).seeds(worker))
+        if allocation:
+            seen.update(s.PLAN.seeds(worker))
     for worker in (0, 1):
-        seeds = s.PLAN.seeds(worker)
+        seeds = plan.seeds(worker)
         assert seen.isdisjoint(seeds) and len(set(seeds)) == 600
         seen.update(seeds)
-        orders = [s.PLAN.order(worker, i) for i in range(len(seeds))]
+        orders = [plan.order(worker, i) for i in range(len(seeds))]
         for column in zip(*orders, strict=True):
-            assert all(column.count(name) == 100 for name in s.ARMS)
-    s.parameters()
+            assert all(column.count(name) == len(seeds)//len(plan.policies) for name in plan.policies)
+    params = s.allocation_params() if allocation else s.parameters()
+    assert len(params) == (3 if allocation else 2)
     print("Frozen fits and disjoint, balanced schedules verified.", flush=True)
 
 
-def check_batches(groups, features, seeds):
-    params = s.parameters()
+def check_batches(groups, features, seeds, *, allocation=False):
+    params = s.allocation_params() if allocation else s.parameters()
+    plan = s.ALLOCATION if allocation else s.PLAN
+    assert set(groups) == set(plan.policies)
     assert features.shape == (len(seeds)*16, 1153) and features.dtype == np.float32
     assert np.isfinite(features).all() and (features[:, 385:] >= 0).all()
     assert features[:, 0].min() >= 0 and features[:, 0].max() <= np.log(4096)+1e-5
-    hashes = [m["draft_sha256"] for m in groups["original_unit"]["timings"]]
+    hashes = [m["draft_sha256"] for m in groups[plan.policies[0]]["timings"]]
     assert len(set(hashes)) == len(seeds) and all(re.fullmatch("[a-f0-9]{64}", h) for h in hashes)
     skipped, scored = {}, {}
-    for name, (rule, step) in s.ARMS.items():
+    for name in plan.policies:
+        rule, step = (name, "fixed") if allocation else s.ARMS[name]
         rows, times = groups[name]["rows"], groups[name]["timings"]
         assert [m["seed"] for m in times] == seeds
         assert [m["draft_sha256"] for m in times] == hashes
         assert all(m["count"] == 16 and 0 < m["seconds"] < np.inf for m in times)
         assert [(p["seed"], p["index"]) for p in rows] == [(seed, i) for seed in seeds for i in range(16)]
-        mean, std, coef = params[rule]
-        scores = np.asarray([m["ranking"] for m in times])
-        expected = (features[:, :len(mean)]-mean)/std @ coef
-        np.testing.assert_allclose(scores, expected.reshape(-1, 16), atol=1e-5, rtol=1e-5)
-        unit = groups[rule+"_unit"]["timings"]
-        np.testing.assert_array_equal(scores, [m["ranking"] for m in unit])
-        np.testing.assert_array_equal([p["refined"] for p in rows], ranks(scores) < 8)
+        if name in ("direct", "mean12"):
+            assert all("ranking" not in m for m in times)
+            assert all(p["refined"] == int(name == "mean12") for p in rows)
+        else:
+            mean, std, coef = params[rule]
+            scores = np.asarray([m["ranking"] for m in times])
+            expected = (features[:, :len(mean)]-mean)/std @ coef
+            np.testing.assert_allclose(scores, expected.reshape(-1, 16), atol=1e-5, rtol=1e-5)
+            if not allocation:
+                unit = groups[rule+"_unit"]["timings"]
+                np.testing.assert_array_equal(scores, [m["ranking"] for m in unit])
+            np.testing.assert_array_equal([p["refined"] for p in rows], ranks(scores) < 8)
         for i, p in enumerate(rows):
             check_score(p)
             assert type(p["eos"]) is bool and p["scored_tokens"] > 0
             score = (p["scored_tokens"], p["nll"])
             assert scored.setdefault(p["text"].strip(), score) == score
-            if not p["refined"]:
+            if allocation and name in params:
+                branch = "mean12" if p["refined"] else "direct"
+                ref = groups[branch]["rows"][i]
+                p["mismatch"] = (p["text"], p["eos"]) != (ref["text"], ref["eos"])
+            elif not p["refined"]:
                 output = p["text"], p["eos"]
                 assert skipped.setdefault(i, output) == output
         if step == "adaptive":
@@ -77,27 +98,33 @@ def check_batches(groups, features, seeds):
     return set(hashes)
 
 
-def summarize(groups, pythia):
+def summarize(groups, pythia, *, allocation=False):
     """Pool equal-sized devices, resampling the same whole batches within each."""
     stats, repeat_rates, contrasts = {}, {}, {}
-    n = len(groups["original_unit"]["rows"])
+    n = len(groups["original" if allocation else "original_unit"]["rows"])
     eligible = [i for i in range(n) if all(g["rows"][i]["words"] >= 80 for g in groups.values())]
     assert eligible and n % 32 == 0
     batches = n//32
-    rng = np.random.default_rng(20261234)
+    rng = np.random.default_rng(20261235 if allocation else 20261234)
     weights = np.hstack([rng.multinomial(batches, np.full(batches, 1/batches), size=10000)
                          for _ in range(2)])
     weights = np.vstack([np.ones(2*batches), weights])
     seconds = {}
+    by_worker, affected, repeat_counts = {}, {}, {}
     for name, data in groups.items():
         rows = data["rows"]
         rep, counts = repeats(rows)
-        # Post hoc breakdown only. The decision uses the all-draft rates below.
+        # The decision uses the all-draft rates below.
         refined = np.array([p["refined"] for p in rows], dtype=bool)
         rep["space_repeats_by_route"] = dict(refined=int(counts[refined, 1].sum()),
                                              skipped=int(counts[~refined, 1].sum()))
         pairs, spaces = (weights @ counts[:, :2].reshape(-1, 16, 2).sum(1)).T
         repeat_rates[name] = 100 * spaces/pairs
+        if allocation:
+            repeat_counts[name] = counts[:, 1]
+            affected[name] = 100 * (weights @ (counts[:, 1] > 0).reshape(-1, 16).sum(1))/n
+            denom, numer = counts[:, :2].reshape(2, -1, 2).sum(1).T
+            by_worker[name] = 100 * numer/denom
         words, elapsed = totals(data).T
         seconds[name] = elapsed.reshape(2, batches).sum(1)
         first80 = trigrams(ts.words_in(rows[i]["text"])[:80] for i in eligible)
@@ -123,7 +150,28 @@ def summarize(groups, pythia):
                       changed_routes=sum(x["refined"] != y["refined"] for x, y in zip(a["rows"], b["rows"], strict=True)),
                       passed=bool(passes(result) and passes(other) and np.all((.98 <= ratio) & (ratio <= 1.02))
                                   and delta[0] >= 0 and diversity >= -.002))
+        if allocation:
+            changes = affected[candidate]-affected[control]
+            drops = by_worker[control]-by_worker[candidate]
+            result.update(repeat_drop_by_worker_pp=drops.tolist(), affected_change_pp=float(changes[0]),
+                          affected_interval=np.quantile(changes[1:], [.025, .975]).tolist())
+            result["passed"] = bool(result["passed"] and result["repeat_interval"][0] > 0
+                                    and drops.min() > 0 and changes[0] <= 1.
+                                    and result["reference_matches"] == n)
         contrasts[candidate+"_vs_"+control] = result
+
+    if allocation:
+        compare("balanced", "original")
+        compare("expanded", "original")
+        compare("balanced", "expanded")
+        a, b = repeat_counts["direct"], repeat_counts["mean12"]
+        floor = int(minimum_total(a, b))
+        skipped = np.array([not p["refined"] for p in groups["original"]["rows"]])
+        bound = dict(minimum_pairs=floor, original_pairs_above_minimum=int(np.where(skipped, a, b).sum())-floor,
+                     skipped_direct=int(a[skipped].sum()), skipped_if_refined=int(b[skipped].sum()))
+        assert bound["original_pairs_above_minimum"] >= 0
+        return dict(stats=stats, contrasts=contrasts, hindsight=bound,
+                    balanced_passed=contrasts["balanced_vs_original"]["passed"])
 
     for rule in ("original", "compact"):
         compare(rule+"_fixed", rule+"_unit")
@@ -136,30 +184,33 @@ def summarize(groups, pythia):
     return dict(stats=stats, contrasts=contrasts, fixed_passed=fixed, adaptive_passed=adaptive)
 
 
-def analyze(root):
-    pooled = {k: dict(rows=[], timings=[]) for k in s.ARMS}
-    rescored = {k: dict(rows=[], timings=[]) for k in s.ARMS}
+def analyze(root, *, allocation=False):
+    plan = s.ALLOCATION if allocation else s.PLAN
+    pooled = {k: dict(rows=[], timings=[]) for k in plan.policies}
+    rescored = {k: dict(rows=[], timings=[]) for k in plan.policies}
     seen = set()
     for worker in (0, 1):
         folder = root/f"worker{worker}"
-        seeds = s.PLAN.seeds(worker)
+        seeds = plan.seeds(worker)
         meta = check_manifest(folder, worker, seeds, corpus=0)
-        assert meta["fit"] == s.FIT and meta["original"] == t.READER_FIT and meta["compact"] == s.COMPACT_FIT
-        assert meta["orders"] == [list(s.PLAN.order(worker, i)) for i in range(len(seeds))]
+        assert meta["fit"] == s.FIT and meta["original"] == t.READER_FIT
+        digests = s.ALLOCATION_FITS if allocation else dict(compact=s.COMPACT_FIT)
+        assert all(meta[k] == v for k, v in digests.items())
+        assert meta["orders"] == [list(plan.order(worker, i)) for i in range(len(seeds))]
         assert meta["cuda_graph"] is False and 0 < meta["setup_seconds"] < np.inf
-        groups = {name: read(folder/f"{name}.json") for name in s.ARMS}
+        groups = {name: read(folder/f"{name}.json") for name in plan.policies}
         assert all(m["peak_bytes"] > 0 for data in groups.values() for m in data["timings"])
-        hashes = check_batches(groups, np.load(folder/"features.npy", allow_pickle=False), seeds)
+        hashes = check_batches(groups, np.load(folder/"features.npy", allow_pickle=False), seeds, allocation=allocation)
         assert seen.isdisjoint(hashes)
         seen.update(hashes)
         other = pythia_groups(groups, read(folder/"pythia.json"), worker, 0)
         for target, source in ((pooled, groups), (rescored, other)):
-            for name in s.ARMS:
+            for name in plan.policies:
                 for field in ("rows", "timings"):
                     target[name][field].extend(source[name][field])
-    report = summarize(pooled, rescored)
+    report = summarize(pooled, rescored, allocation=allocation)
     ts.save(root/"analysis.json", report)
-    print("Fixed passed", report["fixed_passed"], "adaptive passed", report["adaptive_passed"])
+    print({k: v for k, v in report.items() if k.endswith("_passed")})
 
 
 def check_decision():
@@ -183,9 +234,33 @@ def check_decision():
     shifted = dict(groups, original_fixed=group((2., 2.), (.97, 1.03)))
     assert not summarize(shifted, shifted)["adaptive_passed"]
 
+    # Only the last eight rows in each batch benefit. An oracle should flip all routes.
+    groups = {name: group((2., 2.)) for name in s.ALLOCATION.policies}
+    for name, data in groups.items():
+        for i, row in enumerate(data["rows"]):
+            useful = i % 16 >= 8
+            row["refined"] = dict(direct=False, mean12=True, balanced=useful,
+                                  expanded=not useful, original=not useful)[name]
+            if name not in ("direct", "mean12"):
+                row["mismatch"] = False
+            if useful and not row["refined"]:
+                row.update(nll=3., text="b b "+"a b "*39, adjacent_repeats=1)
+    result = summarize(groups, groups, allocation=True)
+    assert result["balanced_passed"]
+    assert result["hindsight"] == dict(minimum_pairs=0, original_pairs_above_minimum=16,
+                                        skipped_direct=16, skipped_if_refined=0)
+    assert result["contrasts"]["balanced_vs_original"]["changed_routes"] == 32
+    row = groups["balanced"]["rows"][0]
+    row["mismatch"] = True
+    assert not summarize(groups, groups, allocation=True)["balanced_passed"]
+    row["mismatch"] = False
+    for row in groups["balanced"]["rows"][16:24]:
+        row.update(text="b b "+"a b "*39, adjacent_repeats=1)
+    assert not summarize(groups, groups, allocation=True)["balanced_passed"]
+
 
 @torch.inference_mode()
-def smoke():
+def smoke(allocation=False):
     """On CPU compare each actual partial pass to independently decoded full branches."""
     torch.set_num_threads(3)
     _, model, codec, bpe, _ = ts.load_hierarchy("cpu", 1., 1.)
@@ -199,8 +274,10 @@ def smoke():
     runtime = SimpleNamespace(model=model, tokenizer=SimpleNamespace(vqvae=codec), sampling=opts,
                               eos=bpe.eos_token_id, decoder=codec.decoder, pick_tokens=pick,
                               decode=lambda ids: ts.decoded(ids, bpe)["text"])
-    predictors = {k: gain.Predictor(torch.from_numpy(v)) for k, v in s.parameters().items()}
-    seed = 612310
+    plan = s.ALLOCATION if allocation else s.PLAN
+    params = s.allocation_params() if allocation else s.parameters()
+    predictors = {k: gain.Predictor(torch.from_numpy(v)) for k, v in params.items()}
+    seed = 612311 if allocation else 612310
     torch.manual_seed(seed)
     _, draft, _ = t.draft(runtime, model.draw_initial(16), 8, "entropy")
     mean = t.refine(model, codec, runtime.eos, draft, 11, "mean")
@@ -208,12 +285,16 @@ def smoke():
           patch.object(torch.cuda, "synchronize"), patch.object(torch.cuda, "reset_peak_memory_stats"),
           patch.object(torch.cuda, "max_memory_allocated", return_value=0),
           patch.object(t, "refine", wraps=t.refine) as calls):
-        groups, features = s.run_batches(runtime, predictors, 0, [seed])
-        assert [len(c.args[3]) for c in calls.call_args_list] == [8]*6
-    for name, ids in zip(s.PLAN.order(0, 0), tokens, strict=True):
-        _, step = s.ARMS[name]
+        groups, features = s.run_batches(runtime, predictors, 0, [seed], allocation=allocation)
+        expected = [8, 8, 8, 16] if allocation else [8]*6
+        assert [len(c.args[3]) for c in calls.call_args_list] == expected
+    for name, ids in zip(plan.order(0, 0), tokens, strict=True):
+        step = "fixed" if allocation else s.ARMS[name][1]
         record, = groups[name]["timings"]
-        idx = np.argsort(-np.asarray(record["ranking"]), kind="stable")[:8]
+        if name in ("mean12", "direct"):
+            idx = np.arange(16 if name == "mean12" else 0)
+        else:
+            idx = np.argsort(-np.asarray(record["ranking"]), kind="stable")[:8]
         target = draft.clone()
         if step == "adaptive":
             energy = (mean[idx]-draft[idx]).double().square().mean((1, 2)).numpy()
@@ -223,9 +304,11 @@ def smoke():
             scale = 1. if step == "unit" else s.FIT["scale"]
         target[idx] = mean[idx] if step == "unit" else torch.lerp(draft[idx], mean[idx], scale)
         assert torch.equal(ids, codec.decoder(target).argmax(-1)), name
-    print("All six partial passes matched full-branch token IDs.", flush=True)
+    print("All", len(tokens), "arms matched full-branch token IDs.", flush=True)
     s.score_gpt2(groups, "cpu")
-    check_batches(groups, features, [seed])
+    check_batches(groups, features, [seed], allocation=allocation)
+    if allocation:
+        assert not any(p["mismatch"] for k in params for p in groups[k]["rows"])
     report = rescore.score_policies(groups, 0, 0, device="cpu")
     pythia = pythia_groups(groups, report, 0, 0)
     assert np.isfinite([losses(group) for group in pythia.values()]).all()
@@ -235,11 +318,12 @@ def smoke():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--allocation", action="store_true")
     parser.add_argument("root", nargs="?", type=Path)
     args = parser.parse_args()
-    check_plan()
+    check_plan(args.allocation)
     check_decision()
     if args.smoke:
-        smoke()
+        smoke(args.allocation)
     if args.root:
-        analyze(args.root)
+        analyze(args.root, allocation=args.allocation)

@@ -102,7 +102,8 @@ def draft(runtime, initial, depth, rule):
 
 def generate(runtime, initial, policy, predictor=None, *, adjust=None):
     """Only the chosen rows go through the extra level. Decode once per batch."""
-    if (policy not in REPEAT and policy != "gain12_8") or (adjust is not None and policy != "gain12_8"):
+    if (policy not in REPEAT and policy != "gain12_8") or (
+            adjust is not None and policy not in ("gain12_8", "mean12")):
         raise ValueError(policy)
     rule, level, count = ROUTES.get(policy, (None, None, None))
     model, codec = runtime.model, runtime.tokenizer.vqvae
@@ -110,7 +111,8 @@ def generate(runtime, initial, policy, predictor=None, *, adjust=None):
     codes, z, ranking = draft(runtime, initial, depth, "entropy" if rule == "gain" else rule)
     selected = None
     if policy in MEAN_LEVELS:
-        z = refine(model, codec, runtime.eos, z, MEAN_LEVELS[policy]-1, "mean")
+        updated = refine(model, codec, runtime.eos, z, MEAN_LEVELS[policy]-1, "mean")
+        z = updated if adjust is None else adjust(z, updated)
     elif rule:
         if rule == "random":
             ranking = torch.rand(len(z), device=z.device)
