@@ -104,7 +104,7 @@ def check_timing(model, codec, eos, options):
     refined = [dict(nll=0., scored_tokens=1)]*16
     params = gain.fit(features.numpy(), direct, refined)
     predictor = gain.Predictor(torch.from_numpy(params))
-    for policy in (*timing.REPEAT, "gain12_8"):
+    for policy in (*timing.REPEAT, "gain12_8", "small12_8"):
         torch.set_rng_state(state)
         with patch.object(timing, "refine", wraps=t.refine) as calls:
             ids, prefix, selected, ranking = timing.generate(runtime, initial, policy, predictor)
@@ -147,7 +147,7 @@ def check_timing(model, codec, eos, options):
 def check_manifest(folder, worker, seeds, *, corpus=None):
     corpus = worker if corpus is None else corpus
     meta = read(folder/"manifest.json")
-    assert meta["worker"] == worker and meta["task"] == t.TASKS[corpus]
+    assert meta["worker"] == worker and meta["task"] == t.CHECKPOINTS[corpus]
     assert meta["batch"] == 16 and meta["seeds"] == seeds
     assert meta["revisions"] == ts.REVISIONS and meta["dtype"] == "fp32"
     assert "T4" in meta["hardware"]
@@ -158,7 +158,7 @@ def check_manifest(folder, worker, seeds, *, corpus=None):
     assert meta["config_sha256"] in {hashlib.sha256(data).hexdigest()
                                      for data in (config, config.replace(b"\n", b"\r\n"))}
     assert meta["bert_revision"] == (t.BERT_REVISION if corpus else None)
-    assert meta["eos"] == (0, 101)[corpus] and meta["cut_at_eos"] is (corpus == 0)
+    assert meta["eos"] == (101 if corpus else 0) and meta["cut_at_eos"] is (corpus == 0)
     return meta
 
 

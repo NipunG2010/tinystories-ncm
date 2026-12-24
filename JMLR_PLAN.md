@@ -1,6 +1,6 @@
 # When can a model predict which drafts will benefit from more computation?
 
-Research plan, December 24, 2026. These are proposed experiments and
+Research plan, December 25, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -129,6 +129,10 @@ identical texts and the conditional score on differing texts. If the
 result is inconclusive, restrict the paper's claims accordingly.
 
 ### Test a larger generator
+
+The [December 25 protocol](TINYSTORIES.md#lm1b-small-to-medium) fixes
+two independent 4,096-pair medium fits and 7,040 held-out drafts.
+Extra training pairs are reserved for an exploratory learning curve.
 
 Compare [LM1B small and medium](https://huggingface.co/hazyresearch/ncm-checkpoints/tree/main/lm1b)
 with a shared tokenizer. Measure peak memory on one T4 before scheduling

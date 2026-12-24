@@ -31,6 +31,7 @@ ROUTES.update(FULL_ROUTES)
 REPEAT = (*POLICIES, "mean10", "mean11", *FULL_ROUTES)
 GAIN = (*EXPANDED_FIXED, "random12_8", "entropy12_8", "gain12_8")
 ROUTES["gain12_8"] = ("gain", 12, 8)
+ROUTES["small12_8"] = ROUTES["gain12_8"]
 BATCH = adaptive.BATCH
 READER_FIT = "765e88982b474e91464ec094f6cdae5e10778bf7d8c53e1208fadd4a5f353a3a"
 
@@ -102,7 +103,7 @@ def draft(runtime, initial, depth, rule):
 
 def generate(runtime, initial, policy, predictor=None, *, adjust=None, fallback=None):
     """Only the chosen rows go through the extra level. Decode once per batch."""
-    if ((policy not in REPEAT and policy != "gain12_8")
+    if ((policy not in EXPANDED_FIXED and policy not in ROUTES)
             or (adjust is not None and policy not in ("gain12_8", "mean12"))
             or (fallback is not None and policy not in ("gain12_8", "direct"))):
         raise ValueError(policy)
@@ -143,10 +144,8 @@ def draft_hash(codes):
     return hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
 
 
-def train(runtime, worker, out, repeat):
-    """Generate both targets only on disjoint fit seeds, before the timing session."""
-    start = time.perf_counter()
-    seeds = g.training_seeds(worker, repeat)
+def training_pairs(runtime, worker, seeds, reference=None):
+    """Generate both targets on disjoint fit seeds, outside the timing session."""
     direct, refined, features, hashes = [], [], [], []
     for i, seed in enumerate(seeds):
         torch.manual_seed(seed)
@@ -159,15 +158,19 @@ def train(runtime, worker, out, repeat):
             rows.extend(dict(seed=seed, index=j, text=runtime.decode(row)) for j, row in enumerate(ids))
         if (i+1) % 128 == 0:
             print(worker, "training batches", i+1, flush=True)
-    reference = ts.load_transformer("openai-community/gpt2", "cuda")
+    if reference is None:
+        reference = ts.load_transformer("openai-community/gpt2", "cuda")
     for rows in (direct, refined):
         ts.score_rows(rows, "cuda", reference)
-    del reference
-    x = np.concatenate(features)
-    params = g.fit(x, direct, refined)
+    return np.concatenate(features), dict(seeds=seeds, hashes=hashes, direct=direct, refined=refined)
+
+
+def train(runtime, worker, out, seeds):
+    start = time.perf_counter()
+    x, pairs = training_pairs(runtime, worker, seeds)
+    params = g.fit(x, pairs["direct"], pairs["refined"])
     np.save(out/"training.npy", x, allow_pickle=False)
-    ts.save(out/"training.json", dict(seeds=seeds, hashes=hashes, direct=direct, refined=refined,
-                                      params=params.tolist(), seconds=time.perf_counter()-start))
+    ts.save(out/"training.json", dict(**pairs, params=params.tolist(), seconds=time.perf_counter()-start))
     return g.Predictor(torch.from_numpy(params).cuda())
 
 
@@ -195,28 +198,15 @@ def measure(runtime, seed, policy, predictor=None, *, adjust=None, fallback=None
     return rows, timing
 
 
-@torch.inference_mode()
-def main(out, worker, repeat=False, gain=False, readers=False):
+def run_batches(runtime, worker, out, study, predictors, corpus, warmup, **metadata):
     import transformers
 
-    if readers and (repeat or gain):
-        raise ValueError("Reader study uses a frozen fit")
-    out.mkdir(exist_ok=False)
-    corpus = 0 if readers else worker
-    runtime = transfer.load(corpus)
-    transfer.batch(runtime, 42000+worker, 2, verify=True)
-    study = reader_plan() if readers else plan(repeat, gain)
-    if readers:
-        predictor = g.Predictor(torch.from_numpy(reader_params()).cuda())
-    else:
-        predictor = train(runtime, worker, out, repeat) if gain else None
     for name in study.policies:
-        measure(runtime, 42002+worker, name, predictor)
+        measure(runtime, warmup, name, predictors.get(name))
     batch_seeds = study.seeds(worker)
-    ts.save(out/"manifest.json", dict(worker=worker, task=transfer.TASKS[corpus],
-            reader_fit=READER_FIT if readers else None,
+    ts.save(out/"manifest.json", dict(worker=worker, task=transfer.CHECKPOINTS[corpus], **metadata,
             seeds=batch_seeds, calibration=study.calibration, batch=BATCH,
-            repeat=repeat, gain=gain, orders=[study.order(worker, i) for i in range(len(batch_seeds))],
+            orders=[study.order(worker, i) for i in range(len(batch_seeds))],
             torch=torch.__version__, transformers=transformers.__version__,
             hardware=torch.cuda.get_device_name(), dtype="fp32", cuda_graph=False,
             revisions=ts.REVISIONS, bert_revision=transfer.BERT_REVISION if corpus else None,
@@ -227,6 +217,7 @@ def main(out, worker, repeat=False, gain=False, readers=False):
     for i, seed in enumerate(batch_seeds):
         hashes = set()
         for name in study.order(worker, i):
+            predictor = predictors.get(name)
             rows, timing = measure(runtime, seed, name, predictor)
             if name == "gain12_8":
                 features.append(predictor.last.cpu().numpy())
@@ -237,8 +228,27 @@ def main(out, worker, repeat=False, gain=False, readers=False):
             raise RuntimeError(f"Different eight-level drafts at seed {seed}")
         if (i+1) % 32 == 0:
             print(worker, "paired batches", i+1, flush=True)
-    if gain or readers:
+    if features:
         np.save(out/"features.npy", np.concatenate(features), allow_pickle=False)
+    return groups
+
+
+@torch.inference_mode()
+def main(out, worker, repeat=False, gain=False, readers=False):
+    if readers and (repeat or gain):
+        raise ValueError("Reader study uses a frozen fit")
+    out.mkdir(exist_ok=False)
+    corpus = 0 if readers else worker
+    runtime = transfer.load(corpus)
+    transfer.batch(runtime, 42000+worker, 2, verify=True)
+    study = reader_plan() if readers else plan(repeat, gain)
+    predictors = {}
+    if readers:
+        predictors["gain12_8"] = g.Predictor(torch.from_numpy(reader_params()).cuda())
+    elif gain:
+        predictors["gain12_8"] = train(runtime, worker, out, g.training_seeds(worker, repeat))
+    groups = run_batches(runtime, worker, out, study, predictors, corpus, 42002+worker,
+                         reader_fit=READER_FIT if readers else None, repeat=repeat, gain=gain)
     del runtime
     reference = ts.load_transformer("openai-community/gpt2", "cuda")
     for name, data in groups.items():

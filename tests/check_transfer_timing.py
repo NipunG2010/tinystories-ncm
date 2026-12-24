@@ -18,9 +18,10 @@ import judge
 import rescore
 
 
-def check_gain(folder, worker, groups, repeat=False):
+def check_gain(folder, corpus, groups, repeat=False, *, seeds=None):
     training = read(folder/"training.json")
-    seeds = g.training_seeds(worker, repeat)
+    if seeds is None:
+        seeds = g.training_seeds(corpus, repeat)
     assert training["seeds"] == seeds and 0 < training["seconds"] < np.inf
     hashes = training["hashes"]
     assert len(hashes) == len(set(hashes)) == len(seeds)
@@ -39,7 +40,7 @@ def check_gain(folder, worker, groups, repeat=False):
         x = np.load(folder/file, allow_pickle=False)
         assert x.shape == (batches*t.BATCH, 1153) and x.dtype == np.float32
         assert np.isfinite(x).all() and (x[:, 385:] >= 0).all()
-        assert 0 <= x[:, 0].min() and x[:, 0].max() <= np.log((4096, 8192)[worker])+1e-5
+        assert 0 <= x[:, 0].min() and x[:, 0].max() <= np.log(8192 if corpus else 4096)+1e-5
         return x
 
     x = matrix("training.npy", len(seeds))
@@ -59,10 +60,14 @@ def check_gain(folder, worker, groups, repeat=False):
 def audit(folder, worker, repeat=False, gain=False, *, readers=False):
     study = t.reader_plan() if readers else t.plan(repeat, gain)
     corpus = 0 if readers else worker
-    seeds = study.seeds(worker)
-    meta = check_manifest(folder, worker, seeds, corpus=corpus)
+    meta = check_manifest(folder, worker, study.seeds(worker), corpus=corpus)
     assert meta.get("reader_fit") == (t.READER_FIT if readers else None)
     assert meta.get("repeat", False) is repeat and meta.get("gain", False) is gain
+    return audit_groups(folder, worker, study, corpus, meta)
+
+
+def audit_groups(folder, worker, study, corpus, meta):
+    seeds = study.seeds(worker)
     assert meta["cuda_graph"] is False and meta["calibration"] == study.calibration
     assert meta["orders"] == [list(study.order(worker, i)) for i in range(len(seeds))]
     groups = {}
@@ -89,7 +94,7 @@ def audit(folder, worker, repeat=False, gain=False, *, readers=False):
         scores = np.array([m["ranking"] for m in times])
         assert scores.shape == (len(seeds), t.BATCH) and np.isfinite(scores).all()
         if rule == "entropy":
-            assert 0 <= scores.min() and scores.max() <= np.log((4096, 8192)[corpus])+1e-5
+            assert 0 <= scores.min() and scores.max() <= np.log(8192 if corpus else 4096)+1e-5
         elif rule == "margin":
             assert scores.max() <= 0
         elif rule == "random":
@@ -165,11 +170,12 @@ def judge_results(groups, report, worker):
                 preference=float(scores.mean()), interval=np.quantile(draws, [.025, .975]).tolist())
 
 
-def evaluate(groups, worker, *, expanded=False, gain=False, readers=False):
+def evaluate(groups, worker, *, expanded=False, gain=False, readers=False, study=None):
     # Calibrate the time budget and fixed mixture without using held-out rows.
     if readers:
         gain = True
-    study = t.reader_plan() if readers else t.plan(expanded, gain)
+    if study is None:
+        study = t.reader_plan() if readers else t.plan(expanded, gain)
     groups = {k: groups[k] for k in study.policies}
     controls = t.EXPANDED_FIXED if expanded or gain else t.FIXED
     cut = study.calibration*t.BATCH
@@ -218,12 +224,14 @@ def evaluate(groups, worker, *, expanded=False, gain=False, readers=False):
         random_ok = passes(comparisons[random])
         fixed_ok = fixed is not None and passes(fixed) and not faster
         return dict(calibration=calibration, **({} if expanded or gain else summary),
-                    **{"gain_vs" if selector == "gain12_8" else "entropy_vs": comparisons},
+                    **{"gain_vs" if t.ROUTES[selector][0] == "gain" else "entropy_vs": comparisons},
                     faster_lower_loss=faster,
                     fixed_mixture=fixed, random_passed=random_ok, fixed_passed=fixed_ok,
                     passed=random_ok and fixed_ok)
 
     if gain:
+        if "small12_8" in groups:
+            summary["small"] = at_budget("small12_8", "random12_8", "entropy12_8", "gain12_8")
         learned = at_budget("gain12_8", "random12_8", "entropy12_8")
         learned["entropy_passed"] = passes(learned["gain_vs"]["entropy12_8"])
         learned["passed"] = learned["passed"] and learned["entropy_passed"]

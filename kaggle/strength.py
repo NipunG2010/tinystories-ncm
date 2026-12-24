@@ -10,6 +10,7 @@ import torch
 import gain
 import rescore
 import tinystories as ts
+from tinystories import score_gpt2
 import transfer
 import transfer_timing as timing
 
@@ -178,17 +179,6 @@ def run_batches(runtime, predictors, worker, seeds, *, plan=PLAN, local=None):
         if (i+1) % 30 == 0:
             print(worker, "paired batches", i+1, flush=True)
     return groups, np.concatenate(features)
-
-
-def score_gpt2(groups, device):
-    """Assign identical scores to identical texts, including all skipped rows."""
-    scores = {p["text"].strip(): dict(text=p["text"].strip())
-              for group in groups.values() for p in group["rows"]}
-    ts.score_rows(list(scores.values()), device, ts.load_transformer("openai-community/gpt2", device))
-    for group in groups.values():
-        for row in group["rows"]:
-            score = scores[row["text"].strip()]
-            row.update({k: score[k] for k in ("words", "adjacent_repeats", "scored_tokens", "nll")})
 
 
 @torch.no_grad()

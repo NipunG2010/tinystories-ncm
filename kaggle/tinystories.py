@@ -354,6 +354,17 @@ def score_rows(rows, device, reference):
                    adjacent_repeats=sum(a == b for a, b in zip(words, words[1:])))
 
 
+def score_gpt2(groups, device):
+    """Assign identical scores to identical texts, including all skipped rows."""
+    scores = {p["text"].strip(): dict(text=p["text"].strip())
+              for group in groups.values() for p in group["rows"]}
+    score_rows(list(scores.values()), device, load_transformer("openai-community/gpt2", device))
+    for group in groups.values():
+        for row in group["rows"]:
+            score = scores[row["text"].strip()]
+            row.update({k: score[k] for k in ("words", "adjacent_repeats", "scored_tokens", "nll")})
+
+
 def score(out, device, reference=None, controls=None):
     model, tokenizer = reference or load_transformer("openai-community/gpt2", device)
     report = {}

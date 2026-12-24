@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 25 [LM1B size test](#lm1b-small-to-medium).** Test whether
+the LM1B small selector still identifies useful passes on medium drafts
+with the same tokenizer. The comparison uses two independent medium
+fits. The prediction and sample size are fixed before submission.
+
 **December 24 [transfer analysis](#why-does-transfer-fail).** On 33,280
 archived drafts, a selector learned on LM1B picked the less useful half
 to refine on TinyStories. In the other direction it picked the better
@@ -1307,6 +1312,70 @@ twice on 82 and the second twice on 9. On 760 differing LM1B pairs
 the corresponding counts were 303 and 15. The rest of the order
 changes involved a tie in one presentation. This position sensitivity
 limits what the automated preferences can tell us about reader quality.
+
+### LM1B small to medium
+
+**Protocol, December 25.** Hold the LM1B dataset, 384-channel tokenizer,
+decoding settings and eight-of-sixteen decision fixed. Use the released
+[24-layer generator](runtime/config/eval/lm1b-medium.yaml) in FP32 on
+both T4s. Verify levels 9–12 against cached decoding, then measure the
+peak allocation of a full 16-row batch separately on each device before
+fitting. Stop above 85% of that device's memory.
+
+Freeze the [small fit](kaggle/selector_lm1b_small.json) from the
+[4,096-pair replication](#smaller-fit-results), including its feature
+normalization. Fit one new ridge predictor per T4 on 4,096 paired
+medium drafts with GPT-2 labels. Use the original unscaled mean pass.
+Keep calibration, test and fit seeds disjoint. Each seed gives 16 drafts.
+
+| Device | Medium fit | Calibration | Test |
+|---|---|---|---|
+| 0 | 75000–75255 | 77000–77043 | 77044–77263 |
+| 1 | 76000–76255 | 78000–78043 | 78044–78263 |
+
+Time the same ten policies as in the replication plus the frozen small
+selector. Rotate all eleven policies through every timing position and
+reverse order on the second T4. Hash the draft codes and check actual
+partial-batch texts against the full branches. Calibrate each selector's
+fixed mixture separately by device on GPT-2. Freeze it for both scorers.
+Report actual gains against random, entropy and the mixture, time ratios,
+faster fixed policies with lower loss, mismatches, repeats and Distinct-3
+on common 80-word excerpts.
+
+**Primary prediction.** Pool 440 test batches (7,040 drafts). For each
+selector compute the ranking advantage on the full branches as the mean
+of `(selected − 0.5) × (direct loss − mean12 loss)`. Test the small
+selector's advantage, the medium minus small advantage, and the medium
+selector's actual gain over its calibrated mixture. Use GPT-2 and
+Pythia-410M, common scoreable rows per scorer and 10,000 paired whole-batch
+bootstrap draws stratified by device (NumPy seed 20261225). Require all
+six lower 95% bounds above zero and mean medium-to-mixture time ratios
+within 0.98–1.02 on each device. Report device estimates separately.
+Intervals condition on the fitted models and calibration. This tests
+transfer between two checkpoints, leaving a scaling law untested.
+
+**Separate learning curve.** After writing each primary archive, use
+remaining time to collect additional GPT-2 training pairs in blocks of
+512. Seeds start at 80000 and 90000. Use only complete blocks in order.
+Refit on nested training prefixes and report the ranking advantage on
+the original test branches as exploratory, keeping the primary fits and
+test size fixed. Stop early enough to compress the outputs.
+
+Build with `python kaggle/package_tinystories.py --medium`. The
+[runner](kaggle/medium.py) writes `worker0.zip` and `worker1.zip` plus
+separate `extra0.zip` and `extra1.zip` if time permits.
+Extract each into a same-named directory under the run folder and use
+`python tests/check_medium.py <run-folder>`. Report the exploratory
+curve at powers of two starting at 4,096 pairs and at the last complete
+block on each T4.
+
+[Private medium v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-medium)
+was submitted December 25 with an 8,760-second cap. Kaggle reported
+8,765 free seconds, zero reservations and paid scaling disabled.
+The remote script matched the tested package after normalizing line
+endings and trimming outer whitespace (SHA-256
+`4e42372b20da8bf8d8d23e14504b6d779c448f3192b4318258a6e364e8d5b473`).
+Kaggle reported it running. Results await audit.
 
 ### Compact selector replay
 

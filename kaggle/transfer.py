@@ -17,6 +17,8 @@ from utils.generation import Generator
 
 
 TASKS = ("tinystories", "lm1b-small")
+CHECKPOINTS = (*TASKS, "lm1b-medium")
+MEDIUM = CHECKPOINTS.index("lm1b-medium")
 BERT = "google-bert/bert-base-uncased"
 BERT_REVISION = "86b5e0934494bd15c9632b12f734a8a67f723594"
 BRANCHES = ("direct", "mean9", "mean12", "sample9", "sample12")
@@ -29,7 +31,7 @@ def seeds(worker):
 
 
 def config_path(worker):
-    return ts.CONFIG.with_name(TASKS[worker]+".yaml")
+    return ts.CONFIG.with_name(CHECKPOINTS[worker]+".yaml")
 
 
 def load(worker):
@@ -38,7 +40,8 @@ def load(worker):
         folder = ts.hierarchy_files(cfg)["generator"].parent
     else:
         repo = "hazyresearch/ncm-checkpoints"
-        folder = ts.fetch(repo, "lm1b/small/generator.pt").parent
+        size = CHECKPOINTS[worker].removeprefix("lm1b-")
+        folder = ts.fetch(repo, f"lm1b/{size}/generator.pt").parent
         ts.fetch(repo, "lm1b/tokenizer.pt")
         for filename in ("config.json", "vocab.txt", "tokenizer.json", "tokenizer_config.json"):
             path = hf_hub_download(BERT, filename, revision=BERT_REVISION,
@@ -47,7 +50,7 @@ def load(worker):
     options = SimpleNamespace(kv_cache=True, resize_matmul=False, compile=False,
                               cuda_graphs=False, precision="fp32")
     runtime = Generator(cfg, folder, options, trajectory=True)
-    if (runtime.eos != (0, 101)[worker] or runtime.cut_at_eos != (worker == 0)
+    if (runtime.eos != (101 if worker else 0) or runtime.cut_at_eos != (worker == 0)
             or runtime.model.levels[7] != 64 or len(runtime.model.levels) != 12):
         raise ValueError("Unexpected generation settings")
     runtime.initial_probabilities = runtime.initial_probabilities.cpu()
