@@ -1,0 +1,678 @@
+{
+  "stats": {
+    "original_unit": {
+      "drafts": 19200,
+      "gpt2": 3.4697943581444672,
+      "pythia": 3.1949916060308565,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964409,
+        "all_repeats": 66503,
+        "space_repeats": 55162,
+        "other_repeats": 11341,
+        "space_pct": 2.8080710279783894,
+        "affected": 16362,
+        "space_repeats_by_route": {
+          "refined": 13234,
+          "skipped": 41928
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 515090,
+        "repeated_within": 13783,
+        "shared": 968649,
+        "distinct3": 0.34396155782686333
+      },
+      "matched": 19199,
+      "mean_words": 103.31296875,
+      "eos": 82,
+      "words_per_second": 4456.163579488893,
+      "median_ms": 356.02866549999135,
+      "p95_ms": 400.5504688999338,
+      "peak_bytes": 747373568
+    },
+    "original_fixed": {
+      "drafts": 19200,
+      "gpt2": 3.4536655396058253,
+      "pythia": 3.17856322675527,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964487,
+        "all_repeats": 65062,
+        "space_repeats": 53651,
+        "other_repeats": 11411,
+        "space_pct": 2.7310437788593154,
+        "affected": 15972,
+        "space_repeats_by_route": {
+          "refined": 11723,
+          "skipped": 41928
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 514094,
+        "repeated_within": 13872,
+        "shared": 969556,
+        "distinct3": 0.3432964590837397
+      },
+      "matched": 19199,
+      "mean_words": 103.31703125,
+      "eos": 82,
+      "words_per_second": 4457.004354861131,
+      "median_ms": 355.8363335000081,
+      "p95_ms": 401.2741920500389,
+      "peak_bytes": 747373568
+    },
+    "original_adaptive": {
+      "drafts": 19200,
+      "gpt2": 3.4536714262288464,
+      "pythia": 3.178557875092572,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964486,
+        "all_repeats": 65052,
+        "space_repeats": 53641,
+        "other_repeats": 11411,
+        "space_pct": 2.7305361300615023,
+        "affected": 15970,
+        "space_repeats_by_route": {
+          "refined": 11713,
+          "skipped": 41928
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 514097,
+        "repeated_within": 13873,
+        "shared": 969552,
+        "distinct3": 0.34329846239320694
+      },
+      "matched": 19199,
+      "mean_words": 103.31697916666667,
+      "eos": 82,
+      "words_per_second": 4455.142099390321,
+      "median_ms": 357.31017350002503,
+      "p95_ms": 400.7383894000043,
+      "peak_bytes": 747373568,
+      "scale_std": 0.0024716379677613607,
+      "scale_range": [
+        1.1190778017044067,
+        1.1355829238891602
+      ]
+    },
+    "compact_unit": {
+      "drafts": 19200,
+      "gpt2": 3.4690301504410113,
+      "pythia": 3.1939572761509853,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964765,
+        "all_repeats": 66174,
+        "space_repeats": 54831,
+        "other_repeats": 11343,
+        "space_pct": 2.7907154290716703,
+        "affected": 16463,
+        "space_repeats_by_route": {
+          "refined": 13497,
+          "skipped": 41334
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 515127,
+        "repeated_within": 13784,
+        "shared": 968611,
+        "distinct3": 0.3439862653102926
+      },
+      "matched": 19199,
+      "mean_words": 103.33151041666666,
+      "eos": 83,
+      "words_per_second": 4458.930042692268,
+      "median_ms": 355.43018699999607,
+      "p95_ms": 400.90426580018175,
+      "peak_bytes": 747373568
+    },
+    "compact_fixed": {
+      "drafts": 19200,
+      "gpt2": 3.452715889161541,
+      "pythia": 3.1773887674198353,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964853,
+        "all_repeats": 64695,
+        "space_repeats": 53289,
+        "other_repeats": 11406,
+        "space_pct": 2.7121112877146536,
+        "affected": 16078,
+        "space_repeats_by_route": {
+          "refined": 11955,
+          "skipped": 41334
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 514078,
+        "repeated_within": 13878,
+        "shared": 969566,
+        "distinct3": 0.34328577476658106
+      },
+      "matched": 19199,
+      "mean_words": 103.33609375,
+      "eos": 83,
+      "words_per_second": 4459.1365174243,
+      "median_ms": 356.8695354999818,
+      "p95_ms": 400.96526660003065,
+      "peak_bytes": 747373568
+    },
+    "compact_adaptive": {
+      "drafts": 19200,
+      "gpt2": 3.452704126794377,
+      "pythia": 3.1773784207760376,
+      "repeats": {
+        "samples": 19200,
+        "word_pairs": 1964847,
+        "all_repeats": 64685,
+        "space_repeats": 53280,
+        "other_repeats": 11405,
+        "space_pct": 2.711661518683134,
+        "affected": 16079,
+        "space_repeats_by_route": {
+          "refined": 11946,
+          "skipped": 41334
+        }
+      },
+      "first80": {
+        "total": 1497522,
+        "unique": 514067,
+        "repeated_within": 13878,
+        "shared": 969577,
+        "distinct3": 0.3432784292985345
+      },
+      "matched": 19199,
+      "mean_words": 103.33578125,
+      "eos": 83,
+      "words_per_second": 4457.931462936543,
+      "median_ms": 357.39969899999835,
+      "p95_ms": 400.59845135001524,
+      "peak_bytes": 747373568,
+      "scale_std": 0.002467123406758662,
+      "scale_range": [
+        1.1194219589233398,
+        1.1357545852661133
+      ]
+    }
+  },
+  "contrasts": {
+    "original_fixed_vs_original_unit": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.0161288185386413,
+        "interval": [
+          0.015424316202599035,
+          0.016820870931271135
+        ]
+      },
+      "gain_by_worker": [
+        0.01649134106952418,
+        0.015766296007758418
+      ],
+      "time_ratio": {
+        "value": 0.9998506734857557,
+        "interval": [
+          0.9988714626893652,
+          1.0006193925671873
+        ]
+      },
+      "throughput_ratio": {
+        "value": 1.0001886769543442,
+        "interval": [
+          0.9994194416117961,
+          1.0011797099485344
+        ]
+      },
+      "identical_texts": 13777,
+      "pythia_gain": {
+        "value": 0.01642837927558655,
+        "interval": [
+          0.015737423509744827,
+          0.017107733540894197
+        ]
+      },
+      "pythia_by_worker": [
+        0.01691053669337879,
+        0.01594622185779432
+      ],
+      "time_ratio_by_worker": [
+        1.0001550994673631,
+        0.9995842324774654
+      ],
+      "distinct3_change": -0.0006650987431236488,
+      "repeat_drop_pp": 0.07702724911907399,
+      "repeat_interval": [
+        0.07211593621721653,
+        0.08206681579983707
+      ],
+      "changed_routes": 0,
+      "passed": true
+    },
+    "original_adaptive_vs_original_fixed": {
+      "paired": 19200,
+      "gain": {
+        "value": -5.886623021264294e-06,
+        "interval": [
+          -6.728651403283491e-05,
+          5.8984231832197756e-05
+        ]
+      },
+      "gain_by_worker": [
+        7.535270763880108e-06,
+        -1.93085168064087e-05
+      ],
+      "time_ratio": {
+        "value": 1.000417497040696,
+        "interval": [
+          0.9996279189160685,
+          1.001457172160274
+        ]
+      },
+      "throughput_ratio": {
+        "value": 0.9995821732889314,
+        "interval": [
+          0.9985458992128058,
+          1.0003706510295178
+        ]
+      },
+      "identical_texts": 19103,
+      "pythia_gain": {
+        "value": 5.351662697841338e-06,
+        "interval": [
+          -5.9647438385197914e-05,
+          7.426095436816441e-05
+        ]
+      },
+      "pythia_by_worker": [
+        3.736035788575782e-05,
+        -2.6657032490075143e-05
+      ],
+      "time_ratio_by_worker": [
+        1.0009488860039957,
+        0.9999521469100318
+      ],
+      "distinct3_change": 2.0033094672577967e-06,
+      "repeat_drop_pp": 0.000507648797813065,
+      "repeat_interval": [
+        4.531665872035129e-05,
+        0.001015223272957677
+      ],
+      "changed_routes": 0,
+      "passed": false
+    },
+    "original_adaptive_vs_original_unit": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.016122931915620035,
+        "interval": [
+          0.015418448911533197,
+          0.01681660392846618
+        ]
+      },
+      "gain_by_worker": [
+        0.01649887634028806,
+        0.01574698749095201
+      ],
+      "time_ratio": {
+        "value": 1.000268108183074,
+        "interval": [
+          0.9990749056687784,
+          1.0014997921885243
+        ]
+      },
+      "throughput_ratio": {
+        "value": 0.9997707714090044,
+        "interval": [
+          0.9985473599175331,
+          1.0009705914990412
+        ]
+      },
+      "identical_texts": 13776,
+      "pythia_gain": {
+        "value": 0.016433730938284395,
+        "interval": [
+          0.01574226092399045,
+          0.017114450976032897
+        ]
+      },
+      "pythia_by_worker": [
+        0.016947897051264545,
+        0.015919564825304242
+      ],
+      "time_ratio_by_worker": [
+        1.0011041326430727,
+        0.9995363992832579
+      ],
+      "distinct3_change": -0.000663095433656391,
+      "repeat_drop_pp": 0.07753489791688706,
+      "repeat_interval": [
+        0.07261432513296301,
+        0.0826000265582249
+      ],
+      "changed_routes": 0,
+      "passed": true
+    },
+    "compact_fixed_vs_compact_unit": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.01631426127946991,
+        "interval": [
+          0.015606030359693313,
+          0.017019543498699455
+        ]
+      },
+      "gain_by_worker": [
+        0.01633687068090396,
+        0.016291651878035853
+      ],
+      "time_ratio": {
+        "value": 0.9999980498197133,
+        "interval": [
+          0.9994955759508566,
+          1.0004807560512774
+        ]
+      },
+      "throughput_ratio": {
+        "value": 1.0000463058917846,
+        "interval": [
+          0.9995572352591013,
+          1.0005497848500642
+        ]
+      },
+      "identical_texts": 13689,
+      "pythia_gain": {
+        "value": 0.016568508731150195,
+        "interval": [
+          0.01587498577675361,
+          0.017272106341142925
+        ]
+      },
+      "pythia_by_worker": [
+        0.016736197535763168,
+        0.01640081992653722
+      ],
+      "time_ratio_by_worker": [
+        1.0003294359982884,
+        0.9997080133313687
+      ],
+      "distinct3_change": -0.0007004905437115183,
+      "repeat_drop_pp": 0.07860414135701665,
+      "repeat_interval": [
+        0.0736401564629578,
+        0.08369081567689868
+      ],
+      "changed_routes": 0,
+      "passed": true
+    },
+    "compact_adaptive_vs_compact_fixed": {
+      "paired": 19200,
+      "gain": {
+        "value": 1.1762367163931734e-05,
+        "interval": [
+          -5.714849837271585e-05,
+          8.215301493531837e-05
+        ]
+      },
+      "gain_by_worker": [
+        -5.075687303234914e-07,
+        2.403230305818696e-05
+      ],
+      "time_ratio": {
+        "value": 1.0002672920312952,
+        "interval": [
+          0.9997079113581993,
+          1.000846529439422
+        ]
+      },
+      "throughput_ratio": {
+        "value": 0.9997297560899855,
+        "interval": [
+          0.999150449820368,
+          1.0002895555109894
+        ]
+      },
+      "identical_texts": 19098,
+      "pythia_gain": {
+        "value": 1.0346643797921861e-05,
+        "interval": [
+          -5.780019805299019e-05,
+          8.005565415924971e-05
+        ]
+      },
+      "pythia_by_worker": [
+        1.766644887116494e-05,
+        3.0268387246787837e-06
+      ],
+      "time_ratio_by_worker": [
+        1.000768543681132,
+        0.9998283128363173
+      ],
+      "distinct3_change": -7.345468046537906e-06,
+      "repeat_drop_pp": 0.000449769031519498,
+      "repeat_interval": [
+        -4.957469343167539e-05,
+        0.0009548119604758543
+      ],
+      "changed_routes": 0,
+      "passed": false
+    },
+    "compact_adaptive_vs_compact_unit": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.016326023646633835,
+        "interval": [
+          0.015619718273923144,
+          0.01703744236327026
+        ]
+      },
+      "gain_by_worker": [
+        0.016336363112173638,
+        0.01631568418109404
+      ],
+      "time_ratio": {
+        "value": 1.0002653413297409,
+        "interval": [
+          0.9997189285198341,
+          1.0008230281600843
+        ]
+      },
+      "throughput_ratio": {
+        "value": 0.9997760494678848,
+        "interval": [
+          0.9992209523056657,
+          1.0003240293515434
+        ]
+      },
+      "identical_texts": 13686,
+      "pythia_gain": {
+        "value": 0.016578855374948114,
+        "interval": [
+          0.015884862018198345,
+          0.01728869031515702
+        ]
+      },
+      "pythia_by_worker": [
+        0.01675386398463433,
+        0.0164038467652619
+      ],
+      "time_ratio_by_worker": [
+        1.0010982328653752,
+        0.999536376298049
+      ],
+      "distinct3_change": -0.0007078360117580562,
+      "repeat_drop_pp": 0.07905391038853615,
+      "repeat_interval": [
+        0.07406032079980794,
+        0.08414592781651917
+      ],
+      "changed_routes": 0,
+      "passed": true
+    },
+    "compact_unit_vs_original_unit": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.0007642077034559866,
+        "interval": [
+          -0.0004516780432860268,
+          0.002000969777521599
+        ]
+      },
+      "gain_by_worker": [
+        0.0011106485045168047,
+        0.00041776690239516914
+      ],
+      "time_ratio": {
+        "value": 0.9995589274323351,
+        "interval": [
+          0.9985446814633222,
+          1.0003490771125074
+        ]
+      },
+      "throughput_ratio": {
+        "value": 1.0006208172465005,
+        "interval": [
+          0.9998222006569989,
+          1.0016350881478804
+        ]
+      },
+      "identical_texts": 16998,
+      "pythia_gain": {
+        "value": 0.0010343298798709136,
+        "interval": [
+          -0.00020719586498622696,
+          0.0022883436179765315
+        ]
+      },
+      "pythia_by_worker": [
+        0.0013384808734440896,
+        0.0007301788862977382
+      ],
+      "time_ratio_by_worker": [
+        0.9995575697935719,
+        0.999560115670734
+      ],
+      "distinct3_change": 2.4707483429253774e-05,
+      "repeat_drop_pp": 0.017355598906719116,
+      "repeat_interval": [
+        0.0068979059250877115,
+        0.02780657054653939
+      ],
+      "changed_routes": 2202,
+      "passed": false
+    },
+    "compact_fixed_vs_original_fixed": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.0009496504442845968,
+        "interval": [
+          -0.00026155115709834876,
+          0.0021769640827117424
+        ]
+      },
+      "gain_by_worker": [
+        0.0009561781158965894,
+        0.0009431227726726032
+      ],
+      "time_ratio": {
+        "value": 0.9997062607634074,
+        "interval": [
+          0.9991542811805819,
+          1.0002626071951801
+        ]
+      },
+      "throughput_ratio": {
+        "value": 1.0004783846712744,
+        "interval": [
+          0.9999218983200963,
+          1.0010313292566861
+        ]
+      },
+      "identical_texts": 16998,
+      "pythia_gain": {
+        "value": 0.0011744593354345526,
+        "interval": [
+          -6.704988149743127e-05,
+          0.0024168211010849303
+        ]
+      },
+      "pythia_by_worker": [
+        0.0011641417158284669,
+        0.0011847769550406375
+      ],
+      "time_ratio_by_worker": [
+        0.999731802169401,
+        0.9996838935381968
+      ],
+      "distinct3_change": -1.068431715861573e-05,
+      "repeat_drop_pp": 0.01893249114466178,
+      "repeat_interval": [
+        0.008513309846323225,
+        0.02940720108425443
+      ],
+      "changed_routes": 2202,
+      "passed": false
+    },
+    "compact_adaptive_vs_original_adaptive": {
+      "paired": 19200,
+      "gain": {
+        "value": 0.0009672994344697923,
+        "interval": [
+          -0.00024229408720525652,
+          0.002185628393732954
+        ]
+      },
+      "gain_by_worker": [
+        0.0009481352764023859,
+        0.000986463592537199
+      ],
+      "time_ratio": {
+        "value": 0.999556162540675,
+        "interval": [
+          0.9985024379244,
+          1.0003782683110665
+        ]
+      },
+      "throughput_ratio": {
+        "value": 1.0006260997930017,
+        "interval": [
+          0.9998019537438096,
+          1.001693240654465
+        ]
+      },
+      "identical_texts": 16982,
+      "pythia_gain": {
+        "value": 0.0011794543165346326,
+        "interval": [
+          -6.561833685329842e-05,
+          0.0024281020349442993
+        ]
+      },
+      "pythia_by_worker": [
+        0.001144447806813874,
+        0.0012144608262553913
+      ],
+      "time_ratio_by_worker": [
+        0.999551679130188,
+        0.9995600926849798
+      ],
+      "distinct3_change": -2.0033094672411433e-05,
+      "repeat_drop_pp": 0.01887461137836821,
+      "repeat_interval": [
+        0.008457154396257927,
+        0.02929945603216921
+      ],
+      "changed_routes": 2202,
+      "passed": false
+    }
+  },
+  "fixed_passed": true,
+  "adaptive_passed": false
+}

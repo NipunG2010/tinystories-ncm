@@ -1,6 +1,6 @@
 # When is another concept pass worth its cost?
 
-Research plan, December 23, 2026. These are proposed experiments and
+Research plan, December 24, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -309,11 +309,18 @@ showed that early decoding alone can create duplicates even with
 real encoded stories. Increasing the residual strength to 1.129846
 saved 0.04057 GPT-2 nats/token on 64 generated drafts with every row
 refined. On 64 separate reconstruction targets, adaptive and fixed
-scaling tied at 32 errors out of 8,192 tokens. The queued
-[strength study](TINYSTORIES.md#selective-refinement-strength) crosses
-both selectors with unit, fixed and adaptive corrections on 19,200
-new drafts. All arms refine eight of sixteen rows. This automatic test
-leaves the confirmatory reader milestone open.
+scaling tied at 32 errors out of 8,192 tokens.
+
+**December 24 [strength results](TINYSTORIES.md#refinement-strength-results).**
+On 19,200 new TinyStories drafts, the original selector with a fixed
+1.129846 multiplier passed the joint test against unit strength. GPT-2
+and Pythia loss fell by 0.01613 and 0.01643 nats/token at matched time.
+The adjacent repeat rate fell by 0.0770 percentage points and Distinct-3
+fell by 0.0665 points. Adaptive scaling failed to improve reliably on
+fixed scaling. The compact selector's loss advantage remains uncertain.
+Use the original selector with fixed scaling for future automatic tests.
+Keep the confirmatory reader comparison unchanged. Its milestone remains
+open.
 
 ## Compute and submission
 
@@ -334,7 +341,10 @@ had 7.334 free hours available before submission and a 2.5-hour cap.
 Preference replay scoring took 4,364 and 4,962 seconds in parallel
 plus about 82 seconds of setup per device. The reader preparation
 job was queued December 23 with 5.918 free hours available, paid
-scaling disabled and a 2.5-hour cap.
+scaling disabled and a 2.5-hour cap. Strength v1 ran under a 90-minute
+cap. The workers recorded 1,247 and 1,424 seconds of timed generation
+across all six arms, plus 428 and 486 seconds of Pythia scoring.
+These component times exclude setup and GPT-2 scoring.
 
 **Clean checkout verified December 23.** A local Git clone of
 `9179d1f` and a new Python 3.13.0 environment with only NumPy 2.5.5

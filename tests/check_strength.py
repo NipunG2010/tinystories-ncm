@@ -92,6 +92,10 @@ def summarize(groups, pythia):
     for name, data in groups.items():
         rows = data["rows"]
         rep, counts = repeats(rows)
+        # Post hoc breakdown only. The decision uses the all-draft rates below.
+        refined = np.array([p["refined"] for p in rows], dtype=bool)
+        rep["space_repeats_by_route"] = dict(refined=int(counts[refined, 1].sum()),
+                                             skipped=int(counts[~refined, 1].sum()))
         pairs, spaces = (weights @ counts[:, :2].reshape(-1, 16, 2).sum(1)).T
         repeat_rates[name] = 100 * spaces/pairs
         words, elapsed = totals(data).T
@@ -168,7 +172,11 @@ def check_decision():
     groups = {name: group((3., 3.)) for name in s.ARMS}
     groups["original_fixed"] = group((2., 2.))
     groups["original_adaptive"] = group((1., 1.))
+    rows = groups["original_unit"]["rows"]
+    rows[0].update(text="a a "+"a b "*39, adjacent_repeats=2)
+    rows[-1].update(text="b b "+"a b "*39, adjacent_repeats=1)
     good = summarize(groups, groups)
+    assert good["stats"]["original_unit"]["repeats"]["space_repeats_by_route"] == dict(refined=2, skipped=1)
     assert len(good["contrasts"]) == 9 and good["adaptive_passed"]
     assert good["contrasts"]["original_fixed_vs_original_unit"]["gain"]["value"] == 1.
     assert not summarize(groups, dict(groups, original_fixed=group((1., 3.1))))["fixed_passed"]

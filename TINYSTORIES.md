@@ -6,10 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 23 strength study.** The [six-way test](#selective-refinement-strength)
-holds the number of final passes fixed. It separates the effect of
-increasing every selected update from adapting that increase to each
-draft. The reader comparison keeps its original settings.
+**December 24 strength results.** [Fixed scaling](#refinement-strength-results)
+reduced GPT-2 and Pythia loss on both T4s and removed 1,511 repeated
+word pairs across 19,200 drafts. Throughput was essentially unchanged.
+Trigram diversity fell slightly. Adapting the strength to each draft
+showed no clear further benefit. The reader comparison keeps its original
+settings.
 
 **December 23 local audit.** The [compact selector](#compact-selector-replay)
 uses 769 features instead of 1,153. Both automatic scorers favored it on
@@ -1428,7 +1430,77 @@ reported 5.405 free GPU hours before submission and paid scaling off.
 The local and remote scripts matched after normalizing line endings and
 outer whitespace. Their SHA-256 was
 `2727992347309c1b34039397867b2a7978918a468347f406337b9acafa1e565f`.
-GPU results are pending.
+
+### Refinement strength results
+
+**Audited December 24.** With the original selector, multiplying the
+final update by 1.129846 passed every [prespecified check](#selective-refinement-strength).
+Use this fixed multiplier for further TinyStories generation tests.
+Keep the reader study on its frozen unit setting. The two language
+models scored these texts for predictability. Neither measured human
+preference or compared NCM with a next-token generator here.
+
+| Original selector | Unit | Fixed | Fixed improvement and 95% interval |
+|---|---:|---:|---:|
+| GPT-2 loss, nats/token | 3.46979 | 3.45367 | 0.01613 [0.01542, 0.01682] |
+| Pythia-410M loss, nats/token | 3.19499 | 3.17856 | 0.01643 [0.01574, 0.01711] |
+| Adjacent repeats separated by spaces or tabs | 2.8081% | 2.7310% | 0.0770 percentage points [0.0721, 0.0821] |
+| First-80-word Distinct-3 | 34.3962% | 34.3296% | −0.0665 percentage points, observed |
+
+Both GPUs improved under GPT-2 (0.01649 and 0.01577 nats/token)
+and Pythia (0.01691 and 0.01595). Fixed scaling changed 5,423 of
+the 9,600 refined passages. All 9,600 skipped passages stayed identical.
+The diversity calculation used the same 19,199 passages in all six arms.
+The decrease was within the 0.2 percentage point limit.
+
+| Selector | Strength | Words/s per T4 | Median batch ms | 95th percentile ms | Repeated pairs |
+|---|---|---:|---:|---:|---:|
+| Original | Unit | 4,456 | 356.0 | 400.6 | 55,162 |
+| Original | Fixed | 4,457 | 355.8 | 401.3 | 53,651 |
+| Original | Adaptive | 4,455 | 357.3 | 400.7 | 53,641 |
+| Compact | Unit | 4,459 | 355.4 | 400.9 | 54,831 |
+| Compact | Fixed | 4,459 | 356.9 | 401.0 | 53,289 |
+| Compact | Adaptive | 4,458 | 357.4 | 400.6 | 53,280 |
+
+Fixed/unit mean batch time ratios were 1.00016 and 0.99958 on
+the two T4s with the original selector. The pooled ratio was
+0.99985 [0.99887, 1.00062]. Each batch contained 16 passages.
+Throughput divides total words by summed device time for generation.
+It excludes setup and scoring.
+
+**Adaptive scaling failed the second test.** With the original selector,
+the multiplier ranged from 1.11908 to 1.13558 (SD 0.00247). Only
+97 outputs changed relative to fixed. The GPT-2 gain was −0.000006
+[−0.000067, 0.000059] and the Pythia gain was 0.000005
+[−0.000060, 0.000074]. Both estimates were negative on the second
+T4. The adaptive arm removed ten more repeated pairs.
+
+**Exploratory comparisons.** Fixed scaling also improved both losses
+with the compact selector. At fixed strength the compact selector
+changed 2,202 routing decisions and removed 362 more repeated pairs,
+but both loss intervals against the original selector included zero.
+It also left more passages with at least one repeat (16,078 vs 15,972).
+The [aggregate audit](results/tinystories/strength-v1/analysis.json)
+reports all nine comparisons, including timing and repeat intervals.
+
+**Where repeats remain.** A post hoc count on the original selector
+found 13,234 repeated pairs in refined rows at unit strength and
+11,723 at fixed strength. Skipped rows accounted for 41,928 pairs
+in both arms, or 78.1% of the fixed arm's repeats. We did not observe
+how these skipped drafts would read after refinement. The next test
+should decode each draft with and without the fixed correction, then
+estimate how many repeats a different choice of eight drafts could
+prevent at the same cost.
+
+**Verification.** Both archives passed the manifest, draft, rank,
+selection, score and scale checks across 1,200 batches. A separate
+calculation from the ZIPs reproduced both loss gains, device time
+ratios and repeat counts. Adding the route breakdown left every
+prespecified result unchanged. The SHA-256 digests of the private
+worker archives are
+
+* `worker0.zip` — `844bf7734ce6e295eb8c609fb849d1f6c667fa3fdae0a35047e6b0036d8d3f33`
+* `worker1.zip` — `cbe265fc5f6a378f2ebb86eab811a6e8f04afb83036a088d9e5ce2028eb2807d`
 
 ### Preference prediction protocol
 
