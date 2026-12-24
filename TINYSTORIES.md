@@ -23,9 +23,9 @@ for the planned reader comparison. No confirmatory votes were collected.
 other drafts, [token distillation](#distillation-results) improved both
 losses at matched time but added 5,331 repeated pairs. Keep the original
 selector and fixed strength as the automatic baseline.
-On 64 exploratory drafts, [extra training on repeat errors](#repeat-weighted-distillation-protocol)
-removed 51 of the student’s 54 excess pairs. A fresh comparison with
-equal training for both models is pending.
+On 8,960 fresh drafts, [weighting repeat errors](#repeat-weighted-distillation-results)
+removed 2,065 of the equally trained student's 3,843 excess repeated
+pairs. It still added 1,778 pairs relative to the original selector.
 
 **December 24 strength results.** [Fixed scaling](#refinement-strength-results)
 reduced GPT-2 and Pythia loss on both T4s and removed 1,511 repeated
@@ -1981,7 +1981,69 @@ queued on T4×2 with a 4,500-second cap. Kaggle reported 2.894 free
 hours and paid scaling disabled. The normalized local and remote
 source SHA-256 matched at
 `097e7a072628036ab0366fbc1dc79be55b37ba1f69eb13d3eef4fd4ee64ca0f8`.
-GPU results are pending.
+
+#### Repeat-weighted distillation results
+
+**December 24. The weighted student failed the primary test.** On
+[8,960 new drafts](results/tinystories/weighted-v1/analysis.json) the
+targeted policy reduced both losses at matched time but increased the
+repeat rate on each T4. Relative to the equally trained ordinary student,
+weighting removed 2,065 repeated pairs, or 53.7% of its excess over the
+original selector. Neither loss difference between the two students
+was conclusive. Keep direct decoding on the skipped half.
+
+| Policy | GPT-2 loss | Pythia loss | Repeated pairs | Repeat rate | Passages affected | Distinct-3 | Words/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original selector | 3.45327 | 3.18005 | 25,144 | 2.742% | 7,416 | 40.767% | 4,698 |
+| Ordinary student on skipped rows | 3.41202 | 3.13656 | 28,987 | 3.152% | 7,451 | 40.701% | 4,709 |
+| Weighted student on skipped rows | 3.41190 | 3.13701 | 26,922 | 2.931% | 7,428 | 40.626% | 4,712 |
+| Direct on all rows | 3.80694 | 3.53450 | 45,711 | 5.011% | 8,885 | 41.091% | 5,893 |
+| Ordinary student on all rows | 3.72482 | 3.44869 | 56,162 | 6.113% | 8,930 | 40.969% | 5,937 |
+| Weighted student on all rows | 3.72202 | 3.44656 | 51,260 | 5.595% | 8,903 | 40.784% | 5,901 |
+| Teacher on all rows | 3.17353 | 2.89097 | 9,173 | 0.997% | 5,549 | 39.800% | 3,983 |
+
+Distinct-3 uses the first 80 words of the 8,959 common eligible
+passages. Losses are mean passage nats/token. Throughput divides total
+words by summed device time. The last four rows are descriptive controls.
+
+**Joint tests.** Positive numbers below favor the weighted policy.
+Brackets give paired 95% intervals from 10,000 whole-batch resamples
+within device, conditional on these two fits.
+
+| Reduction relative to | GPT-2 loss | Pythia loss | Repeat rate in percentage points |
+|---|---:|---:|---:|
+| Original selector | +0.04137 [0.03866, 0.04404] | +0.04304 [0.04036, 0.04572] | −0.18866 [−0.21821, −0.15826] |
+| Ordinary student | +0.00012 [−0.00142, 0.00169] | −0.00045 [−0.00195, 0.00107] | +0.22136 [0.20328, 0.24041] |
+
+Relative to the original selector, weighted mean time ratios were
+0.99898 and 0.99862. Repeat rates rose by 0.17395 and 0.20338 points.
+The affected share rose by 0.134 points and Distinct-3 fell by 0.141
+points, both within tolerance. On the 4,480 skipped drafts, weighting
+produced fewer repeats than direct decoding on 1,441 drafts, the same
+count on 964 and more on 2,075. It introduced repeats on 50 previously
+unaffected passages and cleared 38. All 4,480 teacher rows were identical
+across selective policies, including end flags.
+
+| Branch on skipped drafts | GPT-2 loss | Pythia loss | Repeated pairs |
+|---|---:|---:|---:|
+| Direct | 3.59601 | 3.31801 | 19,819 |
+| Ordinary student | 3.51350 | 3.23104 | 23,662 |
+| Weighted student | 3.51326 | 3.23193 | 21,597 |
+| Teacher | 3.03651 | 2.73987 | 3,848 |
+
+**Verification.** The private version, source and both T4 workers
+matched the submission. Fit time was 122.2 and 116.9 seconds. The
+weighted updates emphasized 3,358 and 3,216 positions respectively.
+The audit verified both training histories, final matrices, disjoint
+drafts, timing order, scoring and exact branch outputs. An independent
+FP64 calculation reproduced the two worker masks. Separate calculations
+confirmed all seven loss and repeat totals and device time ratios.
+These scores give no evidence about reader preference.
+
+Private worker ZIP SHA-256 digests in device order
+
+* `e834b5fec13881309bc9092dc67ca7b62f24ef4fb210f747e6b701023817d6a2`
+* `76169182a2851f42804550929b3832d8b2014a98570839e4b3f086a65ed01976`
 
 ### Preference prediction protocol
 

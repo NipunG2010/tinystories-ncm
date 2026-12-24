@@ -48,8 +48,9 @@ architectural superiority over GPT-Neo or SNCM unresolved.
 
 Allow **3–6 weeks** if readers and compute are available. These estimates
 overlap. Start the analysis and reader preparation together. Use existing
-measurements first. Audit [weighted distillation](TINYSTORIES.md#repeat-weighted-distillation-protocol)
-separately when it finishes and keep the reader comparison frozen.
+measurements first. Keep the reader comparison frozen. The separate
+[weighted student](TINYSTORIES.md#repeat-weighted-distillation-results)
+failed its repeat criterion and will stay out of the main comparison.
 
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
@@ -486,12 +487,15 @@ selective paths also differed from the full teacher on a single
 shared row. Keep the original selector with fixed strength as the
 automatic baseline. Neither study changes the reader comparison.
 
-**December 24 [weighted follow-up](TINYSTORIES.md#repeat-weighted-distillation-protocol).**
-On 64 skipped drafts, extra training on erroneous neighboring tokens
-reduced repeated pairs from 357 to 306. Direct decoding produced 303.
-Test the weighted student against direct decoding and an equally
-trained student on 8,960 fresh drafts. The private two-T4 job queued
-with a 75-minute cap and 2.894 free hours available.
+**December 24 [weighted follow-up](TINYSTORIES.md#repeat-weighted-distillation-results).**
+On 8,960 fresh drafts the weighted student lowered GPT-2 and Pythia
+loss by 0.04137 and 0.04304 nats/token at matched time. It removed
+2,065 pairs versus an equally trained student, with inconclusive loss
+differences between students. It still added 1,778 pairs versus direct
+decoding on skipped drafts. All branch checks passed. Keep the original
+selector with fixed strength for automatic tests and the unscaled
+selector for reader confirmation. Kaggle reported 2.435 free hours
+remaining after this run with paid scaling off.
 
 ## Compute and submission
 
