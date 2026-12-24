@@ -91,3 +91,42 @@ files or previous Kaggle jobs are used.
 
 Human preference, fits on the earlier 16,384 pairs, and the separate
 Qwen-training experiment are outside this six-row table.
+
+## Replay the transfer analysis
+
+The [ranking analysis](../TINYSTORIES.md#why-does-transfer-fail) uses
+the same NumPy environment. From the repository root run
+
+```sh
+python -I reproduction/selection.py --check --json selection-report.json
+```
+
+For the [rank curves](selection.png), install Matplotlib (tested with
+3.11.2) and append `--plot ranks.png`. Both output flags are optional.
+The check verifies the [input digest](selection.sha256), four mixture
+weights and twelve previously reported gains. It allows 1e-8 absolute
+error for separately batched GPT-2 scores in the replication and 1e-11
+for the other gains. The calculation uses the full branches throughout.
+
+[selection.npz](selection.npz) contains only numeric arrays, keyed by
+`run/target/field`. For each session and checkpoint, `q` is the original
+mixture probability of full refinement. The two 520 × 16 loss arrays
+contain direct minus refined loss per token for GPT-2 and Pythia. Six
+rank arrays order the same rows from 0 (first choice) to 15. They cover
+the local fit, transferred fit, entropy, transferred slopes with local
+normalization and two fits using averages across latent channels.
+The opposite policy takes the transferred fit's last eight. The
+hindsight bound selects the eight greatest realized gains separately
+for each scorer. All uncertainties resample entire batches with the
+same draws for all policies and scorers within each session and task.
+Seeds 20261238–20261241 follow session order (first study, replication)
+and within each session TinyStories then LM1B.
+
+To regenerate the numeric inputs from the original worker archives,
+use the project environment and a root containing extracted
+`transfer-gain-v1` and `gain-repeat-v1` workers, each run's audited
+`analysis.json` and the two Pythia ZIPs in `rescore-v1`. Run
+`python tests/export_selection.py ROOT new-selection.npz`. The exporter
+checks shared draft hashes, split separation, fits, rankings, texts,
+scorer inputs and mixture calibration. Use `--input new-selection.npz`
+without `--check` to analyze another export with the same design.

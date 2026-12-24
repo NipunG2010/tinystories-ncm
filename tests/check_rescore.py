@@ -44,13 +44,17 @@ def read_scores(root, worker, folder):
     return scores, info
 
 
-def select(features, params):
+def prediction_ranks(features, params):
     # Use only the supplied training statistics, never the test split.
     mean, scale, coef = np.asarray(params, dtype=np.float32)
     assert np.isfinite(params).all() and (scale > 0).all()
     prediction = (features-mean)/scale @ coef
     assert np.isfinite(prediction).all()
-    return ranks(prediction) < t.BATCH//2
+    return ranks(prediction)
+
+
+def select(features, params):
+    return prediction_ranks(features, params) < t.BATCH//2
 
 
 def policies(groups, features, local, other):

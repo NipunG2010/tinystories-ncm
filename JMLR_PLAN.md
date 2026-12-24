@@ -82,16 +82,15 @@ the selector refined 50% of drafts while the fixed mixture could refine
 Use this identity only for the same two branches. Compare other fixed
 depths and any partial-batch discrepancies using measured outputs.
 
-**Next analysis.** Plot observed gains by predicted rank for entropy,
-the local fit and the transferred fit. Show the best possible selection
-with hindsight as an upper bound. Report both terms above, with paired
-batch intervals by checkpoint. Test whether the ordering degrades after
-transfer even when the average benefit stays positive. A constant shift
-in predicted scores cannot change the top eight. Compare frozen weights,
-target normalization and local refitting on identical drafts. Use the
-archives for exploration, then record the predicted ordering and failure
-conditions before testing new seeds. Changing corpus and checkpoint
-together leaves their individual effects unresolved.
+**December 24 [archive analysis](TINYSTORIES.md#why-does-transfer-fail).**
+The transferred rule picked a worse half than uniform random selection
+on TinyStories. On LM1B it picked a better half, but the advantage was
+smaller than the value of the extra passes the fixed mixture could
+afford. Both sessions and both scorers gave this pattern. Reversing
+the decisions, replacing feature normalization and averaging channels
+all failed to beat the mixture. The local fits cleared it in all eight
+comparisons. These are exploratory results from previously studied drafts.
+Changing corpus and checkpoint together leaves their effects unresolved.
 
 ### Test summarization on XSum
 
@@ -139,6 +138,19 @@ controls](TINYSTORIES.md#smaller-fit-and-blinded-model-comparison) within
 each size, including both scorers, diversity and actual branch checks.
 Report whether refitting restores any lost gain. Two checkpoints can
 test robustness across sizes but cannot establish a scaling law.
+
+**Prediction for fresh LM1B medium drafts.** With a shared tokenizer,
+the frozen 4,096-pair small fit should retain a positive advantage over
+expected random selection. Predict a larger ranking advantage for a
+4,096-pair medium fit and a positive gain for that fit over its own
+time-matched mixture. Evaluate these three contrasts separately under
+GPT-2 and Pythia. Use paired whole-batch intervals and report each
+failure, including a positive ranking effect that falls short of the
+measured budget. Require positive lower 95% bounds on all six contrasts
+for the joint prediction. Freeze seeds, sample size, timing and controls
+before generating test drafts. A positive result would support transfer
+within this model family. It would leave the cause of the cross-corpus
+failure open.
 
 ### Manuscript and submission
 

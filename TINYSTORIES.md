@@ -6,6 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 24 [transfer analysis](#why-does-transfer-fail).** On 33,280
+archived drafts, a selector learned on LM1B picked the less useful half
+to refine on TinyStories. In the other direction it picked the better
+half, but gained too little to beat a fixed schedule at the original
+time budget. Both scorers showed the same pattern in both sessions.
+
 **December 24 reader preparation.** On [20,480 held-out drafts](#reader-preparation-results)
 the frozen selector improved GPT-2 loss over random allocation at
 matched time on both T4s. Both devices supplied enough eligible pairs
@@ -1121,6 +1127,68 @@ to save the full session log, so total runtime is unavailable. Pythia
 scored complete passages with its own tokenizer. GPT-2 used a 128-token
 cap. Compare policies within each scorer. These results use the original
 calibrated mixture and generation times. They do not measure a new speedup.
+
+### Why does transfer fail?
+
+**Exploratory replay, December 24.** The [first study](#gain-prediction-results)
+and its [replication](#smaller-fit-results) used different training and
+test seeds. We used each session's own fit, 8,320 held-out drafts per
+checkpoint and the original mixture calibrated to the local selector's
+time. We reused full direct and mean-twelve branches. We did not time
+the imported selectors or collect new preferences.
+
+**Separate ranking from the budget.** For each draft, measure the loss
+reduction from refining it. With eight passes per batch of 16, a uniform
+random policy gets half the average reduction in expectation. The
+ranking gain is the additional reduction achieved by choosing which eight.
+The fixed mixture can refine approximately 53% of whole batches at the
+local selector's time. Its extra passes have value even when the order
+of drafts is random. Subtract this value from the ranking gain to get
+the [net gain over the mixture](JMLR_PLAN.md#explain-when-selection-helps).
+The earlier tables used one realized random draw per batch. Here we
+average over every possible random choice analytically.
+
+| Training pairs | Target | Scorer | Local ranking | Transferred ranking (95% interval) | Value of extra passes | Transferred net |
+|---:|---|---|---:|---:|---:|---:|
+| 16,384 | TinyStories | GPT-2 | +0.04078 | −0.01194 [−0.01478, −0.00908] | 0.01635 | −0.02829 |
+| 16,384 | TinyStories | Pythia | +0.03584 | −0.00826 [−0.01099, −0.00548] | 0.01660 | −0.02486 |
+| 16,384 | LM1B small | GPT-2 | +0.02884 | +0.00359 [+0.00087, +0.00626] | 0.01223 | −0.00865 |
+| 16,384 | LM1B small | Pythia | +0.03273 | +0.00512 [+0.00239, +0.00785] | 0.01313 | −0.00801 |
+| 4,096 | TinyStories | GPT-2 | +0.03508 | −0.01199 [−0.01490, −0.00911] | 0.01765 | −0.02964 |
+| 4,096 | TinyStories | Pythia | +0.03165 | −0.01026 [−0.01313, −0.00738] | 0.01794 | −0.02820 |
+| 4,096 | LM1B small | GPT-2 | +0.02421 | +0.00303 [+0.00039, +0.00569] | 0.01289 | −0.00986 |
+| 4,096 | LM1B small | Pythia | +0.02724 | +0.00432 [+0.00165, +0.00705] | 0.01390 | −0.00958 |
+
+All gains are nats per scored token, averaged over passages. The
+intervals use 10,000 paired resamples of 520 whole batches per session
+and target, conditional on the fitted weights and calibration. They
+are marginal and exploratory. All eight transferred net intervals
+were below zero. All eight local net intervals were above zero. Picking
+the best eight after seeing both losses would give a ranking gain of
+0.09241–0.10152. That upper bound uses information unavailable at
+generation time.
+
+![Pythia gain by predicted rank. Local scores put larger gains first. The imported ranking trends in the opposite direction on TinyStories and is nearly flat on LM1B.](reproduction/selection.png)
+
+**Can a simple correction fix it?** Taking the opposite eight flips the
+ranking gain's sign. Even on TinyStories, the resulting 4,096-pair rule
+still trailed the mixture by 0.00567 GPT-2 and 0.00767 Pythia nats/token.
+Replacing only the training means and scales also fell short. Finally
+we removed channel identity by averaging each of the three statistics
+across 384 latent channels and refitting the same ridge rule with those
+three features plus entropy. This four-feature rule lost to the mixture
+in all eight transfer comparisons. Pooling also removed useful local
+information on LM1B. These tests cannot isolate a cause because both the
+generator and corpus changed. The [next comparison](JMLR_PLAN.md#test-a-larger-generator)
+keeps the LM1B tokenizer and corpus fixed.
+
+The [CPU reproduction](reproduction/README.md#replay-the-transfer-analysis)
+includes rank orders and paired gains for every draft. Local and entropy
+selections matched the recorded texts throughout. GPT-2 scored identical
+texts in separate batches. The largest difference between the replayed
+and timed local mean gains in the replication was 1.35 × 10⁻⁹ nats/token
+or less. Pythia reused scores by text. This evidence concerns average
+predictability only.
 
 ### Smaller fit and blinded model comparison
 
