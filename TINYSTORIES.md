@@ -1605,6 +1605,97 @@ normalized local and remote source SHA-256 matched at
 `e9430d6f74f773764b9caac14d13e192f26a4659a11300b53b42d8beb2099bfa`.
 GPU results are pending.
 
+### Local distillation for skipped drafts
+
+**Protocol fixed December 24 before submission.** The [allocation
+study](#fresh-allocation-protocol) changes which eight drafts get
+refined. Here the original 4,096-pair selector and its eight choices
+stay fixed. Can a small model approximate enough of the final update
+to improve the other eight drafts within the same time budget?
+
+**Development failure.** On CPU we first fitted a three-position
+linear map by ridge regression to the scaled teacher residual on
+128 sampled drafts (batch eight, seeds 612400–612415, penalty 0.001
+per position including the bias). On 64 separate drafts (612420–612427)
+the mean squared error to the teacher fell from 0.2308 to 0.2202.
+Yet GPT-2 passage loss rose from 3.81033 to 4.07666 nats/token and
+space-separated repeats rose from 304 to 574. The teacher gave 3.19469
+and 49 repeats. All rows used the same path in this diagnostic.
+This motivated a direct token target. Use identical training conditions
+for the two targets in the GPU comparison. The latent control therefore
+uses AdamW instead of the pilot's closed-form fit.
+
+Each T4 independently samples 4,096 training drafts in batches of 16
+(seeds 65000–65255 and 66000–66255). The teacher supplies the fixed
+level-twelve update on every draft. For position `i`, concatenate
+`z8[i−1], z8[i], z8[i+1], 1`, using zeros outside the passage.
+For each objective, start a separate 1,153 × 384 matrix at zero.
+The local student adds its prediction to the draft and minimizes
+cross-entropy through the frozen decoder against the teacher's
+argmax tokens. The latent student minimizes mean squared error to the
+teacher update `1.1298460161182238 × (mean12(z8) − z8)`. Train on
+all 128 positions, including positions after any end token. Each
+matrix has 442,752 coefficients. Use 256 AdamW updates at learning
+rate 0.0003 and weight decay 0.01, with no checkpoint selection.
+Save batch hashes, loss traces and both matrices. Neither external
+scorer trains the students. The original selector still uses GPT-2
+supervision.
+
+| Policy | Top eight under the frozen selector | Other eight |
+|---|---|---|
+| Original | Fixed teacher | Direct |
+| Hybrid | Fixed teacher | Token-trained correction |
+| Direct | Direct | Direct |
+| Local | Token-trained correction | Token-trained correction |
+| Latent | Latent-trained correction | Latent-trained correction |
+| Mean12 | Fixed teacher | Fixed teacher |
+
+Only the first two policies run selection. Each policy generates its
+own shared-seed draft and decodes once. Include sampling, any selection
+and grouping, the actual updates and text conversion in the timing.
+Report training separately. Keep the released TinyStories checkpoint,
+FP32, eight sampled levels, unrestricted sampling at temperature 1,
+no editing and no cleanup. Test seeds 67000–67359 and 68000–68359
+give 11,520 fresh drafts. Each policy occupies each timing position
+60 times per T4. Reverse the order on the second T4. Exclude warmup.
+
+**Primary test.** Compare hybrid against original using the
+[allocation thresholds](#fresh-allocation-protocol). Require lower
+GPT-2 and Pythia-410M passage losses and a lower adjacent repeat rate
+on each device, with positive lower 95% bounds on all three pooled
+reductions. Resample paired whole batches within devices 10,000 times
+with seed 20261236. The observed share of passages containing repeats
+may rise by at most one percentage point and matched first-80-word
+Distinct-3 may fall by at most 0.2 points. Require mean time ratios
+in [0.98, 1.02] on each T4, identical draft hashes and rankings, and
+exact text and end-token agreement with all applicable full branches.
+The intervals condition on two fitted models. They do not estimate
+uncertainty across arbitrary training runs.
+
+Compare each full correction against direct decoding, and the two
+students against each other. These comparisons are descriptive.
+On the skipped subset, report repeat counts and both losses across
+the four paths. Lower latent error alone cannot establish better generation.
+This automatic test is independent of the frozen reader study.
+
+Run `python tests/check_strength.py --distill --smoke` for the CPU
+check and `python kaggle/package_tinystories.py --distill` to package.
+After extracting the two worker archives separately as `worker0` and
+`worker1`, run `python tests/check_strength.py --distill <run-folder>`.
+
+**Submission and checks, December 24.** Two CPU training batches
+(612313–612314) produced distinct finite matrices. On seed 612312
+all six policies matched the independent decode at every one of the
+2,048 token positions per policy. Hybrid used eight teacher and
+eight local updates. Both scorers and the audit passed on 64 distinct
+texts. This checks execution only.
+
+Kaggle accepted [private distillation v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-distill)
+on two T4s with a 4,500-second cap and 3.493 free hours available.
+Paid scaling was off. The normalized local and remote source SHA-256
+matched at `5315ab55a4b983c48c4136da2cda2245e41b11a406ef750c620326ec5005348a`.
+The job queued while allocation v1 was running. GPU results are pending.
+
 ### Preference prediction protocol
 
 **Fixed December 23 before launch.** Can a selector trained on

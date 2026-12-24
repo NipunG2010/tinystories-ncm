@@ -100,10 +100,11 @@ def draft(runtime, initial, depth, rule):
     return codes[:, :sum(model.levels[:8])], z, ranking
 
 
-def generate(runtime, initial, policy, predictor=None, *, adjust=None):
+def generate(runtime, initial, policy, predictor=None, *, adjust=None, fallback=None):
     """Only the chosen rows go through the extra level. Decode once per batch."""
-    if (policy not in REPEAT and policy != "gain12_8") or (
-            adjust is not None and policy not in ("gain12_8", "mean12")):
+    if ((policy not in REPEAT and policy != "gain12_8")
+            or (adjust is not None and policy not in ("gain12_8", "mean12"))
+            or (fallback is not None and policy not in ("gain12_8", "direct"))):
         raise ValueError(policy)
     rule, level, count = ROUTES.get(policy, (None, None, None))
     model, codec = runtime.model, runtime.tokenizer.vqvae
@@ -118,12 +119,18 @@ def generate(runtime, initial, policy, predictor=None, *, adjust=None):
             ranking = torch.rand(len(z), device=z.device)
         elif rule == "gain":
             ranking = predictor(z, ranking)
-        selected = ranking.argsort(descending=True, stable=True)[:count]
+        order = ranking.argsort(descending=True, stable=True)
+        selected = order[:count]
         chosen = z.index_select(0, selected)
         updated = refine(model, codec, runtime.eos, chosen, level-1, "mean")
         if adjust is not None:
             updated = adjust(chosen, updated)
         z = z.index_copy(0, selected, updated)
+        if fallback is not None:
+            skipped = order[count:]
+            z = z.index_copy(0, skipped, fallback(z.index_select(0, skipped)))
+    elif fallback is not None:
+        z = fallback(z)
     ids = runtime.pick_tokens(runtime.decoder(z))
     return ids, codes, selected, ranking
 
@@ -164,12 +171,13 @@ def train(runtime, worker, out, repeat):
     return g.Predictor(torch.from_numpy(params).cuda())
 
 
-def measure(runtime, seed, policy, predictor=None, *, adjust=None):
+def measure(runtime, seed, policy, predictor=None, *, adjust=None, fallback=None):
     torch.manual_seed(seed)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
-    tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor, adjust=adjust)
+    tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor,
+                                               adjust=adjust, fallback=fallback)
     ids = tokens.tolist()
     texts = [runtime.decode(row) for row in ids]
     elapsed = time.perf_counter()-start

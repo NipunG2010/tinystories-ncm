@@ -333,6 +333,15 @@ and measure how many repeats could be avoided at eight passes per batch
 if both possible outputs were known. This follow-up does not satisfy
 the confirmatory reader milestone.
 
+**December 24 [local distillation](TINYSTORIES.md#local-distillation-for-skipped-drafts).**
+On 64 exploratory drafts a linear correction brought eight-level
+latents closer to the teacher but increased repeat counts from 304
+to 574. Test token supervision against latent supervision under the
+same optimizer and parameter count. Keep the selector and its eight
+full passes frozen. The primary test compares correcting the other
+eight rows against leaving them unchanged on 11,520 new drafts.
+This experiment is independent of allocation and of the reader study.
+
 ## Compute and submission
 
 Kaggle reported 13.66 free GPU hours remaining after the transfer pilot on

@@ -1,4 +1,4 @@
-"""Compare TinyStories refinement strengths or allocation rules on paired drafts."""
+"""Compare TinyStories refinement strengths, allocation and local distillation."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -24,9 +24,16 @@ ALLOCATION_FITS = dict(expanded="273adfaf05e155aca7fc195d7066f1de50e08ef4b64db92
                        balanced="3918891199ec5b624f6ff6e78f9c2023b47c0e9933cd11544ccc87c93f1a3ab9")
 ALLOCATION = timing.Plan(("original", "expanded", "balanced", "direct", "mean12"),
                          (62000, 63000), calibration=0, test=600)
+DISTILL = timing.Plan(("original", "hybrid", "direct", "local", "latent", "mean12"),
+                      (67000, 68000), calibration=0, test=360)
+OPTIMIZER = dict(lr=.0003, weight_decay=.01)
 
 
-def parameters():
+def parameters(plan=PLAN):
+    if plan == DISTILL:
+        return dict(original=timing.reader_params())
+    if plan == ALLOCATION:
+        return allocation_params()
     return dict(original=timing.reader_params(),
                 compact=timing.frozen_params("selector_compact.json", COMPACT_FIT, 769))
 
@@ -42,6 +49,54 @@ def fixed(draft, mean):
     return torch.lerp(draft, mean, FIT["scale"])
 
 
+def fit_seeds(worker):
+    start = (65000, 66000)[worker]
+    return list(range(start, start+256))
+
+
+def context(z):
+    """Previous, current and next latent plus a bias. Never cross passage boundaries."""
+    padded = torch.nn.functional.pad(z, (0, 0, 1, 1))
+    return torch.cat((padded[:, :-2], z, padded[:, 2:], torch.ones_like(z[:, :, :1])), dim=2)
+
+
+@torch.no_grad()
+def distill(runtime, seeds, out):
+    """Match teacher token decisions or latent updates with identical linear students."""
+    start = time.perf_counter()
+    hashes, history = [], []
+    decoder = runtime.decoder.requires_grad_(False)
+    if decoder.training:
+        raise ValueError("Expected a frozen decoder in evaluation mode")
+    weights = torch.zeros((2, 1153, 384), device=next(decoder.parameters()).device, requires_grad=True)
+    optimizer = torch.optim.AdamW([weights], **OPTIMIZER)
+    for seed in seeds:
+        torch.manual_seed(seed)
+        codes, z, _ = timing.draft(runtime, timing.initial_codes(runtime), 8, None)
+        hashes.append(timing.draft_hash(codes))
+        mean = timing.refine(runtime.model, runtime.tokenizer.vqvae, runtime.eos, z, 11, "mean")
+        target = fixed(z, mean)
+        ids = decoder(target).argmax(-1)
+        x = context(z)
+        optimizer.zero_grad(set_to_none=True)
+        with torch.enable_grad():
+            logits = decoder(z + x @ weights[0])
+            ce = torch.nn.functional.cross_entropy(logits.flatten(0, 1), ids.flatten())
+            mse = torch.nn.functional.mse_loss(x @ weights[1], target-z)
+            (ce + mse).backward()
+        optimizer.step()
+        history.append([ce.item(), mse.item()])
+    frozen = weights.detach()
+    raw = frozen.cpu().numpy()
+    if not np.isfinite(raw).all() or not np.isfinite(history).all() or len(set(hashes)) != len(seeds):
+        raise ValueError("Invalid local fit or duplicate drafts")
+    np.save(out/"weights.npy", raw, allow_pickle=False)
+    fit = dict(seeds=seeds, hashes=hashes, optimizer=OPTIMIZER, losses=history,
+               seconds=time.perf_counter()-start, sha256=hashlib.sha256(raw.tobytes()).hexdigest())
+    return dict(local=lambda z: z + context(z) @ frozen[0],
+                latent=lambda z: z + context(z) @ frozen[1]), fit
+
+
 class Adaptive:
     """Vary the step across selected rows while keeping the batch mean fixed."""
     def __call__(self, draft, mean):
@@ -51,21 +106,26 @@ class Adaptive:
         return torch.lerp(draft, mean, self.scales[:, None, None])
 
 
-def run_batches(runtime, predictors, worker, seeds, *, allocation=False):
-    plan = ALLOCATION if allocation else PLAN
+@torch.inference_mode()
+def run_batches(runtime, predictors, worker, seeds, *, plan=PLAN, local=None):
+    if (plan == DISTILL) != (local is not None):
+        raise ValueError("Local fit required for distillation only")
     adjustments = dict(unit=None, fixed=fixed, adaptive=Adaptive())
     groups = {name: dict(rows=[], timings=[]) for name in plan.policies}
     features = []
     for i, seed in enumerate(seeds):
         hashes = set()
         for name in plan.order(worker, i):
-            if allocation:
-                rule, step = name, "unit" if name == "direct" else "fixed"
-            else:
+            if plan == PLAN:
                 rule, step = ARMS[name]
+            else:
+                rule = {"hybrid": "original", "local": "direct", "latent": "direct"}.get(name, name)
+                step = "unit" if rule == "direct" else "fixed"
             policy = rule if rule in ("direct", "mean12") else "gain12_8"
             adjust = adjustments[step]
-            rows, record = timing.measure(runtime, seed, policy, predictors.get(rule), adjust=adjust)
+            fallback = local.get("local" if name == "hybrid" else name) if local else None
+            rows, record = timing.measure(runtime, seed, policy, predictors.get(rule),
+                                          adjust=adjust, fallback=fallback)
             if name in ("original_unit", "original"):
                 features.append(predictors[rule].last.cpu().numpy())
             if step == "adaptive":
@@ -92,20 +152,24 @@ def score_gpt2(groups, device):
             row.update({k: score[k] for k in ("words", "adjacent_repeats", "scored_tokens", "nll")})
 
 
-@torch.inference_mode()
-def main(out, worker, allocation=False):
+@torch.no_grad()
+def main(out, worker, plan=PLAN):
     import transformers
 
     out.mkdir(exist_ok=False)
     start = time.perf_counter()
-    plan = ALLOCATION if allocation else PLAN
-    params = allocation_params() if allocation else parameters()
-    digests = ALLOCATION_FITS if allocation else dict(compact=COMPACT_FIT)
-    warmup = 64000 if allocation else 61000
+    params = parameters(plan)
+    digests = {PLAN: dict(compact=COMPACT_FIT), ALLOCATION: ALLOCATION_FITS, DISTILL: {}}[plan]
+    warmup = {PLAN: 61000, ALLOCATION: 64000, DISTILL: 69000}[plan]
     predictors = {k: gain.Predictor(torch.from_numpy(v).cuda()) for k, v in params.items()}
     runtime = transfer.load(0)
     transfer.batch(runtime, warmup+worker, 2, verify=True)
-    run_batches(runtime, predictors, worker, [warmup+2+worker], allocation=allocation)
+    local = None
+    if plan == DISTILL:
+        local, fit = distill(runtime, fit_seeds(worker), out)
+        digests["distillation"] = fit
+        print(worker, "local fit seconds", fit["seconds"], flush=True)
+    run_batches(runtime, predictors, worker, [warmup+2+worker], plan=plan, local=local)
     seeds = plan.seeds(worker)
     ts.save(out/"manifest.json", dict(worker=worker, task=transfer.TASKS[0], seeds=seeds,
             batch=timing.BATCH, fit=FIT, original=timing.READER_FIT, **digests,
@@ -115,7 +179,7 @@ def main(out, worker, allocation=False):
             revisions=ts.REVISIONS, bert_revision=None, eos=runtime.eos, cut_at_eos=runtime.cut_at_eos,
             checked_levels=transfer.CHECKED_LEVELS,
             config_sha256=hashlib.sha256(transfer.config_path(0).read_bytes()).hexdigest()))
-    groups, features = run_batches(runtime, predictors, worker, seeds, allocation=allocation)
+    groups, features = run_batches(runtime, predictors, worker, seeds, plan=plan, local=local)
     np.save(out/"features.npy", features, allow_pickle=False)
     del runtime, predictors
     score_gpt2(groups, "cuda")
@@ -125,9 +189,18 @@ def main(out, worker, allocation=False):
     ts.save(out/"pythia.json", rescore.score_policies(groups, 0, worker))
 
 
+def add_plan_args(parser):
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument("--allocation", dest="plan", action="store_const", const=ALLOCATION,
+                       help="Compare fixed-strength allocation policies")
+    study.add_argument("--distill", dest="plan", action="store_const", const=DISTILL,
+                       help="Test a local residual on skipped drafts")
+    parser.set_defaults(plan=PLAN)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("worker", type=int, choices=(0, 1))
-    parser.add_argument("--allocation", action="store_true", help="Compare fixed-strength allocation policies")
+    add_plan_args(parser)
     main(**vars(parser.parse_args()))

@@ -38,10 +38,12 @@ study.add_argument("--preference", action="store_true", help="Fit a preference s
 study.add_argument("--readers", action="store_true", help="Time fresh TinyStories pairs with a frozen selector")
 study.add_argument("--strength", action="store_true", help="Cross two TinyStories selectors with three step sizes")
 study.add_argument("--allocation", action="store_true", help="Test repeat-aware routing with fixed strength")
+study.add_argument("--distill", action="store_true", help="Distill a local correction for skipped drafts")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
+strength_study = args.strength or args.allocation or args.distill
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
-                   or args.preference or args.readers or args.strength or args.allocation)
+                   or args.preference or args.readers or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -62,7 +64,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.allocation, "allocation"), (args.strength, "strength"),
+name = next((label for flag, label in [(args.distill, "distill"), (args.allocation, "allocation"),
+                                       (args.strength, "strength"),
                                        (args.readers, "readers"), (args.preference, "preference"),
                                        (args.gain_repeat, "gain-repeat"),
                                        (args.transfer_gain, "transfer-gain"),
@@ -85,9 +88,9 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
     if args.gain_repeat:
         files.extend(["kaggle/rescore.py", "kaggle/judge.py"])
-    if args.readers or args.strength or args.allocation:
+    if args.readers or strength_study:
         files.append("kaggle/selector.json")
-    if args.strength or args.allocation:
+    if strength_study:
         files.extend(["kaggle/strength.py", "kaggle/rescore.py"])
     if args.strength:
         files.append("kaggle/selector_compact.json")
@@ -170,8 +173,8 @@ if runner != "grok":
             extra = ["--gain", "--repeat"]
         if args.readers:
             extra = ["--readers"]
-        if args.strength or args.allocation:
-            runner, extra = "strength", ["--allocation"] if args.allocation else []
+        if strength_study:
+            runner, extra = "strength", [] if args.strength else ["--" + name]
         if args.preference:
             runner, extra = "preference", ["/kaggle/input"]
     if args.rescore:
