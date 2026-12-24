@@ -26,11 +26,18 @@ ALLOCATION = timing.Plan(("original", "expanded", "balanced", "direct", "mean12"
                          (62000, 63000), calibration=0, test=600)
 DISTILL = timing.Plan(("original", "hybrid", "direct", "local", "latent", "mean12"),
                       (67000, 68000), calibration=0, test=360)
+WEIGHTED = timing.Plan(("original", "hybrid", "targeted", "direct", "local", "weighted", "mean12"),
+                       (72000, 73000), calibration=0, test=280)
+STUDENTS = (DISTILL, WEIGHTED)
+FALLBACK = {"hybrid": "local", "targeted": "weighted"}
+WARMUP = {PLAN: 61000, ALLOCATION: 64000, DISTILL: 69000, WEIGHTED: 74000}
 OPTIMIZER = dict(lr=.0003, weight_decay=.01)
+FINETUNE = dict(lr=.00015, weight_decay=.01)
+REPEAT_WEIGHT = 7
 
 
 def parameters(plan=PLAN):
-    if plan == DISTILL:
+    if plan in STUDENTS:
         return dict(original=timing.reader_params())
     if plan == ALLOCATION:
         return allocation_params()
@@ -49,9 +56,9 @@ def fixed(draft, mean):
     return torch.lerp(draft, mean, FIT["scale"])
 
 
-def fit_seeds(worker):
-    start = (65000, 66000)[worker]
-    return list(range(start, start+256))
+def fit_seeds(worker, plan=DISTILL):
+    start = ((70000, 71000) if plan == WEIGHTED else (65000, 66000))[worker]
+    return list(range(start, start+(288 if plan == WEIGHTED else 256)))
 
 
 def context(z):
@@ -60,9 +67,22 @@ def context(z):
     return torch.cat((padded[:, :-2], z, padded[:, 2:], torch.ones_like(z[:, :, :1])), dim=2)
 
 
+def repeat_errors(pred, teacher):
+    """Only penalize wrong positions in a predicted repeat the teacher separates."""
+    clash = (pred[:, :-1] == pred[:, 1:]) & (teacher[:, :-1] != teacher[:, 1:])
+    pad = torch.nn.functional.pad
+    return pred.ne(teacher) & (pad(clash, (0, 1)) | pad(clash, (1, 0)))
+
+
+def weighted_loss(logits, ids):
+    errors = repeat_errors(logits.detach().argmax(-1), ids)
+    losses = torch.nn.functional.cross_entropy(logits.flatten(0, 1), ids.flatten(), reduction="none")
+    return (losses.view_as(ids) * (1 + (REPEAT_WEIGHT-1)*errors)).mean(), errors.sum()
+
+
 @torch.no_grad()
-def distill(runtime, seeds, out):
-    """Match teacher token decisions or latent updates with identical linear students."""
+def distill(runtime, seeds, out, *, split=None):
+    """Compare targets or fork one token student for matched fine-tuning."""
     start = time.perf_counter()
     hashes, history = [], []
     decoder = runtime.decoder.requires_grad_(False)
@@ -70,7 +90,13 @@ def distill(runtime, seeds, out):
         raise ValueError("Expected a frozen decoder in evaluation mode")
     weights = torch.zeros((2, 1153, 384), device=next(decoder.parameters()).device, requires_grad=True)
     optimizer = torch.optim.AdamW([weights], **OPTIMIZER)
-    for seed in seeds:
+    if split is not None and not 0 < split < len(seeds):
+        raise ValueError("Expected disjoint pretraining and fine-tuning batches")
+    emphasized = []
+    for i, seed in enumerate(seeds):
+        if i == split:
+            weights[1].copy_(weights[0])
+            optimizer = torch.optim.AdamW([weights], **FINETUNE)
         torch.manual_seed(seed)
         codes, z, _ = timing.draft(runtime, timing.initial_codes(runtime), 8, None)
         hashes.append(timing.draft_hash(codes))
@@ -82,19 +108,28 @@ def distill(runtime, seeds, out):
         with torch.enable_grad():
             logits = decoder(z + x @ weights[0])
             ce = torch.nn.functional.cross_entropy(logits.flatten(0, 1), ids.flatten())
-            mse = torch.nn.functional.mse_loss(x @ weights[1], target-z)
-            (ce + mse).backward()
+            if split is None:
+                second = torch.nn.functional.mse_loss(x @ weights[1], target-z)
+            elif i < split:
+                second = None
+            else:
+                second, count = weighted_loss(decoder(z + x @ weights[1]), ids)
+                emphasized.append(count.item())
+            (ce if second is None else ce + second).backward()
         optimizer.step()
-        history.append([ce.item(), mse.item()])
+        history.append([ce.item()] if second is None else [ce.item(), second.item()])
     frozen = weights.detach()
     raw = frozen.cpu().numpy()
-    if not np.isfinite(raw).all() or not np.isfinite(history).all() or len(set(hashes)) != len(seeds):
+    if (not np.isfinite(raw).all() or not all(np.isfinite(row).all() for row in history)
+            or len(set(hashes)) != len(seeds)):
         raise ValueError("Invalid local fit or duplicate drafts")
     np.save(out/"weights.npy", raw, allow_pickle=False)
     fit = dict(seeds=seeds, hashes=hashes, optimizer=OPTIMIZER, losses=history,
                seconds=time.perf_counter()-start, sha256=hashlib.sha256(raw.tobytes()).hexdigest())
-    return dict(local=lambda z: z + context(z) @ frozen[0],
-                latent=lambda z: z + context(z) @ frozen[1]), fit
+    if split is not None:
+        fit.update(split=split, finetune=FINETUNE, repeat_weight=REPEAT_WEIGHT, emphasized=emphasized)
+    names = ("local", "latent" if split is None else "weighted")
+    return {k: lambda z, w=w: z + context(z) @ w for k, w in zip(names, frozen, strict=True)}, fit
 
 
 class Adaptive:
@@ -108,22 +143,26 @@ class Adaptive:
 
 @torch.inference_mode()
 def run_batches(runtime, predictors, worker, seeds, *, plan=PLAN, local=None):
-    if (plan == DISTILL) != (local is not None):
-        raise ValueError("Local fit required for distillation only")
+    if (plan in STUDENTS) != (local is not None):
+        raise ValueError("Local fit required for student studies only")
     adjustments = dict(unit=None, fixed=fixed, adaptive=Adaptive())
     groups = {name: dict(rows=[], timings=[]) for name in plan.policies}
     features = []
     for i, seed in enumerate(seeds):
         hashes = set()
         for name in plan.order(worker, i):
+            fallback = None
             if plan == PLAN:
                 rule, step = ARMS[name]
             else:
-                rule = {"hybrid": "original", "local": "direct", "latent": "direct"}.get(name, name)
+                rule = name
+                if name in FALLBACK:
+                    rule, fallback = "original", local[FALLBACK[name]]
+                elif local and name in local:
+                    rule, fallback = "direct", local[name]
                 step = "unit" if rule == "direct" else "fixed"
             policy = rule if rule in ("direct", "mean12") else "gain12_8"
             adjust = adjustments[step]
-            fallback = local.get("local" if name == "hybrid" else name) if local else None
             rows, record = timing.measure(runtime, seed, policy, predictors.get(rule),
                                           adjust=adjust, fallback=fallback)
             if name in ("original_unit", "original"):
@@ -159,14 +198,14 @@ def main(out, worker, plan=PLAN):
     out.mkdir(exist_ok=False)
     start = time.perf_counter()
     params = parameters(plan)
-    digests = {PLAN: dict(compact=COMPACT_FIT), ALLOCATION: ALLOCATION_FITS, DISTILL: {}}[plan]
-    warmup = {PLAN: 61000, ALLOCATION: 64000, DISTILL: 69000}[plan]
+    digests = {PLAN: dict(compact=COMPACT_FIT), ALLOCATION: ALLOCATION_FITS}.get(plan, {})
+    warmup = WARMUP[plan]
     predictors = {k: gain.Predictor(torch.from_numpy(v).cuda()) for k, v in params.items()}
     runtime = transfer.load(0)
     transfer.batch(runtime, warmup+worker, 2, verify=True)
     local = None
-    if plan == DISTILL:
-        local, fit = distill(runtime, fit_seeds(worker), out)
+    if plan in STUDENTS:
+        local, fit = distill(runtime, fit_seeds(worker, plan), out, split=256 if plan == WEIGHTED else None)
         digests["distillation"] = fit
         print(worker, "local fit seconds", fit["seconds"], flush=True)
     run_batches(runtime, predictors, worker, [warmup+2+worker], plan=plan, local=local)
@@ -195,6 +234,8 @@ def add_plan_args(parser):
                        help="Compare fixed-strength allocation policies")
     study.add_argument("--distill", dest="plan", action="store_const", const=DISTILL,
                        help="Test a local residual on skipped drafts")
+    study.add_argument("--weighted", dest="plan", action="store_const", const=WEIGHTED,
+                       help="Compare matched fine-tuning with and without repeat weighting")
     parser.set_defaults(plan=PLAN)
 
 

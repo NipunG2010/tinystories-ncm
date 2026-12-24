@@ -39,9 +39,10 @@ study.add_argument("--readers", action="store_true", help="Time fresh TinyStorie
 study.add_argument("--strength", action="store_true", help="Cross two TinyStories selectors with three step sizes")
 study.add_argument("--allocation", action="store_true", help="Test repeat-aware routing with fixed strength")
 study.add_argument("--distill", action="store_true", help="Distill a local correction for skipped drafts")
+study.add_argument("--weighted", action="store_true", help="Compare token and repeat-weighted students")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
-strength_study = args.strength or args.allocation or args.distill
+strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
                    or args.preference or args.readers or strength_study)
 refinement = args.refinement or args.confirm
@@ -64,7 +65,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.distill, "distill"), (args.allocation, "allocation"),
+name = next((label for flag, label in [(args.weighted, "weighted"), (args.distill, "distill"),
+                                       (args.allocation, "allocation"),
                                        (args.strength, "strength"),
                                        (args.readers, "readers"), (args.preference, "preference"),
                                        (args.gain_repeat, "gain-repeat"),

@@ -1,0 +1,554 @@
+{
+  "pretrained": "distill-v1/worker0",
+  "training": {
+    "start": 612600,
+    "steps": 16,
+    "batch": 8,
+    "optimizer": "AdamW",
+    "lr": 0.00015,
+    "weight_decay": 0.01,
+    "repeat_weight": 7
+  },
+  "test": {
+    "start": 612620,
+    "batches": 8,
+    "batch": 16,
+    "skipped_per_batch": 8
+  },
+  "skipped": {
+    "direct": [
+      {
+        "pairs": 40,
+        "affected": 7,
+        "gpt2": 3.497469788856907,
+        "teacher_disagreements": 115
+      },
+      {
+        "pairs": 33,
+        "affected": 8,
+        "gpt2": 3.598821774012213,
+        "teacher_disagreements": 118
+      },
+      {
+        "pairs": 45,
+        "affected": 8,
+        "gpt2": 3.7408626676065633,
+        "teacher_disagreements": 147
+      },
+      {
+        "pairs": 41,
+        "affected": 7,
+        "gpt2": 3.528643321421833,
+        "teacher_disagreements": 129
+      },
+      {
+        "pairs": 31,
+        "affected": 8,
+        "gpt2": 3.4158076983983943,
+        "teacher_disagreements": 109
+      },
+      {
+        "pairs": 33,
+        "affected": 8,
+        "gpt2": 3.6489347720815957,
+        "teacher_disagreements": 127
+      },
+      {
+        "pairs": 45,
+        "affected": 8,
+        "gpt2": 3.6856900987808334,
+        "teacher_disagreements": 125
+      },
+      {
+        "pairs": 35,
+        "affected": 8,
+        "gpt2": 3.6165596819060717,
+        "teacher_disagreements": 119
+      }
+    ],
+    "token": [
+      {
+        "pairs": 39,
+        "affected": 7,
+        "gpt2": 3.4557415919771732,
+        "teacher_disagreements": 99
+      },
+      {
+        "pairs": 42,
+        "affected": 8,
+        "gpt2": 3.5696652742969204,
+        "teacher_disagreements": 104
+      },
+      {
+        "pairs": 65,
+        "affected": 8,
+        "gpt2": 3.654234739346768,
+        "teacher_disagreements": 126
+      },
+      {
+        "pairs": 46,
+        "affected": 8,
+        "gpt2": 3.3939779054832195,
+        "teacher_disagreements": 106
+      },
+      {
+        "pairs": 37,
+        "affected": 8,
+        "gpt2": 3.297171111267189,
+        "teacher_disagreements": 82
+      },
+      {
+        "pairs": 43,
+        "affected": 8,
+        "gpt2": 3.5582950246758704,
+        "teacher_disagreements": 104
+      },
+      {
+        "pairs": 38,
+        "affected": 8,
+        "gpt2": 3.60212484054439,
+        "teacher_disagreements": 118
+      },
+      {
+        "pairs": 47,
+        "affected": 8,
+        "gpt2": 3.5681918973269506,
+        "teacher_disagreements": 101
+      }
+    ],
+    "weighted": [
+      {
+        "pairs": 36,
+        "affected": 7,
+        "gpt2": 3.431804193077855,
+        "teacher_disagreements": 101
+      },
+      {
+        "pairs": 30,
+        "affected": 8,
+        "gpt2": 3.5013005601228464,
+        "teacher_disagreements": 99
+      },
+      {
+        "pairs": 53,
+        "affected": 8,
+        "gpt2": 3.653788979469526,
+        "teacher_disagreements": 131
+      },
+      {
+        "pairs": 44,
+        "affected": 8,
+        "gpt2": 3.3945764721762077,
+        "teacher_disagreements": 111
+      },
+      {
+        "pairs": 32,
+        "affected": 8,
+        "gpt2": 3.290637948117127,
+        "teacher_disagreements": 90
+      },
+      {
+        "pairs": 40,
+        "affected": 8,
+        "gpt2": 3.5560894868171538,
+        "teacher_disagreements": 114
+      },
+      {
+        "pairs": 33,
+        "affected": 8,
+        "gpt2": 3.4987148852139605,
+        "teacher_disagreements": 112
+      },
+      {
+        "pairs": 38,
+        "affected": 8,
+        "gpt2": 3.498567726128948,
+        "teacher_disagreements": 98
+      }
+    ]
+  },
+  "sharpening": {
+    "start": 612500,
+    "fit": "distill-v1 worker by seed parity",
+    "skipped": {
+      "teacher": [
+        {
+          "pairs": 4,
+          "affected": 4,
+          "gpt2": 3.081308075937117
+        },
+        {
+          "pairs": 2,
+          "affected": 2,
+          "gpt2": 3.145561364142303
+        },
+        {
+          "pairs": 5,
+          "affected": 2,
+          "gpt2": 3.1950120637500574
+        },
+        {
+          "pairs": 10,
+          "affected": 4,
+          "gpt2": 3.296072803641778
+        },
+        {
+          "pairs": 6,
+          "affected": 6,
+          "gpt2": 3.155997648788622
+        },
+        {
+          "pairs": 2,
+          "affected": 2,
+          "gpt2": 2.9660419390272326
+        },
+        {
+          "pairs": 10,
+          "affected": 6,
+          "gpt2": 2.9557707497465984
+        },
+        {
+          "pairs": 7,
+          "affected": 7,
+          "gpt2": 3.0414894356785522
+        }
+      ],
+      "plain0.0": [
+        {
+          "pairs": 38,
+          "affected": 8,
+          "gpt2": 3.6525097292751534
+        },
+        {
+          "pairs": 36,
+          "affected": 8,
+          "gpt2": 3.6832988973950584
+        },
+        {
+          "pairs": 32,
+          "affected": 8,
+          "gpt2": 3.6956501586790225
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 4.022097684692643
+        },
+        {
+          "pairs": 35,
+          "affected": 8,
+          "gpt2": 3.59012818891146
+        },
+        {
+          "pairs": 40,
+          "affected": 8,
+          "gpt2": 3.613508752472218
+        },
+        {
+          "pairs": 34,
+          "affected": 8,
+          "gpt2": 3.659699594333769
+        },
+        {
+          "pairs": 35,
+          "affected": 8,
+          "gpt2": 3.638523904891918
+        }
+      ],
+      "plain0.25": [
+        {
+          "pairs": 33,
+          "affected": 8,
+          "gpt2": 3.6346249164482907
+        },
+        {
+          "pairs": 37,
+          "affected": 8,
+          "gpt2": 3.7311973983522444
+        },
+        {
+          "pairs": 38,
+          "affected": 8,
+          "gpt2": 3.716037017792675
+        },
+        {
+          "pairs": 51,
+          "affected": 8,
+          "gpt2": 4.09034526263784
+        },
+        {
+          "pairs": 47,
+          "affected": 8,
+          "gpt2": 3.6471318358059093
+        },
+        {
+          "pairs": 45,
+          "affected": 8,
+          "gpt2": 3.685606756183765
+        },
+        {
+          "pairs": 35,
+          "affected": 8,
+          "gpt2": 3.7428814809905706
+        },
+        {
+          "pairs": 37,
+          "affected": 8,
+          "gpt2": 3.6695411337304304
+        }
+      ],
+      "plain0.5": [
+        {
+          "pairs": 47,
+          "affected": 8,
+          "gpt2": 3.7190373287976
+        },
+        {
+          "pairs": 42,
+          "affected": 8,
+          "gpt2": 3.8407274177187967
+        },
+        {
+          "pairs": 45,
+          "affected": 8,
+          "gpt2": 3.826495942501147
+        },
+        {
+          "pairs": 52,
+          "affected": 8,
+          "gpt2": 4.125941242980385
+        },
+        {
+          "pairs": 56,
+          "affected": 8,
+          "gpt2": 3.799349331137151
+        },
+        {
+          "pairs": 46,
+          "affected": 8,
+          "gpt2": 3.6728643919296897
+        },
+        {
+          "pairs": 34,
+          "affected": 8,
+          "gpt2": 3.7256820634663153
+        },
+        {
+          "pairs": 47,
+          "affected": 8,
+          "gpt2": 3.795823408754792
+        }
+      ],
+      "plain1.0": [
+        {
+          "pairs": 76,
+          "affected": 8,
+          "gpt2": 4.075001203948362
+        },
+        {
+          "pairs": 69,
+          "affected": 8,
+          "gpt2": 4.068048732388066
+        },
+        {
+          "pairs": 70,
+          "affected": 8,
+          "gpt2": 4.066956022919626
+        },
+        {
+          "pairs": 62,
+          "affected": 8,
+          "gpt2": 4.257165713507701
+        },
+        {
+          "pairs": 69,
+          "affected": 8,
+          "gpt2": 3.9176477915007326
+        },
+        {
+          "pairs": 58,
+          "affected": 8,
+          "gpt2": 3.8170836669011847
+        },
+        {
+          "pairs": 63,
+          "affected": 8,
+          "gpt2": 3.9505877142809345
+        },
+        {
+          "pairs": 60,
+          "affected": 8,
+          "gpt2": 3.915913709022759
+        }
+      ],
+      "local0.0": [
+        {
+          "pairs": 44,
+          "affected": 8,
+          "gpt2": 3.5348271252738006
+        },
+        {
+          "pairs": 43,
+          "affected": 8,
+          "gpt2": 3.6211046424048527
+        },
+        {
+          "pairs": 43,
+          "affected": 8,
+          "gpt2": 3.6257916746162406
+        },
+        {
+          "pairs": 52,
+          "affected": 7,
+          "gpt2": 3.8734537431630858
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.603054045272474
+        },
+        {
+          "pairs": 42,
+          "affected": 8,
+          "gpt2": 3.5027805276303896
+        },
+        {
+          "pairs": 39,
+          "affected": 8,
+          "gpt2": 3.604993355886785
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.617659700722962
+        }
+      ],
+      "local0.25": [
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.622222982191013
+        },
+        {
+          "pairs": 43,
+          "affected": 8,
+          "gpt2": 3.61465061458077
+        },
+        {
+          "pairs": 41,
+          "affected": 8,
+          "gpt2": 3.6443377175801386
+        },
+        {
+          "pairs": 48,
+          "affected": 7,
+          "gpt2": 3.88373979087842
+        },
+        {
+          "pairs": 50,
+          "affected": 8,
+          "gpt2": 3.620142737877904
+        },
+        {
+          "pairs": 42,
+          "affected": 8,
+          "gpt2": 3.5398292512520495
+        },
+        {
+          "pairs": 40,
+          "affected": 8,
+          "gpt2": 3.620254819442702
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.6007097265643746
+        }
+      ],
+      "local0.5": [
+        {
+          "pairs": 44,
+          "affected": 8,
+          "gpt2": 3.622390969138351
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.718751913237789
+        },
+        {
+          "pairs": 46,
+          "affected": 8,
+          "gpt2": 3.704907935441935
+        },
+        {
+          "pairs": 45,
+          "affected": 7,
+          "gpt2": 3.8890100728393593
+        },
+        {
+          "pairs": 53,
+          "affected": 8,
+          "gpt2": 3.7101518411253736
+        },
+        {
+          "pairs": 50,
+          "affected": 8,
+          "gpt2": 3.5702351799736047
+        },
+        {
+          "pairs": 45,
+          "affected": 8,
+          "gpt2": 3.6057001614489277
+        },
+        {
+          "pairs": 48,
+          "affected": 8,
+          "gpt2": 3.5794039817331607
+        }
+      ],
+      "local1.0": [
+        {
+          "pairs": 66,
+          "affected": 8,
+          "gpt2": 3.878851306558823
+        },
+        {
+          "pairs": 61,
+          "affected": 8,
+          "gpt2": 3.845484596150411
+        },
+        {
+          "pairs": 55,
+          "affected": 8,
+          "gpt2": 3.8497002614668467
+        },
+        {
+          "pairs": 57,
+          "affected": 8,
+          "gpt2": 4.1205069109066805
+        },
+        {
+          "pairs": 62,
+          "affected": 8,
+          "gpt2": 3.8366556756508645
+        },
+        {
+          "pairs": 56,
+          "affected": 8,
+          "gpt2": 3.654031057021975
+        },
+        {
+          "pairs": 49,
+          "affected": 8,
+          "gpt2": 3.634896725187287
+        },
+        {
+          "pairs": 64,
+          "affected": 8,
+          "gpt2": 3.7701654967050233
+        }
+      ]
+    }
+  }
+}

@@ -24,21 +24,23 @@ import transfer_timing as t
 
 
 def check_plan(plan=s.PLAN):
-    assert t.BATCH == 16 and plan.test == (360 if plan == s.DISTILL else 600) and plan.calibration == 0
-    assert len(set(plan.policies)) == len(plan.policies) == (5 if plan == s.ALLOCATION else 6)
-    seen = {start+i for start in (61000, 64000, 69000) for i in range(4)}
+    assert t.BATCH == 16 and plan.test == {s.DISTILL: 360, s.WEIGHTED: 280}.get(plan, 600)
+    assert plan.calibration == 0
+    assert len(set(plan.policies)) == len(plan.policies) == {s.ALLOCATION: 5, s.WEIGHTED: 7}.get(plan, 6)
+    seen = {start+i for start in s.WARMUP.values() for i in range(4)}
     for worker in (0, 1):
         seen.update(t.reader_plan().seeds(worker))
         for repeat in (False, True):
             seen.update(gain.training_seeds(worker, repeat))
             seen.update(t.plan(repeat, gain=True).seeds(worker))
-        for earlier in (s.PLAN, s.ALLOCATION, s.DISTILL):
+        for earlier in s.WARMUP:
             if earlier != plan:
                 seen.update(earlier.seeds(worker))
-    for worker in (0, 1):
-        fit = s.fit_seeds(worker)
-        assert len(set(fit)) == 256 and seen.isdisjoint(fit)
-        seen.update(fit)
+    for study in s.STUDENTS:
+        for worker in (0, 1):
+            fit = s.fit_seeds(worker, study)
+            assert len(set(fit)) == (288 if study == s.WEIGHTED else 256) and seen.isdisjoint(fit)
+            seen.update(fit)
     for worker in (0, 1):
         seeds = plan.seeds(worker)
         assert seen.isdisjoint(seeds) and len(set(seeds)) == plan.test
@@ -46,17 +48,24 @@ def check_plan(plan=s.PLAN):
         orders = [plan.order(worker, i) for i in range(len(seeds))]
         for column in zip(*orders, strict=True):
             assert all(column.count(name) == len(seeds)//len(plan.policies) for name in plan.policies)
-    assert len(s.parameters(plan)) == {s.PLAN: 2, s.ALLOCATION: 3, s.DISTILL: 1}[plan]
+    assert len(s.parameters(plan)) == {s.PLAN: 2, s.ALLOCATION: 3}.get(plan, 1)
     print("Frozen fits and disjoint, balanced schedules verified.", flush=True)
 
 
-def check_fit(folder, fit, seeds):
+def check_fit(folder, fit, seeds, *, split=None):
     assert fit["seeds"] == seeds and fit["optimizer"] == s.OPTIMIZER and 0 < fit["seconds"] < np.inf
     hashes = set(fit["hashes"])
     assert len(hashes) == len(fit["hashes"]) == len(seeds)
     assert all(re.fullmatch("[a-f0-9]{64}", h) for h in hashes)
-    history = np.asarray(fit["losses"])
-    assert history.shape == (len(seeds), 2) and np.isfinite(history).all() and (history > 0).all()
+    assert fit.get("split") == split
+    if split is not None:
+        assert fit["finetune"] == s.FINETUNE and fit["repeat_weight"] == s.REPEAT_WEIGHT
+        assert len(fit["emphasized"]) == len(seeds)-split and sum(fit["emphasized"]) > 0
+        assert all(type(n) is int and 0 <= n <= t.BATCH*ts.LENGTH for n in fit["emphasized"])
+    assert len(fit["losses"]) == len(seeds)
+    for i, row in enumerate(fit["losses"]):
+        assert len(row) == (1 if split is not None and i < split else 2)
+        assert all(0 < value < np.inf for value in row)
     w = np.load(folder/"weights.npy", allow_pickle=False)
     assert w.shape == (2, 1153, 384) and w.dtype == np.float32 and np.isfinite(w).all()
     assert w[0].any() and w[1].any() and not np.array_equal(w[0], w[1])
@@ -75,14 +84,14 @@ def check_batches(groups, features, seeds, *, plan=s.PLAN):
     skipped, scored = {}, {}
     for name in plan.policies:
         rule, step = s.ARMS[name] if plan == s.PLAN else (name, "fixed")
-        if name == "hybrid":
+        if name in s.FALLBACK:
             rule = "original"
         rows, times = groups[name]["rows"], groups[name]["timings"]
         assert [m["seed"] for m in times] == seeds
         assert [m["draft_sha256"] for m in times] == hashes
         assert all(m["count"] == 16 and 0 < m["seconds"] < np.inf for m in times)
         assert [(p["seed"], p["index"]) for p in rows] == [(seed, i) for seed in seeds for i in range(16)]
-        if name in ("direct", "local", "latent", "mean12"):
+        if name in ("direct", "local", "latent", "weighted", "mean12"):
             assert all("ranking" not in m for m in times)
             assert all(p["refined"] == int(name == "mean12") for p in rows)
         else:
@@ -90,7 +99,7 @@ def check_batches(groups, features, seeds, *, plan=s.PLAN):
             scores = np.asarray([m["ranking"] for m in times])
             expected = (features[:, :len(mean)]-mean)/std @ coef
             np.testing.assert_allclose(scores, expected.reshape(-1, 16), atol=1e-5, rtol=1e-5)
-            if plan == s.PLAN or name == "hybrid":
+            if plan == s.PLAN or name in s.FALLBACK:
                 reference = groups[rule+"_unit" if plan == s.PLAN else "original"]["timings"]
                 np.testing.assert_array_equal(scores, [m["ranking"] for m in reference])
             np.testing.assert_array_equal([p["refined"] for p in rows], ranks(scores) < 8)
@@ -101,9 +110,12 @@ def check_batches(groups, features, seeds, *, plan=s.PLAN):
             assert scored.setdefault(p["text"].strip(), score) == score
             if plan != s.PLAN:
                 if rule in params:
-                    fallback = "local" if name == "hybrid" else "direct"
+                    fallback = s.FALLBACK.get(name, "direct")
                     ref = groups["mean12" if p["refined"] else fallback]["rows"][i]
                     p["mismatch"] = (p["text"], p["eos"]) != (ref["text"], ref["eos"])
+                    if plan == s.WEIGHTED and p["refined"]:
+                        original = groups["original"]["rows"][i]
+                        assert (p["text"], p["eos"]) == (original["text"], original["eos"])
             elif not p["refined"]:
                 output = p["text"], p["eos"]
                 assert skipped.setdefault(i, output) == output
@@ -126,7 +138,8 @@ def summarize(groups, pythia, *, plan=s.PLAN):
     eligible = [i for i in range(n) if all(g["rows"][i]["words"] >= 80 for g in groups.values())]
     assert eligible and n % 32 == 0
     batches = n//32
-    rng = np.random.default_rng({s.PLAN: 20261234, s.ALLOCATION: 20261235, s.DISTILL: 20261236}[plan])
+    rng = np.random.default_rng({s.PLAN: 20261234, s.ALLOCATION: 20261235,
+                                 s.DISTILL: 20261236, s.WEIGHTED: 20261237}[plan])
     weights = np.hstack([rng.multinomial(batches, np.full(batches, 1/batches), size=10000)
                          for _ in range(2)])
     weights = np.vstack([np.ones(2*batches), weights])
@@ -176,7 +189,7 @@ def summarize(groups, pythia, *, plan=s.PLAN):
             drops = by_worker[control]-by_worker[candidate]
             result.update(repeat_drop_by_worker_pp=drops.tolist(), affected_change_pp=float(changes[0]),
                           affected_interval=np.quantile(changes[1:], [.025, .975]).tolist())
-            if plan == s.DISTILL and candidate != "hybrid":
+            if plan in s.STUDENTS and candidate not in s.FALLBACK:
                 del result["passed"]  # Descriptive full-branch controls only
             else:
                 result["passed"] = bool(result["passed"] and result["repeat_interval"][0] > 0
@@ -184,11 +197,17 @@ def summarize(groups, pythia, *, plan=s.PLAN):
                                         and result["reference_matches"] == n)
         contrasts[candidate+"_vs_"+control] = result
 
-    if plan == s.DISTILL:
+    if plan in s.STUDENTS:
+        second = "weighted" if plan == s.WEIGHTED else "latent"
         compare("hybrid", "original")
         compare("local", "direct")
-        compare("latent", "direct")
-        compare("local", "latent")
+        compare(second, "direct")
+        if plan == s.WEIGHTED:
+            compare("targeted", "original")
+            compare("targeted", "hybrid")
+            compare("weighted", "local")
+        else:
+            compare("local", "latent")
         compare("mean12", "direct")
         # On the frozen skipped subset compare the student and teacher against direct.
         skip = np.array([not p["refined"] for p in groups["original"]["rows"]])
@@ -196,9 +215,12 @@ def summarize(groups, pythia, *, plan=s.PLAN):
         skipped = {name: dict(repeated_pairs=int(repeat_counts[name][skip].sum()),
                               gpt2=float(losses(groups[name])[skip].mean()),
                               pythia=float(losses(pythia[name])[skip].mean()))
-                   for name in ("direct", "local", "latent", "mean12")}
-        return dict(stats=stats, contrasts=contrasts, skipped=skipped,
-                    hybrid_passed=contrasts["hybrid_vs_original"]["passed"])
+                   for name in ("direct", "local", second, "mean12")}
+        report = dict(stats=stats, contrasts=contrasts, skipped=skipped,
+                      hybrid_passed=contrasts["hybrid_vs_original"]["passed"])
+        if plan == s.WEIGHTED:
+            report["targeted_passed"] = contrasts["targeted_vs_original"]["passed"]
+        return report
     if plan == s.ALLOCATION:
         compare("balanced", "original")
         compare("expanded", "original")
@@ -232,8 +254,9 @@ def analyze(root, *, plan=s.PLAN):
         seeds = plan.seeds(worker)
         meta = check_manifest(folder, worker, seeds, corpus=0)
         assert meta["fit"] == s.FIT and meta["original"] == t.READER_FIT
-        if plan == s.DISTILL:
-            fit_hashes = check_fit(folder, meta["distillation"], s.fit_seeds(worker))
+        if plan in s.STUDENTS:
+            fit_hashes = check_fit(folder, meta["distillation"], s.fit_seeds(worker, plan),
+                                   split=256 if plan == s.WEIGHTED else None)
             assert seen.isdisjoint(fit_hashes)
             seen.update(fit_hashes)
         else:
@@ -252,12 +275,31 @@ def analyze(root, *, plan=s.PLAN):
                 for field in ("rows", "timings"):
                     target[name][field].extend(source[name][field])
     report = summarize(pooled, rescored, plan=plan)
-    if plan == s.DISTILL:
+    if plan in s.STUDENTS:
         fits = [read(root/f"worker{i}"/"manifest.json")["distillation"] for i in (0, 1)]
         assert fits[0]["sha256"] != fits[1]["sha256"]
         report["fits"] = [{key: fit[key] for key in ("seconds", "sha256", "optimizer")} for fit in fits]
+        if plan == s.WEIGHTED:
+            for entry, fit in zip(report["fits"], fits, strict=True):
+                entry.update(split=fit["split"], finetune=fit["finetune"], repeat_weight=fit["repeat_weight"],
+                             emphasized=sum(fit["emphasized"]))
     ts.save(root/"analysis.json", report)
     print({k: v for k, v in report.items() if k.endswith("_passed")})
+
+
+def check_weighting():
+    # Isolated pair, teacher-approved repeat, run of three, and a row boundary.
+    pred = torch.tensor([[1, 1, 2, 2, 3, 3, 3], [3, 4, 4, 5, 6, 7, 7]])
+    ids = torch.tensor([[1, 9, 2, 2, 3, 8, 3], [0, 9, 4, 5, 6, 0, 1]])
+    mask = torch.tensor([[0, 1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1, 1]], dtype=torch.bool)
+    assert torch.equal(s.repeat_errors(pred, ids), mask)
+    logits = torch.nn.functional.one_hot(pred, 10).float().requires_grad_()
+    value, count = s.weighted_loss(logits, ids)
+    plain = torch.nn.functional.cross_entropy(logits.transpose(1, 2), ids)
+    grad, = torch.autograd.grad(plain, logits)
+    value.backward()
+    assert count == 5 and s.REPEAT_WEIGHT == 7
+    torch.testing.assert_close(logits.grad, torch.where(mask.unsqueeze(-1), 7*grad, grad))
 
 
 def check_decision():
@@ -320,6 +362,15 @@ def check_decision():
     assert result["contrasts"]["hybrid_vs_original"]["changed_routes"] == 0
     groups["hybrid"]["rows"][8]["mismatch"] = True
     assert not summarize(groups, groups, plan=s.DISTILL)["hybrid_passed"]
+    groups["targeted"] = groups.pop("hybrid")
+    groups["weighted"] = groups.pop("latent")
+    groups["hybrid"] = groups["original"]
+    assert not summarize(groups, groups, plan=s.WEIGHTED)["targeted_passed"]
+    groups["targeted"]["rows"][8]["mismatch"] = False
+    result = summarize(groups, groups, plan=s.WEIGHTED)
+    assert result["targeted_passed"] and not result["hybrid_passed"]
+    assert result["contrasts"]["targeted_vs_hybrid"]["passed"]
+    assert result["skipped"]["weighted"]["repeated_pairs"] == 0
 
 
 @torch.no_grad()
@@ -339,15 +390,16 @@ def smoke(plan=s.PLAN):
                               decode=lambda ids: ts.decoded(ids, bpe)["text"])
     params = s.parameters(plan)
     predictors = {k: gain.Predictor(torch.from_numpy(v)) for k, v in params.items()}
-    seed = {s.PLAN: 612310, s.ALLOCATION: 612311, s.DISTILL: 612312}[plan]
+    seed = {s.PLAN: 612310, s.ALLOCATION: 612311, s.DISTILL: 612312, s.WEIGHTED: 612630}[plan]
     local = None
     sizes = []
-    if plan == s.DISTILL:
-        fit_seeds = [612313, 612314]
+    if plan in s.STUDENTS:
+        split = 1 if plan == s.WEIGHTED else None
+        fit_seeds = [612631, 612632] if plan == s.WEIGHTED else [612313, 612314]
         with TemporaryDirectory() as tmp, patch.object(t, "initial_codes", lambda _: model.draw_initial(16)):
             folder = Path(tmp)
-            students, fit = s.distill(runtime, fit_seeds, folder)
-            check_fit(folder, fit, fit_seeds)
+            students, fit = s.distill(runtime, fit_seeds, folder, split=split)
+            check_fit(folder, fit, fit_seeds, split=split)
             w = torch.from_numpy(np.load(folder/"weights.npy", allow_pickle=False))
 
         def apply(name, z):
@@ -362,25 +414,28 @@ def smoke(plan=s.PLAN):
           patch.object(torch.cuda, "max_memory_allocated", return_value=0),
           patch.object(t, "refine", wraps=t.refine) as calls):
         groups, features = s.run_batches(runtime, predictors, 0, [seed], plan=plan, local=local)
-        expected = {s.PLAN: [8]*6, s.ALLOCATION: [8, 8, 8, 16], s.DISTILL: [8, 8, 16]}[plan]
+        expected = {s.PLAN: [8]*6, s.ALLOCATION: [8, 8, 8, 16], s.DISTILL: [8, 8, 16],
+                    s.WEIGHTED: [8, 8, 8, 16]}[plan]
         assert [len(c.args[3]) for c in calls.call_args_list] == expected
-        assert sizes == ([("local", 8), ("local", 16), ("latent", 16)] if plan == s.DISTILL else [])
+        assert sizes == {s.DISTILL: [("local", 8), ("local", 16), ("latent", 16)],
+                         s.WEIGHTED: [("local", 8), ("weighted", 8), ("local", 16),
+                                      ("weighted", 16)]}.get(plan, [])
     for name, ids in zip(plan.order(0, 0), tokens, strict=True):
         step = s.ARMS[name][1] if plan == s.PLAN else "fixed"
         record, = groups[name]["timings"]
-        if name in ("mean12", "direct", "local", "latent"):
+        if name in ("mean12", "direct", "local", "latent", "weighted"):
             idx = np.arange(16 if name == "mean12" else 0)
         else:
             idx = np.argsort(-np.asarray(record["ranking"]), kind="stable")[:8]
         target = draft.clone()
-        if name in ("hybrid", "local", "latent"):
+        if name in ("hybrid", "targeted", "local", "latent", "weighted"):
             # Independent implementation including both zero-padded endpoints.
-            matrix = w[1 if name == "latent" else 0]
+            matrix = w[1 if name in ("latent", "weighted", "targeted") else 0]
             a, b, c = matrix[:-1].chunk(3)
             target += draft @ b + matrix[-1]
             target[:, 1:] += draft[:, :-1] @ a
             target[:, :-1] += draft[:, 1:] @ c
-            student = students["local" if name == "hybrid" else name]
+            student = students[s.FALLBACK.get(name, name)]
             torch.testing.assert_close(target, student(draft), atol=1e-5, rtol=1e-5)
         if step == "adaptive":
             energy = (mean[idx]-draft[idx]).double().square().mean((1, 2)).numpy()
@@ -409,6 +464,7 @@ if __name__ == "__main__":
     parser.add_argument("root", nargs="?", type=Path)
     args = parser.parse_args()
     check_plan(args.plan)
+    check_weighting()
     check_decision()
     if args.smoke:
         smoke(args.plan)

@@ -6,10 +6,20 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 24 allocation study.** In [two archived replays](#repeat-aware-allocation),
-training on more pairs and rewarding repeat removal reduced the total
-number of repeated pairs. More passages contained at least one repeat.
-The new test measures both effects at fixed refinement strength.
+**December 24 reader preparation.** On [20,480 held-out drafts](#reader-preparation-results)
+the frozen selector improved GPT-2 loss over random allocation at
+matched time on both T4s. Both devices supplied enough eligible pairs
+for the planned reader comparison. No confirmatory votes were collected.
+
+**December 24 follow-ups.** Neither change passed its full test. On
+19,200 drafts, [repeat-aware selection](#allocation-results) removed
+960 repeated pairs but left 143 more passages affected. On 11,520
+other drafts, [token distillation](#distillation-results) improved both
+losses at matched time but added 5,331 repeated pairs. Keep the original
+selector and fixed strength as the automatic baseline.
+On 64 exploratory drafts, [extra training on repeat errors](#repeat-weighted-distillation-protocol)
+removed 51 of the student’s 54 excess pairs. A fresh comparison with
+equal training for both models is pending.
 
 **December 24 strength results.** [Fixed scaling](#refinement-strength-results)
 reduced GPT-2 and Pythia loss on both T4s and removed 1,511 repeated
@@ -1603,7 +1613,48 @@ was queued December 24 on two T4s with a 5,400-second cap. Paid scaling
 was disabled and 4.04 free hours were available before submission. The
 normalized local and remote source SHA-256 matched at
 `e9430d6f74f773764b9caac14d13e192f26a4659a11300b53b42d8beb2099bfa`.
-GPU results are pending.
+
+#### Allocation results
+
+**Audited December 24.** The [balanced selector](results/tinystories/allocation-v1/analysis.json)
+failed the primary test. Redistributing the same eight passes changed
+2,922 of 19,200 decisions. The rate of space-separated repeated pairs
+fell by 0.04916 percentage points (paired 95% interval 0.03696 to
+0.06163). The share of passages with any repeat rose by 0.745 points
+(0.479 to 1.005), within the limit on the point estimate.
+
+| Policy | GPT-2 loss | Pythia loss | Repeated pairs | Affected passages | Distinct-3 | Words/s per T4 |
+|---|---:|---:|---:|---:|---:|---:|
+| Original | 3.45054 | 3.17799 | 53,504 | 15,874 | 34.409% | 4,267 |
+| Expanded | 3.44817 | 3.17525 | 53,294 | 15,891 | 34.413% | 4,267 |
+| Balanced | 3.44984 | 3.17716 | 52,544 | 16,017 | 34.436% | 4,270 |
+| Direct | 3.80053 | 3.52941 | 97,045 | 19,007 | 34.701% | 5,392 |
+| Mean12 | 3.17594 | 2.89347 | 19,672 | 11,766 | 33.486% | 3,587 |
+
+Balanced saved 0.00069 GPT-2 nats/token (−0.00063 to 0.00205)
+and 0.00082 Pythia nats/token (−0.00051 to 0.00222). GPT-2 loss
+increased on worker 0. The mean time ratios were 1.00215 and 0.99653.
+All three selectors matched their full branches on every draft.
+Distinct-3 uses the first 80 words on 19,196 common drafts.
+
+**More data and the repeat target had different effects.** Expanded
+alone saved 0.00237 GPT-2 nats/token (0.00105 to 0.00371) and
+0.00274 Pythia nats/token (0.00143 to 0.00408) relative to original.
+Its repeat-rate reduction was uncertain (−0.00095 to 0.02295 points).
+Adding the repeat target to expanded removed another 750 pairs but
+worsened both losses by 0.00167 and 0.00191 respectively. These are
+secondary comparisons.
+
+On the original selector's skipped drafts, applying the full pass
+would reduce repeats from 41,950 to 8,118 at extra cost. At exactly
+eight passes per batch the hindsight minimum was 41,180 pairs overall.
+Balanced captured 960 of the available 12,324 fewer pairs (7.8%).
+The bound optimizes only repeat counts and needs both outputs.
+
+Private worker ZIP SHA-256 digests in device order
+
+* `ea84b63bfc8a2a827482c43dbeee5a14e28c01df31cc583be9612675b7119bbe`
+* `dfc7d73fea9409ef29f2d3735d4e9f2f7bf651efa2bd2c7402fe394e059b80cf`
 
 ### Local distillation for skipped drafts
 
@@ -1694,7 +1745,175 @@ Kaggle accepted [private distillation v1](https://www.kaggle.com/code/nipung2010
 on two T4s with a 4,500-second cap and 3.493 free hours available.
 Paid scaling was off. The normalized local and remote source SHA-256
 matched at `5315ab55a4b983c48c4136da2cda2245e41b11a406ef750c620326ec5005348a`.
-The job queued while allocation v1 was running. GPU results are pending.
+The job queued while allocation v1 was running.
+
+#### Distillation results
+
+**Audited December 24.** The [hybrid](results/tinystories/distill-v1/analysis.json)
+failed on repetition and exact branch agreement. Training both
+students took 111 and 107 seconds on the respective T4s. All 11,520
+selection decisions matched the original. Both losses fell on both
+devices and the mean generation time ratios were 0.99883 and 0.99729.
+
+| Policy | GPT-2 loss | Pythia loss | Repeated pairs | Affected passages | Distinct-3 | Words/s per T4 |
+|---|---:|---:|---:|---:|---:|---:|
+| Original | 3.45466 | 3.18301 | 32,194 | 9,584 | 38.543% | 4,793 |
+| Hybrid | 3.42102 | 3.14695 | 37,525 | 9,640 | 38.525% | 4,817 |
+| Direct | 3.80716 | 3.53614 | 58,548 | 11,399 | 38.841% | 6,040 |
+| Local | 3.73800 | 3.46225 | 72,805 | 11,474 | 38.710% | 6,072 |
+| Latent | 3.96956 | 3.69126 | 88,229 | 11,505 | 40.040% | 6,072 |
+| Mean12 | 3.17555 | 2.89329 | 11,975 | 7,135 | 37.586% | 4,064 |
+
+Hybrid saved 0.03364 GPT-2 nats/token (paired 95% interval 0.03124
+to 0.03604) and 0.03606 Pythia nats/token (0.03373 to 0.03846).
+The space-separated repeat rate rose from 2.7329% to 3.1752%, up
+0.4423 percentage points (0.4180 to 0.4668). Affected passages rose
+by 0.486 points (0.304 to 0.677). All drafts reached 80 words in all
+six arms. Compare diversity and speed within each job because sample
+counts and device timings differ across jobs.
+
+**The skipped half explains the extra repeats.** Among the 5,760
+skipped drafts, direct decoding produced 25,142 repeated pairs, the
+token student 30,473, the latent student 38,866 and the teacher 4,924.
+The token student recovered about 12% of the teacher's GPT-2 loss
+reduction on these drafts. Predictability can improve while text
+repeats more often. Neither student merits replacing direct decoding.
+
+**Where did the loss gain come from?** On skipped drafts, group the
+token student by the change in its repeat count relative to direct
+decoding. Positive loss reductions favor the student. These groups
+use generated outcomes, so they cannot serve as selection rules or
+show that removing a repeat causes a loss reduction.
+
+| Repeat count | Drafts | Net pairs | Newly affected minus cleared | GPT-2 reduction | Pythia reduction |
+|---|---:|---:|---:|---:|---:|
+| Lower | 1,347 | −2,329 | −30 | 0.18835 | 0.18927 |
+| Same | 1,070 | 0 | 0 | 0.10561 | 0.11008 |
+| Higher | 3,343 | +7,660 | +86 | 0.00622 | 0.01277 |
+
+**One shared discrepancy.** At seed 67268, zero-based row 4, both
+selective policies produced “Sam” where the all-row teacher produced
+“he”. The end flags agreed. This was a teacher-selected row, so the
+student had no effect on the difference. The precise cause is unknown.
+All other 11,519 rows agreed with their full branches. Excluding that
+row gives a GPT-2 gain of 0.03364. Keep it in the primary analysis
+and retain the failed exact-match check.
+
+Private worker ZIP SHA-256 digests in device order
+
+* `352aff60428160cf1669d7fead19302ca8822525a7d2c4980dbec65977e5991b`
+* `9d42ed37aaf34f17061cc76f4b45378602296806e37aacb241fbcf22d58628bb`
+
+### Can training prevent neighboring tokens from collapsing into one word?
+
+**CPU exploration, December 24.** A cheap way to separate neighboring
+positions would be to amplify the difference between each latent and
+the average of its two neighbors. Use the endpoint itself in place
+of a missing neighbor. On the eight skipped rows of each fresh batch
+of 16 (seeds 612500–612507), test this change both on the draft and
+after the token student, alternating the two saved fits by seed parity.
+The full teacher produced 46 repeated pairs and GPT-2 loss 3.10466
+on these 64 rows.
+
+| Multiplier on difference | Draft pairs | Draft GPT-2 | Student pairs | Student GPT-2 |
+|---|---:|---:|---:|---:|
+| 0 | 299 | 3.69443 | 361 | 3.62296 |
+| 0.25 | 323 | 3.73967 | 362 | 3.64324 |
+| 0.50 | 369 | 3.81324 | 380 | 3.67507 |
+| 1 | 527 | 4.00855 | 470 | 3.82379 |
+
+Every positive multiplier worsened both metrics in this pilot.
+Drop sharpening. Instead, test whether the student can learn from
+the specific positions where the teacher would separate two tokens.
+
+**CPU training pilot.** Starting with the token student from distillation
+worker 0, reset AdamW and take 16 weighted steps on batches of eight
+new drafts (612600–612615) using the rule below. Evaluate only the
+eight skipped rows in each of eight new batches of 16 (612620–612627).
+For the teacher comparison count all 8,192 token positions, including
+any after EOS. For repeats and GPT-2 use the visible text.
+
+| Path | Repeated pairs | Affected passages | Tokens differing from teacher | GPT-2 loss |
+|---|---:|---:|---:|---:|
+| Direct | 303 | 62 | 989 | 3.59160 |
+| Saved token student | 357 | 63 | 840 | 3.51243 |
+| After weighted updates | 306 | 63 | 856 | 3.47819 |
+
+The extra updates removed 51 pairs relative to the saved student and
+left three more than direct decoding. Resampling the eight whole
+batches gives a rough 95% interval of −0.53 to +0.50 for pairs saved
+per passage versus direct. GPT-2 loss fell by 0.11341 nats/token
+(0.09140 to 0.13878) versus direct. For each interval use 10,000
+resamples of the [eight batches](results/tinystories/codec-cpu/weighted.json)
+with Python `random.Random(612628).choices`, drawing eight with replacement
+each time. Continue the same random stream through repeat counts,
+teacher disagreements and then loss. The saved student received fewer updates.
+The GPU comparison gives both copies equal extra training.
+
+#### Repeat-weighted distillation protocol
+
+**What does the extra weight change?** Each T4 trains a linear
+student on 4,096 fresh drafts exactly as in [token distillation](#local-distillation-for-skipped-drafts).
+Clone the weights, reset AdamW for both copies and give both the same
+32 further batches of 16 at learning rate 0.00015 and weight decay
+0.01. Use seeds 70000–70287 and 71000–71287, respectively. Keep
+the decoder frozen. Save loss histories, counts of positions receiving
+extra weight, draft hashes and final matrices. No checkpoint selection.
+
+The control minimizes ordinary cross-entropy. For the second copy,
+inspect each adjacent pair of student argmax tokens. If the tokens
+are equal and the fixed teacher's two tokens differ, multiply the
+loss at each **incorrect** position in that pair by seven. A position
+in two pairs gets this weight only once. Average over all positions
+as before. This includes tokens after EOS in training. Equality of
+token IDs is a training signal. The evaluation still counts words
+separated by spaces or tabs in the decoded text. No filtering or
+word replacement runs during generation.
+
+**Test on 8,960 fresh TinyStories drafts.** Use the original selector
+and fixed 1.129846 multiplier on the same eight rows per batch. On the
+other eight, compare direct decoding (original), ordinary fine-tuning
+(hybrid) and weighted fine-tuning (targeted). Also time direct, both
+students and the teacher separately over all 16 rows. Keep the released
+checkpoint, FP32, eight sampled levels and unrestricted temperature 1.
+Test seeds 72000–72279 and 73000–73279. Rotate all seven policies
+through each timing position 40 times on each device, reversing order
+on the second T4. Time sampling through text conversion. Exclude
+training, warmup (74000–74003) and scoring.
+
+**Primary comparison.** Targeted must beat original under the
+[allocation criteria](#fresh-allocation-protocol). Both passage losses
+and the repeat rate must decrease on each device with positive pooled
+lower 95% bounds. Resample paired whole batches 10,000 times within
+devices using seed 20261237. Mean time ratios must be in [0.98, 1.02]
+on both T4s. Allow at most a one percentage point increase in affected
+passages and a 0.2 point decrease in Distinct-3 on the common first
+80 words. Check draft hashes, rankings and exact branch outputs.
+Additionally require identical text and end flags on the teacher rows
+across all three selective policies. Keep all rows in the main estimate.
+
+**Attribution.** Compare targeted to hybrid under the same criteria
+to isolate the weighting effect. Hybrid versus original measures
+ordinary distillation with the extra updates. Report the four full
+branches separately, including their scores on the skipped half.
+The intervals condition on these two training runs. This automatic
+test cannot establish human preference.
+
+Run `python tests/check_strength.py --weighted --smoke` for a local
+execution check and `python kaggle/package_tinystories.py --weighted`
+to build the private job. After extracting each archive into its
+own worker folder, use `python tests/check_strength.py --weighted <run-folder>`.
+
+**Checks and submission, December 24.** On CPU the two-step smoke
+fit used seeds 612631–612632. On 612630 all seven policies matched
+the independent token reconstruction at all 2,048 positions each.
+Both scorers and the branch audit passed on 53 distinct texts.
+[Private weighted v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-weighted)
+queued on T4×2 with a 4,500-second cap. Kaggle reported 2.894 free
+hours and paid scaling disabled. The normalized local and remote
+source SHA-256 matched at
+`097e7a072628036ab0366fbc1dc79be55b37ba1f69eb13d3eef4fd4ee64ca0f8`.
+GPU results are pending.
 
 ### Preference prediction protocol
 
@@ -1853,6 +2072,47 @@ Run `python tests/check_readers.py <run-folder>` to verify the frozen
 rankings, replay the timing analysis and count eligible pairs. The
 aggregate report keeps time matching and sample sufficiency separate
 from loss comparisons. It contains no reader keys or judgments.
+
+#### Reader preparation results
+
+**Audited December 24.** [Both devices](results/tinystories/readers-v1/analysis.json)
+met the time and sampling requirements. Use the original unscaled
+teacher for this comparison. The later scaling and student experiments
+are separate. The selectors produced different text on 10,232 of
+20,480 held-out drafts (49.96%). Sampling one row per batch before
+filtering supplied enough pairs to draw 280 per device. No packet
+contents or key are included in the report.
+
+| Held-out measurement | Worker 0 | Worker 1 |
+|---|---:|---:|
+| Differing texts / 10,240 | 5,062 | 5,170 |
+| Eligible pairs / 640 sampled rows | 303 | 325 |
+| Learned / random mean batch time | 1.00113 | 0.99820 |
+| GPT-2 reduction vs random | 0.03679 [0.03320, 0.04036] | 0.03529 [0.03177, 0.03883] |
+| GPT-2 reduction vs entropy | 0.01003 [0.00749, 0.01248] | 0.00988 [0.00727, 0.01242] |
+| GPT-2 reduction vs calibrated mixture | 0.01763 [0.01531, 0.01988] | 0.02523 [0.02278, 0.02770] |
+| Distinct-3, learned / random at 80 words | 39.360% / 39.356% | 39.462% / 39.515% |
+
+Loss reductions are nats/token with 95% paired batch intervals.
+Neither device had a faster fixed policy with lower loss. The
+calibrated mixtures used 53.12% and 51.72% mean12, respectively,
+and direct decoding otherwise. Each device had 10,238 common
+80-word excerpts. One worker 0 mean10 output had no scoreable token
+pair, leaving 10,239 common loss observations on that card. It did
+not change the selection pool. At seed 58386, row 6 (zero-based),
+all three selective policies agreed with each other but differed
+from the full-batch mean12 text. End flags agreed. This row counted
+as an identical pair. No other held-out branch discrepancies occurred.
+
+The prepared pairs support the proposed 35 panels of 16 comparisons.
+The study still needs the final reader protocol, consent and ethics
+checks, independent judgments and analysis. Faster or more predictable
+generation alone cannot establish better continuity.
+
+Private worker ZIP SHA-256 digests in device order
+
+* `0905078ffd916ed1667a30b002244b3dd88f242c2e38ca93d6c9aa0bfccc0b04`
+* `b1aaca93f1c078443708cb83f01ee6dfdf867c0b219909bf51585e4c1e39e3f1`
 
 ## Does memory across levels preserve character roles?
 

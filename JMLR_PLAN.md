@@ -225,6 +225,14 @@ fraction of 741/1,536. Measure this fraction anew for the selected
 policies. Lock the minimum useful overall gain and analysis before
 collecting confirmatory votes. The pilot does not predict that gain.
 
+**[Reader preparation audited December 24](TINYSTORIES.md#reader-preparation-results).**
+The new differing fraction was 10,232/20,480 (49.96%). A five-point
+conditional gain would translate to 2.50 points overall. The frozen
+comparison took 0.11% longer than random on one T4 and 0.18% less
+on the other. The prespecified sampling rule produced 303 and 325
+candidates, enough for 280 per device. No confirmatory ratings have
+been collected. Keep this milestone open.
+
 #### Confirmation criteria
 
 * **Primary endpoint.** Blinded human preference for story continuity
@@ -298,7 +306,7 @@ failed the joint test.** Against the GPT-2 fit, the Qwen fit scored
 included 50% and both loss measures worsened on both corpora.
 Qwen made a stable choice on 15 of 48 human pilot pairs, agreeing on
 eight. Keep the GPT-2 fit for the [fresh TinyStories comparison](TINYSTORIES.md#fresh-reader-comparison).
-Both devices will generate pairs for this one comparison. Complete
+Both devices generated pairs for this one comparison. Complete
 the design and ethics checks before collecting any confirmatory ratings.
 
 **December 23 local follow-up.** The [compact selector](TINYSTORIES.md#compact-selector-replay)
@@ -327,20 +335,31 @@ On two previously examined TinyStories archives, increasing the fit
 from 4,096 to 20,480 training pairs improved both loss estimates.
 Rewarding repeat removal as well saved 1,148 pairs relative to the
 original selector but left 75 more passages with at least one repeat.
-These replays informed the weighting. Test the three frozen selectors
-on 19,200 new drafts with fixed strength. Compare their actual timings
-and measure how many repeats could be avoided at eight passes per batch
-if both possible outputs were known. This follow-up does not satisfy
-the confirmatory reader milestone.
+These replays informed the weighting. On [19,200 new drafts](TINYSTORIES.md#allocation-results)
+with fixed strength, the repeat-aware selector removed 960 pairs but
+affected 143 more passages. Neither loss reduction was conclusive.
+Hindsight could have removed 12,324 pairs at the same allocation of
+eight passes per batch. This bound requires both possible outputs.
+Increasing training data alone helped both losses but the repeat-rate
+interval included zero.
 
 **December 24 [local distillation](TINYSTORIES.md#local-distillation-for-skipped-drafts).**
 On 64 exploratory drafts a linear correction brought eight-level
 latents closer to the teacher but increased repeat counts from 304
-to 574. Test token supervision against latent supervision under the
-same optimizer and parameter count. Keep the selector and its eight
-full passes frozen. The primary test compares correcting the other
-eight rows against leaving them unchanged on 11,520 new drafts.
-This experiment is independent of allocation and of the reader study.
+to 574. On [11,520 new drafts](TINYSTORIES.md#distillation-results),
+training on teacher tokens and correcting only the skipped half saved
+0.03364 GPT-2 and 0.03606 Pythia nats/token at matched time. It added
+5,331 repeated pairs. Latent supervision performed worse. Both
+selective paths also differed from the full teacher on a single
+shared row. Keep the original selector with fixed strength as the
+automatic baseline. Neither study changes the reader comparison.
+
+**December 24 [weighted follow-up](TINYSTORIES.md#repeat-weighted-distillation-protocol).**
+On 64 skipped drafts, extra training on erroneous neighboring tokens
+reduced repeated pairs from 357 to 306. Direct decoding produced 303.
+Test the weighted student against direct decoding and an equally
+trained student on 8,960 fresh drafts. The private two-T4 job queued
+with a 75-minute cap and 2.894 free hours available.
 
 ## Compute and submission
 
@@ -375,7 +394,7 @@ verified both calibrated mixtures, 12 gains and their 95% intervals,
 six time ratios and both pass decisions. The checkout stayed clean.
 This reproduces the table analysis from recorded measurements. A fresh
 GPU run would measure new timings. The [instructions](reproduction/README.md)
-cover both paths. The queued reader preparation earned no credit.
+cover both paths.
 
 Before submitting, report uncertainty, failures, costs and limitations.
 Explain what the results teach beyond TinyStories. A null result needs
