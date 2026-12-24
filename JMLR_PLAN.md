@@ -1,4 +1,4 @@
-# When is another concept pass worth its cost?
+# When can a model predict which drafts will benefit from more computation?
 
 Research plan, December 24, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
@@ -18,24 +18,144 @@ completed work and may narrow the paper's claim.
 - [x] Audit and report the [timed transfer study](TINYSTORIES.md#transfer-timing-results) against random and calibrated fixed policies.
 - [x] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-repeat-results) on fresh seeds, including diversity and sensitivity to the time budget.
 - [x] Complete the [blinded reader pilot](TINYSTORIES.md#blinded-reader-pilot) and use observed disagreement to [size the main study](#sizing-the-confirmatory-study).
-- [ ] Lock and run the confirmatory quality study and report its uncertainty and limitations.
+- [ ] Lock and run the [confirmatory reader study](#sizing-the-confirmatory-study) and report its uncertainty and limitations.
 - [x] Reproduce the [main table](TINYSTORIES.md#smaller-fit-results) from a clean checkout with [accessible inputs and instructions](reproduction/README.md).
-- [ ] Finish the manuscript and submission materials and check them against the JMLR author instructions.
+- [ ] Finish the [manuscript and submission materials](#manuscript-and-submission) and check them against the JMLR author instructions.
 
 ## Claim to test
 
-At a fixed generation time budget, can a next-concept model use uncertainty
-in a draft to decide which passages deserve another refinement pass and
-produce more coherent text than allocating the same work randomly?
+At a fixed generation time, can a next-concept model predict the value
+of one extra pass before decoding? When does that decision improve what
+people read?
 
-The [TinyStories study](TINYSTORIES.md#what-can-we-claim-about-faster-decoding)
-provides motivation. The direct system is fast, but its diversity trails
-the original NCM. An extra pass made 1,222 of 2,048 earlier excerpts more
-predictable to GPT-2 and 790 less predictable. This variation alone gives
-no evidence that a useful decision rule exists. All previously inspected
-runs count as exploratory.
+**Established so far.** A selector fitted separately on 4,096 paired
+drafts per checkpoint reduced average passage loss against random
+selection, entropy and a calibrated mixture of fixed policies. The
+[replication](TINYSTORIES.md#smaller-fit-results) passed all 12 comparisons
+across TinyStories and LM1B small under GPT-2 and Pythia. GPT-2 supplied
+the training labels. Both models lost some diversity relative to entropy.
+In a separate experiment, the 16,384-pair fits [failed to transfer
+unchanged](TINYSTORIES.md#cross-corpus-results). The [reader pilot](TINYSTORIES.md#blinded-reader-pilot)
+tested an earlier entropy rule and found no clear preference.
 
-## Work in order
+**Open claim.** Test whether the learned rule improves story continuity
+and whether the same decision principle helps on a task with verifiable
+source material. The evidence so far supports a predictability gain at
+matched time. It leaves reader quality, speedups over fixed policies and
+architectural superiority over GPT-Neo or SNCM unresolved.
+
+## Research roadmap
+
+Allow **3–6 weeks** if readers and compute are available. These estimates
+overlap. Start the analysis and reader preparation together. Use existing
+measurements first. Audit [weighted distillation](TINYSTORIES.md#repeat-weighted-distillation-protocol)
+separately when it finishes and keep the reader comparison frozen.
+
+| Priority | Work | Estimated duration | Deliverable |
+|---|---|---|---|
+| 1 | Explain when selection helps and why transfer can fail | 3–5 days | Derivation, diagnostic plots and a prediction to test on fresh drafts |
+| 2 | Test conditional summarization on XSum | 4–7 days | Timed comparison with summary overlap and source support |
+| 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
+| 4 | Test a larger generator if compute permits | 5–10 days | LM1B small versus medium with the same tokenizer |
+| 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
+
+### Explain when selection helps
+
+For each draft let `g = direct loss − refined loss`. Positive values
+favor refinement. If gains add across rows and each pass costs the same,
+selecting exactly `k` of `n` rows maximizes expected gain by picking the
+`k` largest conditional expected gains given the available draft features.
+Exchanging a selected row for one with a larger expected gain improves
+the objective by their difference. This argument assumes a fixed count.
+It gives no guarantee about GPU latency or human preference.
+
+Use the [paired archives](TINYSTORIES.md#gain-prediction-results) to
+separate two effects. Write `p = k/n`, let `s` indicate selection, and
+take means within a batch. The gain over expected random allocation is
+`mean((s − p) × g)`. Against a mixture that refines a whole batch with
+probability `q` independent of its contents and otherwise decodes it
+directly, the expected advantage is
+`mean((s − p) × g) − (q − p) × mean(g)`. The second term accounts for
+the difference in refinement budgets at matched time. In the replication,
+the selector refined 50% of drafts while the fixed mixture could refine
+52.94% on TinyStories and 52.98% on LM1B.
+Use this identity only for the same two branches. Compare other fixed
+depths and any partial-batch discrepancies using measured outputs.
+
+**Next analysis.** Plot observed gains by predicted rank for entropy,
+the local fit and the transferred fit. Show the best possible selection
+with hindsight as an upper bound. Report both terms above, with paired
+batch intervals by checkpoint. Test whether the ordering degrades after
+transfer even when the average benefit stays positive. A constant shift
+in predicted scores cannot change the top eight. Compare frozen weights,
+target normalization and local refitting on identical drafts. Use the
+archives for exploration, then record the predicted ordering and failure
+conditions before testing new seeds. Changing corpus and checkpoint
+together leaves their individual effects unresolved.
+
+### Test summarization on XSum
+
+The [released XSum configuration](https://github.com/HazyResearch/ncm/blob/af2cf6f63d4b4a1f8b0906a16388d6753f240992/config/eval/xsum.yaml)
+uses nine levels and a 512-token source prefix. First reproduce the full
+decoder on a small development sample. Verify that the direct and
+refined branches share the same source and draft. Choose the split
+depth on development data. Reserve disjoint articles for fitting,
+calibration and evaluation. If only the released test set is available,
+label any internal split explicitly and limit benchmark claims.
+
+Fit the same [ridge rule](kaggle/gain.py) locally to paired ROUGE-L
+improvement. Keep references out of inference. Compare with random,
+entropy and a mixture of fixed depths calibrated at the selector's
+measured time. Include source processing in the timing. Before testing,
+freeze article IDs, decoding settings, the entity matching rule and the
+maximum acceptable increase in unsupported names and numbers.
+
+Require positive lower 95% bounds on paired ROUGE-L gains over all
+three controls, mean time ratios in 0.98–1.02 and the source-support
+check to pass. Resample whole batches and report summary length, ROUGE-1
+and ROUGE-2. Check entities against the source visible to the model.
+Lexical matches alone cannot establish factual accuracy. A successful
+local fit would show the method works with task-specific supervision.
+
+### Test whether readers notice the difference
+
+Use the [prepared comparison](TINYSTORIES.md#fresh-reader-comparison)
+of the original unscaled selector against time-matched random refinement.
+The proposed 35 panels cover 560 differing pairs and 1,680 judgments.
+Before distributing packets, finalize consent and applicable ethics
+checks, power, the minimum useful effect, missing-rating rules and the
+[analysis](#confirmation-criteria). Report the overall score including
+identical texts and the conditional score on differing texts. If the
+result is inconclusive, restrict the paper's claims accordingly.
+
+### Test a larger generator
+
+Compare [LM1B small and medium](https://huggingface.co/hazyresearch/ncm-checkpoints/tree/main/lm1b)
+with a shared tokenizer. Measure peak memory on one T4 before scheduling
+the full run. Hold decoding settings, training-pair count and batch size
+constant across sizes. Compare the frozen small-model selector and a
+fresh medium fit on the same medium drafts. Repeat the [matched-time
+controls](TINYSTORIES.md#smaller-fit-and-blinded-model-comparison) within
+each size, including both scorers, diversity and actual branch checks.
+Report whether refitting restores any lost gain. Two checkpoints can
+test robustness across sizes but cannot establish a scaling law.
+
+### Manuscript and submission
+
+Draft the methods and main table now. Lead with the decision rule, its
+cost and its failure conditions. Show when better rankings translate to
+better outputs and when they do not. Keep reader judgments, summary
+metrics and language-model scores separate. Include null results,
+training cost, limitations and the comparison with prior adaptive methods.
+
+Before submission, reproduce every headline table and figure from a
+clean checkout. Release permitted inputs and aggregate results, keeping
+reader keys and individual responses private. Review the [submission
+requirements](#compute-and-submission) and narrow any claim that lacks
+support. If the only finding remains a small loss reduction on two
+checkpoints, reassess the paper's broader contribution before submitting.
+
+## Study record and protocols
 
 ### 1. Establish what is new and close the memory study
 
