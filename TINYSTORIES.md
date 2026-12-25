@@ -15,9 +15,10 @@ per batch.
 
 **December 25 [XSum development](#xsum-development).** On 128 articles,
 continuing from seven levels to nine improved ROUGE-L for 61 summaries,
-lowered it for 38 and tied for 29. Test whether the model can predict
-which articles benefit before decoding. No selector has been evaluated
-on the reserved XSum test articles.
+lowered it for 38 and tied for 29. The [CPU routing check](#xsum-conditional-generation)
+matched all 96 intended outputs across three policies on a subset of
+these articles. No selector has been evaluated on the reserved XSum
+test articles.
 
 **December 25 [LM1B size results](#lm1b-medium-results).** The frozen
 small-model selector transferred to medium. On 7,040 new drafts it beat
@@ -1693,6 +1694,62 @@ the source boundary, partition hashes, disjointness and score counts.
 ```sh
 python kaggle/xsum.py --out results/tinystories/xsum-dev/replication.json
 python tests/check_xsum.py results/tinystories/xsum-dev/replication.json
+```
+
+### XSum conditional generation
+
+**December 25, implementation check on CPU.** The [generation loop](runtime/models/next_concept.py)
+encodes the 512 source positions once, including the query for the
+first level. The [XSum policies](kaggle/xsum.py) rank the 16 rows just
+after the seventh soft codebook contribution. A stable descending sort
+chooses eight rows. Only these eight enter the last two transformer
+passes, at widths 40 and 48. Block-diagonal attention caches source
+keys and values only. The routing step gathers those tensors and the
+padding mask in selected order, then puts updated latents back in
+their original rows. The token decoder runs once on the assembled batch.
+The shared codes returned by a routed call end at level seven.
+
+The entropy score averages the entropy of the 32 unfiltered level-seven
+distributions before hard sampling. The gain selector adds 384 channel
+means, second moments and mean squared differences between neighboring
+positions, giving 1,153 features in total. The [ridge fit](kaggle/gain.py)
+uses the change in stemmed ROUGE-L F1 from level seven to nine. A second
+fit uses one minus draft F1 for the planned difficulty comparison.
+References enter scoring only after generation. A random ranking uses
+a separate generator. The four fixed policies stop at levels 6–9.
+
+**Verification.** Use the first 32 development IDs for disposable fits
+and the next 32 for the branch check. Seed the random rankings with
+20261226 and 20261227, one per batch. The two batches include 13 padded
+and 19 unpadded sources. For each policy, the [audit](tests/check_xsum.py)
+checks the shared codes, scores, selected indices, cache and mask shapes,
+batch size at every level, prefix and decoder call counts, skipped latents,
+all 48 output positions and the text after EOS handling. Independent
+seven- and nine-level runs supply the reference branches.
+
+| Policy | Outputs checked | Continued | Skipped | Token mismatches | Largest absolute latent difference |
+|---|---:|---:|---:|---:|---:|
+| Random | 32 | 16 | 16 | 0 | 0.00000858 |
+| Entropy | 32 | 16 | 16 | 0 | 0.00000703 |
+| Predicted gain | 32 | 16 | 16 | 0 | 0.00000870 |
+
+All 4,608 output positions matched, including positions after EOS.
+Skipped latents were bitwise identical. Continued latents differed
+slightly in FP32 at the smaller batch size. The [aggregate report](results/tinystories/xsum-dev/routing.json)
+contains no source text, references, summaries or fitted weights.
+This check measures implementation fidelity only. The three policies
+reuse the same 32 articles. The 4,096 fit, 896 calibration and 6,048
+held-out articles remain reserved. Repeat the branch audit on each
+T4 before using its timing results.
+
+The first command uses a small random model offline. The second uses
+the pinned public artifacts and verifies the original split manifest
+before running the released model. Both commands require the project
+dependencies. Run Python with assertions enabled.
+
+```sh
+python tests/check_xsum.py
+python tests/check_xsum.py results/tinystories/xsum-dev/analysis.json --routing results/tinystories/xsum-dev/recheck.json
 ```
 
 ### Compact selector replay

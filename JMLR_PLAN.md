@@ -58,7 +58,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
 | 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
-| 2 | Test conditional summarization on XSum | 4–7 days | Timed comparison with summary overlap and source support |
+| 2 | Test conditional summarization on XSum | CPU verified, GPU pending | [Branch audit](TINYSTORIES.md#xsum-conditional-generation) followed by timed comparison with summary overlap and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
 | 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
@@ -129,9 +129,16 @@ reserves 4,096 fit, 896 calibration and 6,048 held-out articles.
 These are disjoint subsets of the released test set. Limit any
 claim to this internal experiment.
 
-**Next GPU step.** First verify on development that continuing eight
-of sixteen drafts with the selected rows' cached source keys and
-values reproduces the intended full branches. Include source encoding,
+**December 25 [conditional generation check](TINYSTORIES.md#xsum-conditional-generation).**
+Using 32 development rows for temporary ridge fits and 32 others for
+verification, all 96 routed outputs matched their intended branches
+across random, entropy and predicted gain. This checks the cached
+seven-to-nine implementation. The held-out quality and timing questions
+remain open.
+
+**Next GPU step.** Repeat the development branch check on each T4,
+including skipped latents, tokens, padding and selected rows. Report
+discrepancies and analyze the actual timed outputs. Include source encoding,
 selection, grouping and text decoding in the timer. Profile both T4s.
 Compare four fixed depths (6–9) and three policies that continue half
 of the drafts (random, entropy, predicted gain). The 56 calibration
@@ -225,7 +232,7 @@ govern our assessment of significance and scope.
 | Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
 | A useful ranking can still lose at the available budget. | In the [LM1B small replay](TINYSTORIES.md#why-does-transfer-fail), the transferred 4,096-pair fit gained 0.00303 GPT-2 nats/token over expected random. The fixed schedule's extra passes were worth 0.01289. In the reverse direction the ranking itself failed. | The replay uses the local selector's time budget. Corpus and checkpoint changed together. |
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
-| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. [XSum development](TINYSTORIES.md#xsum-development) tested fixed depths only. |
+| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. The [XSum branch check](TINYSTORIES.md#xsum-conditional-generation) verifies execution only. |
 
 **Secondary prediction for XSum.** On the 6,048 reserved articles, we
 predict higher mean ROUGE-L F1 from selecting for improvement than from

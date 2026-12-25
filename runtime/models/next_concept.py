@@ -559,9 +559,16 @@ class NextConceptTransformer(Transformer):
     def generate(self, idx, prefix_tokens, temperature=1.0, top_k=50, top_p=0.9,
                  use_kv_cache=True, cfg_scale=0.0, cfg_null_eos=50256,
                  soft_decisions=False, soft_temperature=1.0, return_latent=False,
-                 return_trajectory=False, max_levels=None):
+                 return_trajectory=False, max_levels=None, *, route_after=None, select_rows=None):
         """Generate with request-local prefix caching; soft decisions require return_latent=True.
-        Returned latents are [B, L, D], or [B, K, L, D] with return_trajectory=True."""
+        Returned latents are [B, L, D], or [B, K, L, D] with return_trajectory=True.
+
+        For cached soft generation, select_rows(draft, logits) can choose which
+        rows continue after route_after levels. Return unique row indices, or
+        None to observe a draft and continue all rows. A partial continuation
+        returns only the shared draft codes and the final latent in input order.
+        The callback must copy any draft it retains, as accumulation is in place.
+        """
         if soft_decisions and not return_latent:
             raise ValueError("soft_decisions requires return_latent=True; decode the returned latent")
         if return_trajectory and not return_latent:
@@ -573,6 +580,11 @@ class NextConceptTransformer(Transformer):
             max_levels = len(self.levels)
         if not isinstance(max_levels, int) or not 1 <= max_levels <= len(self.levels):
             raise ValueError("max_levels must be within the model hierarchy")
+        if route_after is not None or select_rows is not None:
+            if not (callable(select_rows) and isinstance(route_after, int) and 1 < route_after < max_levels):
+                raise ValueError("Routing needs a selector and an intermediate predicted level")
+            if not soft_decisions or not use_kv_cache or cfg_scale != 0 or return_trajectory:
+                raise ValueError("Routing requires cached soft latents without guidance or trajectory")
         dev = prefix_tokens.device
 
         self._cfg = None
@@ -731,6 +743,7 @@ class NextConceptTransformer(Transformer):
                 pfx_mask = pfx_mask + _pbias
             _, prefix_kv = self._kv_prefix(prefix_emb, pfx_mask, rope_p)
 
+        selected = None
         level_acum = self.levels[0] if self.query_level0 else 0
         for level_idx in range(max_levels-1):
             if self._cfg is not None:
@@ -740,6 +753,22 @@ class NextConceptTransformer(Transformer):
             z_hat, x = vq.get_next_autoregressive_input(level_idx, z_hat, z_q_level)
             if return_trajectory:
                 trajectory.append(z_hat.clone())
+
+            if level_idx + 1 == route_after:
+                selected = select_rows(z_hat, logits)
+                if selected is not None:
+                    if (not isinstance(selected, torch.Tensor) or selected.ndim != 1
+                            or selected.dtype != torch.long or selected.device != dev
+                            or not 0 < len(selected) < B or selected.unique().numel() != len(selected)):
+                        raise ValueError("Expected a nonempty proper subset of distinct batch indices")
+                    draft = z_hat
+                    z_hat = draft.index_select(0, selected)
+                    x = x.index_select(0, selected)
+                    # Block-diagonal attention retains only the source between levels.
+                    prefix_kv = [(k.index_select(0, selected), v.index_select(0, selected))
+                                 for k, v in prefix_kv]
+                    if _pbias is not None:
+                        _pbias = _pbias.index_select(0, selected)
 
             if self.use_post_upsample_conv:
                 x = self._apply_post_upsample_conv_single(x, level_idx + (1 - self._lvl_first))
@@ -766,13 +795,16 @@ class NextConceptTransformer(Transformer):
             if soft_decisions:
                 soft_embedding = self._soft_code_embedding(logits, level_idx + 1, soft_temperature)
 
-            generated_idx.append(idx_next)
+            if selected is None:
+                generated_idx.append(idx_next)
             level_acum += self.levels[level_idx+1]
         out = torch.cat(generated_idx, dim=1)
         if return_latent:
             last = max_levels - 1
             z_q_level = soft_embedding if soft_embedding is not None else vq.embeddings[last](idx_next)
             vq.accumulate_level(last, z_hat, z_q_level)
+            if selected is not None:
+                z_hat = draft.index_copy_(0, selected, z_hat)
             if return_trajectory:
                 trajectory.append(z_hat.clone())
                 z_hat = torch.stack(trajectory, dim=1)

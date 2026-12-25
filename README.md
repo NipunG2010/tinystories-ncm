@@ -33,6 +33,16 @@ python -I reproduction/main_table.py --check
 python reproduction/break_even.py --check
 ```
 
+## XSum summarization
+
+The [CPU routing check](TINYSTORIES.md#xsum-conditional-generation)
+continued eight drafts from level seven to nine using cached article
+representations. Across 32 development articles and three policies,
+all 96 outputs matched the selected branches token for token.
+We have yet to measure the effect on summary quality or GPU latency.
+With the project dependencies installed, `python tests/check_xsum.py`
+exercises the generation paths offline with a small random model.
+
 ## Earlier experiments and transfer
 
 The [learned selector](TINYSTORIES.md#gain-prediction-results) beat random

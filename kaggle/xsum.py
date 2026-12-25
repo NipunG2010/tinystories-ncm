@@ -10,6 +10,8 @@ from omegaconf import OmegaConf
 from rouge_score.rouge_scorer import RougeScorer
 import torch
 
+import adaptive
+import gain
 import tinystories as ts
 from utils.generation import Generator
 
@@ -17,6 +19,8 @@ from utils.generation import Generator
 CONFIG = ts.CONFIG.with_name("xsum.yaml")
 PREFIX, LENGTH, PAD, EOS = 512, 48, 50257, 50256
 DEPTHS = (6, 7, 8, 9)
+BATCH, DRAFT = 16, 7
+ROUTES = ("random", "entropy", "gain")
 DIGESTS = {
     "passages.pickle": "39b820f0a71ddd6ad178b2700eeae6d035729053b1b2f115d3a92810c6ebf4f8",
     "reference_summaries.pickle": "db624e065b6685dfea25db9106752e837f06f26b799763593759efd150fe554a",
@@ -86,6 +90,82 @@ def load(device):
             or runtime.model.levels[-1] != LENGTH):
         raise ValueError("Unexpected XSum inference settings")
     return runtime
+
+
+def check_prefix(prefix):
+    if prefix.shape != (BATCH, PREFIX) or prefix.dtype != torch.long:
+        raise ValueError("Expected 16 source prefixes of 512 token IDs each")
+
+
+def entropy(runtime, logits):
+    # Soft decisions use the full distribution before top-k filtering.
+    return adaptive.entropy((logits.float()/runtime.sampling["soft_temperature"]).log_softmax(-1))
+
+
+@torch.inference_mode()
+def generate(runtime, prefix, policy, *, predictor=None, rng=None):
+    """Run a fixed depth or continue eight drafts. Decode the assembled latent once."""
+    check_prefix(prefix)
+    selected = ranking = None
+
+    def choose(z, logits):
+        nonlocal selected, ranking
+        if policy == "random":
+            ranking = torch.rand(BATCH, device=z.device, generator=rng)
+        else:
+            ranking = entropy(runtime, logits)
+            if policy == "gain":
+                ranking = predictor(z, ranking)
+        selected = ranking.argsort(descending=True, stable=True)[:BATCH//2]
+        return selected
+
+    if policy in DEPTHS:
+        options = dict(max_levels=policy)
+    elif policy in ROUTES:
+        if (policy == "gain" and predictor is None) or (policy == "random" and rng is None):
+            raise ValueError("Supply fitted weights for gain or an independent generator for random")
+        options = dict(route_after=DRAFT, select_rows=choose)
+    else:
+        raise ValueError(f"Unknown XSum policy {policy}")
+    codes, z = runtime.model.generate(None, prefix, **options, **runtime.sampling)
+    tokens = runtime.pick_tokens(runtime.decoder(z))
+    return tokens, codes, selected, ranking
+
+
+@torch.inference_mode()
+def training_batch(runtime, prefix):
+    """Collect pre-decoding predictors and both outputs without access to references."""
+    check_prefix(prefix)
+    draft = features = None
+
+    def observe(z, logits):
+        nonlocal draft, features
+        draft = z.clone()
+        features = gain.features(z, entropy(runtime, logits))
+
+    _, final = runtime.model.generate(None, prefix, route_after=DRAFT,
+                                      select_rows=observe, **runtime.sampling)
+    return features, runtime.pick_tokens(runtime.decoder(draft)), runtime.pick_tokens(runtime.decoder(final))
+
+
+def fit(runtime, sources, references):
+    """Train the local gain and secondary difficulty rules on the supplied partition."""
+    if len(sources) != len(references) or not len(sources) or len(sources) % BATCH:
+        raise ValueError("Expected complete paired training batches")
+    device = next(runtime.model.parameters()).device
+    scorer = RougeScorer(["rougeL"], use_stemmer=True)
+    features, scores = [], []
+    for start in range(0, len(sources), BATCH):
+        prefix = torch.as_tensor(sources[start:start+BATCH], device=device)
+        x, direct, refined = training_batch(runtime, prefix)
+        features.append(x.cpu().numpy())
+        for i, pair in enumerate(zip(direct.tolist(), refined.tolist(), strict=True)):
+            scores.append([scorer.score(references[start+i], runtime.decode(row))["rougeL"].fmeasure
+                           for row in pair])
+    x = np.concatenate(features)
+    direct, refined = np.array(scores).T
+    return {name: gain.Predictor(torch.as_tensor(gain.fit_targets(x, y), device=device))
+            for name, y in (("gain", refined-direct), ("difficulty", 1-direct))}
 
 
 @torch.inference_mode()
