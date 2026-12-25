@@ -15,10 +15,10 @@ per batch.
 
 **December 25 [XSum development](#xsum-development).** On 128 articles,
 continuing from seven levels to nine improved ROUGE-L for 61 summaries,
-lowered it for 38 and tied for 29. The [CPU routing check](#xsum-conditional-generation)
-matched all 96 intended outputs across three policies on a subset of
-these articles. No selector has been evaluated on the reserved XSum
-test articles.
+lowered it for 38 and tied for 29. The [CPU rehearsal](#xsum-cpu-rehearsal)
+matched all 288 intended outputs across three routing policies. On 64
+development articles the temporary gain fit trailed entropy by 0.57
+ROUGE-L points. The reserved XSum test remains untouched.
 
 **December 25 [LM1B size results](#lm1b-medium-results).** The frozen
 small-model selector transferred to medium. On 7,040 new drafts it beat
@@ -1751,6 +1751,53 @@ dependencies. Run Python with assertions enabled.
 python tests/check_xsum.py
 python tests/check_xsum.py results/tinystories/xsum-dev/analysis.json --routing results/tinystories/xsum-dev/recheck.json
 ```
+
+### XSum CPU rehearsal
+
+**December 25, development only.** We ran the seven policies on the
+released model in FP32. We reused the same 128 articles as the
+[depth pilot](#xsum-development), in the published order. The first
+32 supplied temporary training pairs, the next 32 exercised calibration
+and the final 64 supplied the comparison below. Two sequential CPU
+workers each handled half of every partition. The 32 calibration
+articles overlap the earlier [routing check](#xsum-conditional-generation).
+These checks are not independent replications.
+
+The [audit](tests/check_xsum_timing.py) decoded and scored 672 outputs
+from 96 articles across seven policies. All 288 routed summaries matched
+the selected fixed branches across all 13,824 token positions and after
+text decoding. Combining the training pairs with the fixed outputs
+reproduced the original 128-article ROUGE-L means at seven and nine
+levels to within 3 × 10⁻¹⁶ on the 0–1 scale.
+
+| Policy | ROUGE-L × 100 | Mean words | Unmatched name candidate | Unmatched number |
+|---|---:|---:|---:|---:|
+| Fixed 6 | 31.22 | 16.63 | 41/64 | 11/64 |
+| Fixed 7 | 31.76 | 16.67 | 38/64 | 12/64 |
+| Fixed 8 | 31.84 | 16.69 | 38/64 | 11/64 |
+| Fixed 9 | 33.59 | 16.89 | 38/64 | 12/64 |
+| Random | 33.17 | 16.73 | 37/64 | 12/64 |
+| Entropy | 32.76 | 16.84 | 38/64 | 11/64 |
+| Predicted gain | 32.19 | 16.73 | 36/64 | 12/64 |
+
+**The temporary fit missed an opportunity to improve selection.**
+Replaying the two fixed branches gives 32.68 for uniform random
+selection in expectation. Selecting the eight largest actual gains
+in each batch would score 34.72, but requires the references. The
+learned ranking fell 0.49 points below expected random. Selecting the
+eight highest predicted draft errors scored 33.18 and selecting the
+complement scored 32.17. These comparisons use only four batches and
+32 examples to fit 1,153 features. We draw no conclusion about a fit
+on 4,096 pairs or performance at matched GPU time.
+
+The lexical screen also flagged **40 of 64 reference summaries** for
+name candidates and **11 of 64** for numbers. Treat these as measures
+of exact source overlap. They cannot identify factual errors.
+The [aggregate report](results/tinystories/xsum-dev/rehearsal.json)
+includes ROUGE-1 and ROUGE-2. Each mismatch array counts token positions,
+affected rows and differing decoded summaries, in that order. We omit
+CPU timings, intervals and a pass decision. All reserved fit, calibration
+and test articles remain available for the comparison below.
 
 ### XSum comparison protocol
 

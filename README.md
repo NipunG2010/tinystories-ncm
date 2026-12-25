@@ -35,13 +35,17 @@ python reproduction/break_even.py --check
 
 ## XSum summarization
 
-The [CPU routing check](TINYSTORIES.md#xsum-conditional-generation)
-continued eight drafts from level seven to nine using cached article
-representations. Across 32 development articles and three policies,
-all 96 outputs matched the selected branches token for token.
-We have yet to measure the effect on summary quality or GPU latency.
-With the project dependencies installed, `python tests/check_xsum.py`
-exercises the generation paths offline with a small random model.
+In the [CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal), all **288
+routed summaries** matched their intended seven- or nine-level outputs
+token for token. A selector fitted on 32 articles scored **32.19 ROUGE-L**
+on 64 other development articles, below entropy (32.76) and random
+selection (33.17). The [planned comparison](TINYSTORIES.md#xsum-comparison-protocol)
+uses 4,096 training pairs, 6,048 reserved articles and measured T4
+latency. These are internal splits of the released XSum test data.
+
+With the project dependencies installed, run `python tests/check_xsum.py`
+and `python tests/check_xsum_timing.py` to check generation and analysis
+offline with synthetic inputs.
 
 ## Earlier experiments and transfer
 

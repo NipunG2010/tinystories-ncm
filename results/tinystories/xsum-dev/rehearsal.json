@@ -1,0 +1,170 @@
+{
+  "development": true,
+  "means": {
+    "6": {
+      "rougeL": 0.31215498798593344,
+      "rouge1": 0.376623481853941,
+      "rouge2": 0.11550062654449755,
+      "words": 16.625,
+      "unsupported_name": 0.640625,
+      "unsupported_number": 0.171875,
+      "has_name": 0.9375,
+      "has_number": 0.203125
+    },
+    "7": {
+      "rougeL": 0.31764914935304067,
+      "rouge1": 0.37274433524486655,
+      "rouge2": 0.13049714289596828,
+      "words": 16.671875,
+      "unsupported_name": 0.59375,
+      "unsupported_number": 0.1875,
+      "has_name": 0.90625,
+      "has_number": 0.21875
+    },
+    "8": {
+      "rougeL": 0.3183867716751999,
+      "rouge1": 0.37818096211315066,
+      "rouge2": 0.14606253158542384,
+      "words": 16.6875,
+      "unsupported_name": 0.59375,
+      "unsupported_number": 0.171875,
+      "has_name": 0.921875,
+      "has_number": 0.203125
+    },
+    "9": {
+      "rougeL": 0.33592970714913395,
+      "rouge1": 0.3855828136809344,
+      "rouge2": 0.16292766433162126,
+      "words": 16.890625,
+      "unsupported_name": 0.59375,
+      "unsupported_number": 0.1875,
+      "has_name": 0.953125,
+      "has_number": 0.234375
+    },
+    "random": {
+      "rougeL": 0.3317497933390346,
+      "rouge1": 0.38106416834168666,
+      "rouge2": 0.1504546691596763,
+      "words": 16.734375,
+      "unsupported_name": 0.578125,
+      "unsupported_number": 0.1875,
+      "has_name": 0.921875,
+      "has_number": 0.234375
+    },
+    "entropy": {
+      "rougeL": 0.32759187927592726,
+      "rouge1": 0.3834412645077544,
+      "rouge2": 0.14503320050213903,
+      "words": 16.84375,
+      "unsupported_name": 0.59375,
+      "unsupported_number": 0.171875,
+      "has_name": 0.9375,
+      "has_number": 0.203125
+    },
+    "gain": {
+      "rougeL": 0.32187549125772,
+      "rouge1": 0.37641402922877765,
+      "rouge2": 0.14350320303899988,
+      "words": 16.734375,
+      "unsupported_name": 0.5625,
+      "unsupported_number": 0.1875,
+      "has_name": 0.921875,
+      "has_number": 0.234375
+    },
+    "gain_replay": {
+      "rougeL": 0.32187549125772,
+      "rouge1": 0.37641402922877765,
+      "rouge2": 0.14350320303899988,
+      "words": 16.734375,
+      "unsupported_name": 0.5625,
+      "unsupported_number": 0.1875,
+      "has_name": 0.921875,
+      "has_number": 0.234375
+    },
+    "hardest": {
+      "rougeL": 0.3318395202946137,
+      "rouge1": 0.38385045780984045,
+      "rouge2": 0.1495225730317241,
+      "words": 16.828125,
+      "unsupported_name": 0.609375,
+      "unsupported_number": 0.171875,
+      "has_name": 0.953125,
+      "has_number": 0.203125
+    },
+    "easiest": {
+      "rougeL": 0.32173933620756084,
+      "rouge1": 0.37447669111596044,
+      "rouge2": 0.1439022341958654,
+      "words": 16.734375,
+      "unsupported_name": 0.578125,
+      "unsupported_number": 0.203125,
+      "has_name": 0.90625,
+      "has_number": 0.25
+    },
+    "expected_random": {
+      "rougeL": 0.32678942825108726,
+      "rouge1": 0.37916357446290044,
+      "rouge2": 0.14671240361379476,
+      "words": 16.78125,
+      "unsupported_name": 0.59375,
+      "unsupported_number": 0.1875,
+      "has_name": 0.9296875,
+      "has_number": 0.2265625
+    },
+    "oracle": {
+      "rougeL": 0.347241987292804,
+      "rouge1": 0.4011257805966084,
+      "rouge2": 0.16056244035015108,
+      "words": 16.796875,
+      "unsupported_name": 0.5625,
+      "unsupported_number": 0.203125,
+      "has_name": 0.921875,
+      "has_number": 0.234375
+    }
+  },
+  "fit": 32,
+  "calibration": 32,
+  "comparison": 64,
+  "reference_flags": {
+    "unsupported_name": 0.625,
+    "unsupported_number": 0.171875,
+    "has_name": 0.921875,
+    "has_number": 0.25
+  },
+  "mismatches": {
+    "calibration": {
+      "random": [
+        0,
+        0,
+        0
+      ],
+      "entropy": [
+        0,
+        0,
+        0
+      ],
+      "gain": [
+        0,
+        0,
+        0
+      ]
+    },
+    "comparison": {
+      "random": [
+        0,
+        0,
+        0
+      ],
+      "entropy": [
+        0,
+        0,
+        0
+      ],
+      "gain": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

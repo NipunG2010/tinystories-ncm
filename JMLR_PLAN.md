@@ -58,7 +58,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
 | 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
-| 2 | Test conditional summarization on XSum | Protocol fixed, GPU pending | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
+| 2 | Test conditional summarization on XSum | CPU rehearsal audited, GPU pending | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
 | 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
@@ -133,8 +133,14 @@ claim to this internal experiment.
 Using 32 development rows for temporary ridge fits and 32 others for
 verification, all 96 routed outputs matched their intended branches
 across random, entropy and predicted gain. This checks the cached
-seven-to-nine implementation. The held-out quality and timing questions
-remain open.
+seven-to-nine implementation.
+
+**December 25 [CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal).**
+All 288 routed summaries matched their selected branches. With 32 fit
+examples, predicted gain scored 32.19 ROUGE-L on 64 development articles,
+below entropy (32.76) and random selection in expectation (32.68).
+The name check also flagged 40 of 64 references. Report source overlap
+separately from factual accuracy. Retain the reserved study as planned.
 
 **Next GPU step.** Follow the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol).
 Check the implementation on development articles on both T4s before
