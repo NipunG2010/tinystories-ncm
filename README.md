@@ -1,14 +1,39 @@
 # TinyStories NCM
 
-How much faster can a next-concept model generate short passages, and what does it give up in variety and continuity? This repository studies that question using the released [HazyResearch NCM](https://github.com/HazyResearch/ncm), [TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M) and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm) checkpoints.
+**Which drafts benefit enough from another generation pass to justify its cost?**
+We study [HazyResearch Next Concept Models](https://github.com/HazyResearch/ncm)
+on TinyStories, LM1B and XSum. A linear predictor scores each draft before
+text decoding. The generator spends the extra computation on eight of
+sixteen drafts and decodes the batch once.
 
-[Short report](TINYSTORIES_REPORT.md) · [Research log](TINYSTORIES.md) · [JMLR research plan](JMLR_PLAN.md) · [Sweep measurements](results/tinystories/diversity-v1/pooled.json)
+[Reproduce on CPU](reproduction/README.md) · [Research log](TINYSTORIES.md) · [Research plan](JMLR_PLAN.md) · [Earlier speed comparisons](TINYSTORIES_REPORT.md)
 
-## Which drafts benefit from another pass?
+## When does selection pay for itself?
 
-**[Reproduce the main table](reproduction/README.md)** with Python and
-NumPy on CPU. The input contains the timing and loss measurements for
-each batch in the smaller fit replication. No private files are needed.
+On **16,640 held-out drafts** across TinyStories and LM1B small, the
+[local selectors](TINYSTORIES.md#smaller-fit-results) reduced passage loss
+against random selection, entropy and calibrated fixed schedules at
+matched generation time. Each fit used 4,096 training pairs. GPT-2
+provided the labels. Pythia independently confirmed the direction of
+all six comparisons. Trigram diversity declined slightly relative to
+entropy. Reader preference for the learned rule remains open.
+
+A fixed schedule could refine about **53%** of batches in the same
+time. Our [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself)
+estimates that it would need **55–56%** to match the local selectors'
+loss. Moving the selector between corpora erased this advantage.
+
+![The local selectors cross the fixed schedule at 55–56% refinement, above the 53% time budget. Transferred selectors cross at 48–51%.](reproduction/break_even.png)
+
+Reproduce both tables from public numeric measurements with Python and
+NumPy. No GPU or model downloads are required.
+
+```sh
+python -I reproduction/main_table.py --check
+python reproduction/break_even.py --check
+```
+
+## Earlier experiments and transfer
 
 The [learned selector](TINYSTORIES.md#gain-prediction-results) beat random
 selection, entropy and a calibrated mixture of fixed policies on both
@@ -71,7 +96,13 @@ the edited model did not transfer.
 
 ## Results from the temperature sweep
 
-Each setting generated 2,048 excerpts on two Tesla T4s. Throughput is per GPU at batch size 16, including text decoding. Generation perplexity (PPL) measures predictability under GPT-2. Distinct-3 measures the fraction of unique word triples across excerpts.
+The [temperature sweep](results/tinystories/diversity-v1/pooled.json) includes
+[TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M)
+and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm). Each setting
+generated 2,048 excerpts on two Tesla T4s. Throughput is per GPU at batch
+size 16, including text decoding. Generation perplexity (PPL) measures
+predictability under GPT-2. Distinct-3 measures the fraction of unique
+word triples across excerpts.
 
 | System | Words/s | GPT-2 PPL | Distinct-3 |
 |---|---:|---:|---:|

@@ -158,6 +158,33 @@ checks shared draft hashes, split separation, fits, rankings, texts,
 scorer inputs and mixture calibration. Use `--input new-selection.npz`
 without `--check` to analyze another export with the same design.
 
+## Break-even analysis
+
+Run `python reproduction/break_even.py --check` with NumPy from the
+repository root. The script imports the two neighboring analysis modules.
+Append `--plot reproduction/break_even.png` with Matplotlib installed to
+rebuild the [figure](break_even.png). The [derivation and results](../TINYSTORIES.md#when-does-selection-pay-for-itself)
+describe when a selector benefits from ranking drafts at a fixed budget.
+
+The check verifies both input digests and recalibrates each original
+fixed mixture. It matches the branch gains in [selection.npz](selection.npz)
+to the losses in [batches.csv](batches.csv) in every test batch. The
+absolute tolerances are 1e-7 for GPT-2 on separately scored routed texts
+and 1e-12 otherwise. The analysis uses only the 4,096-pair replication.
+
+For each scorer and checkpoint, resample 520 test batches with replacement
+10,000 times using the [main table seeds](#measurements-and-splits).
+Keep policies, loss measurements and times paired. For both rankings,
+divide the mean gain from selected rows (counting skips as zero) by
+the full mean gain. All denominators were positive. For the local
+time margin, each draw uses the actual timed outputs. Recompute the
+minimum time to reach the selector's mean loss using all feasible single
+settings and pairs of the seven fixed settings. Subtract the selector's
+mean time. Report marginal percentile intervals conditional on the
+session and trained selectors. This retrospective comparison reuses
+test outcomes to estimate the boundary. It does not replace the main
+test with frozen calibration weights.
+
 ## Difficulty and improvement
 
 Run `python -I reproduction/difficulty.py --check` with NumPy to

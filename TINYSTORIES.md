@@ -6,6 +6,13 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 25 [break-even analysis](#when-does-selection-pay-for-itself).**
+Across two checkpoints and two scorers, a fixed schedule would need
+to refine 55.18–55.84% of batches to match the locally trained selector
+that refines half the drafts. At the selector's generation time it
+could afford about 53%. The advantage was sensitive to a few milliseconds
+per batch.
+
 **December 25 [XSum development](#xsum-development).** On 128 articles,
 continuing from seven levels to nine improved ROUGE-L for 61 summaries,
 lowered it for 38 and tied for 29. Test whether the model can predict
@@ -1201,6 +1208,104 @@ texts in separate batches. The largest difference between the replayed
 and timed local mean gains in the replication was 1.35 × 10⁻⁹ nats/token
 or less. Pythia reused scores by text. This evidence concerns average
 predictability only.
+
+### When does selection pay for itself?
+
+**December 25, exploratory analysis.** A selector can rank drafts well
+and still cost too much to run. We estimate how much additional time
+would erase its advantage using the [4,096-pair replication](#smaller-fit-results).
+Both the draft and the final pass are held fixed in the first calculation.
+The second calculation allows all seven measured fixed settings.
+
+**What to predict.** Let $g_i$ be the reduction in passage loss from
+refining draft $i$. For a higher-is-better metric such as ROUGE-L,
+use refined score minus draft score. Let $X$ contain all information
+available at the decision, $s_i$ indicate selection and $p=k/n$ be
+the fraction selected in every batch. Write $m_i=E[g_i\mid X]$.
+For equal costs and additive scores, exchanging a selected row $i$
+for an unselected row $j$ changes expected batch improvement by
+$(m_j-m_i)/n$. Thus selecting the largest $k$ conditional means is
+optimal at that count. Independence across drafts is unnecessary.
+This assumes that grouping does not change the potential outcomes.
+We check that assumption against [actual routed outputs](#smaller-fit-results).
+
+Predicting difficulty suffices if the highest predicted direct losses
+also have the largest expected gains across the selection boundary.
+For example, if conditional direct and refined losses satisfy
+$r_i=a+b d_i$ within a batch, ranking by $d_i$ works for $b<1$,
+ties for $b=1$ and reverses for $b>1$. The [difficulty replay](#should-the-hardest-drafts-get-another-pass)
+tests the orderings without assuming that linear relation.
+
+**How much ranking is enough?** Take expectations over batches and a
+uniform row within each batch. Let $\mu=E[g]$ and $A=E[(s-p)g]$.
+With a fixed count, $A$ is the average within-batch covariance of
+selection and gain, equivalently $p(1-p)$ times the mean gain gap
+between selected and skipped rows for $0<p<1$. A schedule that
+refines whole batches with probability $q$ independently of content
+earns $q\mu$. The selector earns $p\mu+A$. Subtraction gives
+
+$$
+\Delta(q) = A - (q-p)\mu.
+$$
+
+For positive $\mu$, selection wins exactly when
+$q < q^* = p + A/\mu$. For negative $\mu$ the inequality reverses,
+and for zero mean gain only the sign of $A$ matters. A crossing
+outside $[0,1]$ is unattainable. If the budget is an upper bound,
+the fixed policy can always decline a harmful extra pass.
+Estimate the crossing as a ratio of pooled means. When mean gains
+are near zero, use $\Delta(q)$ directly instead of interpreting a ratio.
+
+**From probabilities to milliseconds.** Let $t_D<t_R$ be mean times
+for full batches of direct and refined outputs. The two-branch
+schedule takes $t_D+q(t_R-t_D)$. Within this range, when $\mu>0$,
+the selector can spend less than $(t_R-t_D)A/\mu$ above the
+linear time at fraction $p$ and still win. The measured selector time
+includes selection, grouping, partial-batch execution and decoding.
+The linear interpolation applies only to randomizing whole batches.
+Partial batches need their own measurements.
+
+With arbitrary fixed settings, let $L_S,t_S$ denote the selector's
+mean loss and time. Find the fastest fixed mixture attaining that
+loss or better. Its time margin over selection is
+
+$$
+M = \min_{w\ge 0}\left\{\sum_j w_j t_j :
+\sum_j w_j=1,\ \sum_j w_j L_j\le L_S\right\} - t_S.
+$$
+
+For a feasible finite menu the optimum is a single setting or a mix
+of two settings straddling the loss target. At a vertex at most two
+weights are positive because there are at most two active constraints
+besides nonnegativity. If $M>0$, no mixture can match the selector's
+loss within its time. Added overhead less than $M$ preserves that
+advantage if outputs and other timings stay unchanged. This general
+form also covers fixed depths six and eight in XSum.
+
+**Observed thresholds.** Each row uses 520 batches of 16 drafts.
+Percentages are shares of fully refined batches. The calibrated share
+comes from 80 separate batches per checkpoint at the local selector's
+budget. The last column uses the actual timed local outputs and all
+seven fixed settings. Brackets give paired 95% bootstrap intervals.
+
+| Target | Scorer | Calibrated | Local break-even (%) | Transferred break-even (%) | Local margin (ms/batch) |
+|---|---|---:|---:|---:|---:|
+| TinyStories | GPT-2 | 52.94% | 55.84 [55.36, 56.31] | 48.01 [47.50, 48.49] | 5.41 [4.51, 6.33] |
+| TinyStories | Pythia | 52.94% | 55.18 [54.73, 55.63] | 48.32 [47.83, 48.79] | 4.27 [3.38, 5.17] |
+| LM1B small | GPT-2 | 52.98% | 55.60 [55.01, 56.19] | 50.70 [50.09, 51.31] | 4.79 [3.71, 5.90] |
+| LM1B small | Pythia | 52.98% | 55.84 [55.27, 56.43] | 50.93 [50.36, 51.51] | 5.22 [4.16, 6.32] |
+
+On LM1B small, the transferred GPT-2 ranking beats uniform refinement
+at 50% but loses once the fixed policy can refine 50.70% of batches.
+On TinyStories the crossing is below 50%. Eliminating the time penalty
+alone would still leave a ranking problem there. The transferred fits
+were replayed at the local budget and have no timing measurements.
+
+The local margins are roughly 1% of batch time. They describe sensitivity
+to extra cost on these T4 runs, with no change to generation quality.
+They exclude fitting. We optimized the fixed mixtures again on the
+observed test means for this diagnostic only. The original calibrated
+comparison remains primary. [Reproduce the estimates and plot](reproduction/README.md#break-even-analysis).
 
 ### Should the hardest drafts get another pass?
 

@@ -57,7 +57,7 @@ failed its repeat criterion and will stay out of the main comparison.
 
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
-| 1 | Explain when selection helps and why transfer can fail | 3–5 days | Derivation, diagnostic plots and a prediction to test on fresh drafts |
+| 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
 | 2 | Test conditional summarization on XSum | 4–7 days | Timed comparison with summary overlap and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
 | 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
@@ -85,6 +85,17 @@ the selector refined 50% of drafts while the fixed mixture could refine
 52.94% on TinyStories and 52.98% on LM1B.
 Use this identity only for the same two branches. Compare other fixed
 depths and any partial-batch discrepancies using measured outputs.
+
+**December 25 [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself).**
+For positive mean improvement the fixed schedule catches up at
+`q* = mean(s × g) / mean(g)`. The local crossings were 55.18–55.84%
+across checkpoints and scorers. The transferred rules crossed at
+48.01–50.93%, below the local time budget. Allowing mixtures of all
+seven fixed settings, extra cost of 4.27–5.41 ms per batch of 16 would
+erase the local advantage at unchanged loss. These are retrospective
+estimates conditional on the T4 sessions. For XSum use the full menu
+of fixed depths and compare measured scores even if the mean benefit
+of two extra levels is near zero.
 
 **December 24 [archive analysis](TINYSTORIES.md#why-does-transfer-fail).**
 The transferred rule picked a worse half than uniform random selection
