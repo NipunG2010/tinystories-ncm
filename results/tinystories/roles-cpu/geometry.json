@@ -1,0 +1,149 @@
+{
+  "scenes": 64,
+  "positions": [
+    45,
+    50
+  ],
+  "forms": [
+    "{a} gave the {item} to {b}.",
+    "{a} handed the {item} to {b}.",
+    "{b} got the {item} from {a}.",
+    "{b} received the {item} from {a}."
+  ],
+  "revisions": {
+    "hazyresearch/ncm-checkpoints": "171e156fdf51d73e5013087e8eb45eb68c31fd39",
+    "hazyresearch/ncm-datasets": "6580ba41a4b0a976dde876fbe84d25327617b0e6",
+    "roneneldan/TinyStories-33M": "2ad0a164221b7c4d21cac7c46aec74f6f98dbfc8",
+    "openai-community/gpt2": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  },
+  "depths": {
+    "1": {
+      "same_order": {
+        "wins": 1,
+        "ties": 510,
+        "total": 512,
+        "accuracy": 0.5,
+        "mean_margin": 0.0
+      },
+      "opposite_order": {
+        "wins": 2,
+        "ties": 1020,
+        "total": 1024,
+        "accuracy": 0.5,
+        "mean_margin": 0.0
+      }
+    },
+    "2": {
+      "same_order": {
+        "wins": 121,
+        "ties": 362,
+        "total": 512,
+        "accuracy": 0.58984375,
+        "mean_margin": 0.015223251655697823
+      },
+      "opposite_order": {
+        "wins": 94,
+        "ties": 724,
+        "total": 1024,
+        "accuracy": 0.4453125,
+        "mean_margin": -0.00902354996651411
+      }
+    },
+    "3": {
+      "same_order": {
+        "wins": 258,
+        "ties": 204,
+        "total": 512,
+        "accuracy": 0.703125,
+        "mean_margin": 0.041108276695013046
+      },
+      "opposite_order": {
+        "wins": 168,
+        "ties": 408,
+        "total": 1024,
+        "accuracy": 0.36328125,
+        "mean_margin": -0.028955142945051193
+      }
+    },
+    "4": {
+      "same_order": {
+        "wins": 497,
+        "ties": 2,
+        "total": 512,
+        "accuracy": 0.97265625,
+        "mean_margin": 0.22306086122989655
+      },
+      "opposite_order": {
+        "wins": 150,
+        "ties": 4,
+        "total": 1024,
+        "accuracy": 0.1484375,
+        "mean_margin": -0.12538981437683105
+      }
+    },
+    "5": {
+      "same_order": {
+        "wins": 483,
+        "ties": 0,
+        "total": 512,
+        "accuracy": 0.943359375,
+        "mean_margin": 0.17155632376670837
+      },
+      "opposite_order": {
+        "wins": 143,
+        "ties": 0,
+        "total": 1024,
+        "accuracy": 0.1396484375,
+        "mean_margin": -0.08969306945800781
+      }
+    },
+    "6": {
+      "same_order": {
+        "wins": 509,
+        "ties": 0,
+        "total": 512,
+        "accuracy": 0.994140625,
+        "mean_margin": 0.21949483454227448
+      },
+      "opposite_order": {
+        "wins": 10,
+        "ties": 0,
+        "total": 1024,
+        "accuracy": 0.009765625,
+        "mean_margin": -0.16162380576133728
+      }
+    },
+    "8": {
+      "same_order": {
+        "wins": 511,
+        "ties": 0,
+        "total": 512,
+        "accuracy": 0.998046875,
+        "mean_margin": 0.23741115629673004
+      },
+      "opposite_order": {
+        "wins": 3,
+        "ties": 0,
+        "total": 1024,
+        "accuracy": 0.0029296875,
+        "mean_margin": -0.21185708045959473
+      }
+    },
+    "12": {
+      "same_order": {
+        "wins": 512,
+        "ties": 0,
+        "total": 512,
+        "accuracy": 1.0,
+        "mean_margin": 0.2795443534851074
+      },
+      "opposite_order": {
+        "wins": 0,
+        "ties": 0,
+        "total": 1024,
+        "accuracy": 0.0,
+        "mean_margin": -0.269505113363266
+      }
+    }
+  }
+}

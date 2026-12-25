@@ -173,6 +173,6 @@ Both direct settings use cleanup. Pairs count consecutive equal words separated 
 
 Calibrated direct NCM ran 5.37× as fast as GPT-Neo and 1.13× as fast as default SNCM. It missed the 55% diversity target by 8.01 points. GPT-2 perplexity measures predictability. The systems differ in size, training and inference code.
 
-**Keep the previous direct setting.** In a shuffled AI review of story continuity, it won 14 pairs against 5 for calibration, with 5 ties. We have no human ratings.
+**Keep the previous direct setting.** In a shuffled AI review of story continuity, it won 14 pairs against 5 for calibration, with 5 ties. No human readers evaluated this comparison.
 
 [Calibration results](TINYSTORIES.md#calibration-results) · [Measurements](results/tinystories/calibration-v1/pooled.json) · [Previous sweep](TINYSTORIES.md#temperature-sweep-results)

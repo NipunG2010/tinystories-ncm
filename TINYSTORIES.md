@@ -2946,19 +2946,18 @@ by 0.1582/0.1595. The initial code distribution stayed fixed. Better
 agreement on individual code frequencies did not reliably predict more
 varied text.
 
-**Continuity.** In 24 [shuffled pairs](results/tinystories/calibration-v1/blind.json),
-one AI reviewer recorded [choices](results/tinystories/calibration-v1/continuity.json)
-before opening the [key](results/tinystories/calibration-v1/key.json).
+**Continuity.** One AI reviewer judged 24 shuffled pairs before
+opening the assignment key. The review texts and key remain local.
 The uncalibrated direct control won 14, full correction won 5 and 5 tied.
 Pairs shared a seed and batch index. The stories could differ from the
-opening. In a separate [random sample](results/tinystories/calibration-v1/random-review.json),
+opening. In a separate random sample,
 calibrated excerpt 17122/11 introduces John as the shopper, then a little
 girl asks to buy the candy. This small AI review warrants caution about
 changing the default. Human preference remains unmeasured.
 
 ### Can the editor recover a dialogue participant?
 
-In the [five pairs](results/tinystories/calibration-v1/blind.json) that favored
+In the five pairs that favored
 calibration (0, 1, 11, 12 and 18), recurring objects sometimes helped carry
 the story. Tom kept trying to move the rock and Amy worked on the broken toy.
 Roles could still drift. In pair 1, the bug thanked both Tim and the insect
