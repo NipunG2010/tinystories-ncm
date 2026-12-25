@@ -1202,6 +1202,65 @@ and timed local mean gains in the replication was 1.35 × 10⁻⁹ nats/token
 or less. Pythia reused scores by text. This evidence concerns average
 predictability only.
 
+### Should the hardest drafts get another pass?
+
+**Exploratory CPU replay, December 25.** We compared two ways of choosing
+eight drafts from each batch of 16. Both use the same 1,153 features
+available before decoding, training rows, standardization and ridge
+penalty. The difficulty rule predicts GPT-2 loss after direct decoding.
+The gain rule predicts how much that loss will fall with mean level-twelve
+refinement. Training for gain requires generating and scoring both branches.
+The difficulty rule needs only the direct branch.
+
+We replayed the [first study](#gain-prediction-results), [repeat](#smaller-fit-results)
+and [medium study](#lm1b-medium-results) using both saved branches of
+40,320 drafts. Each fit used its own checkpoint's training data. The
+medium study had two independent 4,096-pair fits. We excluded calibration
+batches. All original gain decisions reproduced the recorded branches.
+The table gives the reduction in mean passage loss from choosing by
+predicted gain instead of predicted difficulty, in nats per scored token.
+Positive values favor predicting gain.
+
+| Checkpoint | Training rows per fit | Decisions changed | GPT-2 reduction (95% interval) | Pythia reduction (95% interval) |
+|---|---:|---:|---:|---:|
+| TinyStories | 16,384 | 1,536 / 8,320 | 0.00571 (0.00331–0.00812) | 0.00584 (0.00342–0.00828) |
+| TinyStories | 4,096 | 1,778 / 8,320 | 0.00272 (0.00025–0.00517) | 0.00344 (0.00102–0.00585) |
+| LM1B small | 16,384 | 5,382 / 8,320 | 0.04526 (0.04089–0.04977) | 0.05039 (0.04601–0.05488) |
+| LM1B small | 4,096 | 4,844 / 8,320 | 0.03812 (0.03421–0.04204) | 0.04329 (0.03904–0.04757) |
+| LM1B medium | 4,096 | 4,176 / 7,040 | 0.03769 (0.03309–0.04232) | 0.04175 (0.03704–0.04637) |
+
+**Why the direction changes.** Let D and R be the direct and refined
+losses. For the half ranked hardest, measure how far its mean D exceeds
+the whole batch's mean D. Call this difference the direct gap. Compute
+the refined gap on the same rows. The advantage of refining the hardest
+half over uniform random allocation is half the direct gap minus half
+the refined gap. This follows by subtracting the average reduction from
+refining eight random rows from the reduction on the selected eight.
+
+| 4,096 training rows, GPT-2 | Direct gap | Refined gap | Hardest half vs expected random | Predicted gain vs expected random |
+|---|---:|---:|---:|---:|
+| TinyStories | 0.26016 | 0.19545 | +0.03236 | +0.03508 |
+| LM1B small | 0.09748 | 0.12531 | −0.01391 | +0.02421 |
+| LM1B medium | 0.11332 | 0.13811 | −0.01239 | +0.02530 |
+
+The difficulty rule identified higher-loss drafts in every comparison.
+Refinement narrowed their disadvantage on TinyStories and widened it on
+LM1B. On LM1B the hard drafts still improved on average, but other drafts
+improved more. Pythia and the larger training sets gave the same pattern.
+Taking the complementary eight reverses the advantage over expected
+random. The gain selector also beat that alternative in every comparison.
+On medium the reductions against the easier half were 0.01290 GPT-2
+(0.00917–0.01664) and 0.01574 Pythia (0.01185–0.01971).
+
+**Limits.** The [analysis](reproduction/README.md#difficulty-and-improvement)
+uses 10,000 paired whole-batch resamples within workers and holds fits
+fixed. Intervals are marginal. Both scorers evaluated the same drafts.
+The medium comparison followed inspection of the small-model results.
+All drafts had been studied previously. This isolates the training target
+at equal numbers of refinements. The difficulty policies have no new
+latency measurements or human judgments. Corpus and generator differences
+remain confounded.
+
 ### Smaller fit and blinded model comparison
 
 **Protocol fixed before submission, December 22.** Fit the same

@@ -96,6 +96,15 @@ all failed to beat the mixture. The local fits cleared it in all eight
 comparisons. These are exploratory results from previously studied drafts.
 Changing corpus and checkpoint together leaves their effects unresolved.
 
+**December 25 [difficulty comparison](TINYSTORIES.md#should-the-hardest-drafts-get-another-pass).**
+On 40,320 archived drafts, a selector trained to predict direct loss
+identified high-loss passages on all three checkpoints. Giving those
+passages priority beat expected random on TinyStories and lost on both
+LM1B sizes. Training on the change in loss beat both orders of the
+difficulty ranking under GPT-2 and Pythia. These exploratory comparisons
+hold the number of refinements fixed. The direct-loss baseline requires
+fewer training outputs and has no measured timing comparison.
+
 ### Test summarization on XSum
 
 **December 25 [development results](TINYSTORIES.md#xsum-development).**
@@ -207,16 +216,16 @@ govern our assessment of significance and scope.
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
 | Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. [XSum development](TINYSTORIES.md#xsum-development) tested fixed depths only. |
 
-**Proposed XSum diagnostic.** Which drafts should get another pass,
-those with the lowest predicted scores or those with the most predicted
-room for improvement from that pass? Hold the
-seven-level features, ridge fit procedure, article splits and eight-of-sixteen
-allocation fixed. Compare training on draft error (one minus ROUGE-L F1)
-with training on the change in F1 from seven to nine. Use paired branch
-outputs to isolate ranking. If the two rankings perform similarly, limit
-the claim about the value of paired supervision. This proposed secondary
-analysis leaves the seven timed policies unchanged and cannot establish
-a latency advantage.
+**Secondary prediction for XSum.** On the 6,048 reserved articles, we
+predict higher mean ROUGE-L F1 from selecting for improvement than from
+selecting the lowest predicted draft scores or the complementary eight.
+Keep the level-seven features, ridge procedure, article splits and
+eight-of-sixteen allocation fixed. Train on either draft error (one minus
+ROUGE-L F1) or F1 improvement from seven to nine. Replay both rankings and
+the reversed difficulty ranking on the saved branches. Require positive
+lower paired 95% bounds against both alternatives, resampling test batches
+within devices. Report failures. This secondary analysis leaves the seven
+timed policies unchanged and cannot establish a latency advantage.
 
 Draft the methods and main table now. Include failures, fitting costs and
 limitations. Report reader judgments, summary metrics and language-model

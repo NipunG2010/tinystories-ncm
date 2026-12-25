@@ -157,3 +157,38 @@ use the project environment and a root containing extracted
 checks shared draft hashes, split separation, fits, rankings, texts,
 scorer inputs and mixture calibration. Use `--input new-selection.npz`
 without `--check` to analyze another export with the same design.
+
+## Difficulty and improvement
+
+Run `python -I reproduction/difficulty.py --check` with NumPy to
+reproduce the [CPU replay](../TINYSTORIES.md#should-the-hardest-drafts-get-another-pass).
+The check verifies the [digest](difficulty.sha256) and reconstructs the
+original selector's advantage over expected random in all 2,520 batches
+under both scorers from [selection.npz](selection.npz) and
+[medium.npz](medium.npz). No model weights or raw texts are required.
+
+[difficulty.npz](difficulty.npz) stores test batches in seed order by
+run and worker. Each row has GPT-2 and Pythia measurements. For each
+scorer the six columns are direct and refined mean losses for the whole
+batch, the eight rows selected by predicted gain, and the eight selected
+by predicted direct loss. The `/changed` arrays count decisions that
+differ between the two rules. For a selected half, subtract half its
+mean loss reduction from the full batch's direct loss to reconstruct
+mean routed loss. The easier half is the complement of the harder half
+after stable tie breaking. Random means the expectation over uniform
+eight-row choices.
+
+Intervals use 10,000 paired bootstrap draws within each worker. The
+first four groups use the transfer analysis seeds above. For medium,
+seed 20261225 draws 220 batches per worker separately before pooling.
+The printed direct and refined gaps compare the predicted hardest half
+to the entire batch on each branch.
+
+To regenerate the aggregate inputs, use the project environment with
+the extracted workers from the two gain studies, the two rescore ZIPs
+and the extracted `medium-v1` workers under the same root. Run
+`python tests/export_difficulty.py ROOT fresh.npz`, then
+`python -I reproduction/difficulty.py --input fresh.npz`. The exporter
+refits the direct-loss baseline using training rows alone and checks
+the original fits, draft hashes, decisions, scorer inputs and branch
+means. Reserve `--check` for the archived inputs.
