@@ -1752,6 +1752,128 @@ python tests/check_xsum.py
 python tests/check_xsum.py results/tinystories/xsum-dev/analysis.json --routing results/tinystories/xsum-dev/recheck.json
 ```
 
+### XSum comparison protocol
+
+**December 25, before evaluating the reserved articles.** Can a model
+predict which summaries will gain the most ROUGE-L from two more passes?
+The primary comparison uses the summaries produced during timed generation.
+The [secondary analysis](JMLR_PLAN.md#manuscript-and-submission) asks whether
+the same features work as well when trained to predict draft error.
+
+**Allocation.** The [runner](kaggle/xsum_timing.py) checks the ordered
+[split hashes](results/tinystories/xsum-dev/analysis.json) before use.
+Divide each partition in half, preserving order and whole batches of 16.
+Use the released decoder in FP32, with the sampling and penalty settings
+described [above](#xsum-development). Keep the generator frozen.
+
+| Stage | Per T4 | Use |
+|---|---:|---|
+| Development | Same 64 articles on both devices | Check all three routes against independent exits before proceeding |
+| Fit | 2,048 pairs | Save level-seven features and both branch scores |
+| Calibration | 28 batches | Choose a fixed schedule for each device |
+| Test | 189 batches | Measure the frozen policies on 6,048 articles in total |
+
+Each device fits the same two ridge regressions to the combined 4,096
+pairs in the same order. Standardize the features on those pairs, center
+the target and penalize squared coefficients by 0.001 for entropy and 1
+for each remaining feature, using mean squared error. Check that both
+devices produce identical parameter hashes. No reference text, target
+tokens or score enters the generator.
+
+**Timing.** Warm each policy once on development positions 32–47
+(zero-based). Rotate the order 6, 7, 8, 9, random, entropy, gain by one
+position per batch and reverse each rotation on the second T4. Each
+policy occupies each position four times in calibration and 27 times
+in testing on each device. Random ranks use separate device generators
+seeded with 81000 or 82000 plus the zero-based batch index, counting
+calibration first. Generate all seven outputs independently on each
+batch. Require equal level-seven draft codes where that level is reached.
+
+Synchronize the device before starting the clock. Include transfer of
+the pretokenized article, encoding, routing, continuation, token choice,
+return to the host, text decoding and final synchronization. Exclude
+loading, fitting, generator seeding, scoring and logging. Record peak
+allocated GPU memory and fitting times separately. Report measured mean,
+median and p95 batch latency and aggregate words per second per device.
+
+**Time budget.** For each device maximize mean calibration ROUGE-L under
+the gain policy's mean time. Consider all four fixed depths and every
+two-depth interpolation across that budget. Freeze the weights and
+apply them to paired test results. This estimates a schedule that draws
+one depth for the whole batch independently of content. Only its expected
+time and throughput are available. If even the fastest fixed depth exceeds
+the calibration budget, report that depth and mark the comparison infeasible.
+
+**Source check.** The [audit](tests/check_xsum_timing.py) compares each
+summary with the decoded source prefix. Count summaries with at least
+one unmatched name candidate and, separately, at least one unmatched
+number. Also report the rates of mentioning either type, mean word
+count, ROUGE-1 and ROUGE-2. Use the same checks on the references.
+
+- Normalize Unicode with NFKC and convert right single quotes to
+  apostrophes. Keep internal hyphens and apostrophes in words. Ignore
+  case and trailing possessive `'s` when matching whole words anywhere
+  in the source. A summary candidate starts with an uppercase letter,
+  has more than one normalized character and falls outside the frozen
+  `EXCLUDE` list in the audit.
+- Match digit strings after removing thousands separators. Preserve
+  decimal parts. This rule ignores signs, units and context. An article
+  can mention a number in a different role. A correct paraphrase or
+  information beyond the first 512 tokens can also trigger a flag.
+  Neither flag measures factual accuracy.
+
+**Decision rule.** The [analysis](reproduction/xsum_table.py) resamples
+189 whole paired batches per device with replacement, independently
+within each T4, for 10,000 draws with NumPy seed 20261226. Average the
+devices equally. Use marginal 2.5th and 97.5th percentiles, conditional
+on the fitted rules, calibration weights and these two timing sessions.
+Require all of the following for a positive primary result.
+
+1. Against each of random, entropy and the calibrated fixed schedule,
+   the lower bound for gain minus control in mean ROUGE-L F1 exceeds zero.
+2. The ratio of mean generation times lies in [0.98, 1.02] on **each**
+   device against each control. Both calibrations are feasible. No
+   individual fixed depth matches or exceeds the gain policy's mean
+   ROUGE-L in the same or less mean time across devices.
+3. For both source flags against each control, the upper bound on
+   the increase is at most one percentage point. We chose this as a
+   screening tolerance of one additional flagged summary per 100.
+   It has no established relationship to a reader's judgment of harm.
+
+**Branch checks and secondary analysis.** Reconstruct the intended
+output from fixed levels seven and nine. Count differing token positions,
+affected rows and changed decoded summaries separately, including token
+changes after EOS. Keep actual outputs in the primary analysis. On
+the saved branches compare the gain ranking to the eight highest
+predicted draft errors and to the exact complementary eight. Both
+paired lower bounds must exceed zero for the secondary prediction.
+Report the expected score for uniform random selection and the best
+eight choices in hindsight. The latter uses reference scores and is
+only an upper bound for selection between these two branches.
+
+**Reproduction.** Install the project requirements and run from the
+repository root. The first command uses synthetic data. The next two
+use public artifacts and only the 128 development IDs. Choose a fresh
+output directory. The final command recomputes policy means from the
+numeric batch archive with NumPy alone.
+
+```sh
+python tests/check_xsum_timing.py
+python kaggle/xsum_timing.py .cache/xsum-rehearsal --dev
+python tests/check_xsum_timing.py .cache/xsum-rehearsal --dev
+python reproduction/xsum_table.py .cache/xsum-rehearsal/batches.npz --dev
+```
+
+Build the private two-T4 package locally with
+`python kaggle/package_tinystories.py --xsum`. Building it submits
+no job. After a separate GPU run, extract each worker archive under
+`.cache/xsum-study/worker0` or `.cache/xsum-study/worker1`. Run
+`python tests/check_xsum_timing.py .cache/xsum-study` to verify and
+score the private outputs, then
+`python reproduction/xsum_table.py .cache/xsum-study/batches.npz`
+to reproduce the decision from numeric measurements. Keep article IDs,
+tokens, features and worker archives private.
+
 ### Compact selector replay
 
 **Exploratory CPU analysis, December 23.** The timed study uses the

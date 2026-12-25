@@ -58,7 +58,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
 | 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
-| 2 | Test conditional summarization on XSum | CPU verified, GPU pending | [Branch audit](TINYSTORIES.md#xsum-conditional-generation) followed by timed comparison with summary overlap and source support |
+| 2 | Test conditional summarization on XSum | Protocol fixed, GPU pending | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
 | 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
@@ -136,27 +136,20 @@ across random, entropy and predicted gain. This checks the cached
 seven-to-nine implementation. The held-out quality and timing questions
 remain open.
 
-**Next GPU step.** Repeat the development branch check on each T4,
-including skipped latents, tokens, padding and selected rows. Report
-discrepancies and analyze the actual timed outputs. Include source encoding,
-selection, grouping and text decoding in the timer. Profile both T4s.
-Compare four fixed depths (6–9) and three policies that continue half
-of the drafts (random, entropy, predicted gain). The 56 calibration
-batches and 378 test batches divide evenly across two devices and
-seven timing positions. Calibrate on each device separately.
+**Next GPU step.** Follow the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol).
+Check the implementation on development articles on both T4s before
+using the reserved data. Fit both rules on the same 4,096 training
+pairs. Compare four fixed depths and three ways to continue half
+the drafts. Calibrate the fixed schedule independently on each T4,
+then evaluate the actual timed summaries. Report branch discrepancies.
 
-Fit the same [ridge rule](kaggle/gain.py) locally to paired ROUGE-L
-improvement. Keep references and the final 48 stored target positions
-out of inference. Before testing, freeze the remaining decoding and
-timing details, the entity matching rule and the maximum acceptable
-increase in unsupported names and numbers.
-
-Require positive lower 95% bounds on paired ROUGE-L gains over all
-three controls, mean time ratios in 0.98–1.02 and the source-support
-check to pass. Resample whole batches and report summary length, ROUGE-1
-and ROUGE-2. Check entities against the source visible to the model.
-Lexical matches alone cannot establish factual accuracy. A successful
-local fit would show the method works with task-specific supervision.
+Require positive lower paired 95% bounds on ROUGE-L gain over random,
+entropy and the calibrated schedule, time ratios in [0.98, 1.02] per
+device and no fixed depth matching or beating both means. For each
+control and each lexical flag, require an upper bound of at most one
+percentage point on the increase in unmatched names or numbers.
+Lexical matches cannot establish factual accuracy. Keep the
+[draft difficulty comparison](#manuscript-and-submission) secondary.
 
 ### Test whether readers notice the difference
 

@@ -35,6 +35,7 @@ study.add_argument("--transfer-repeat", action="store_true", help="Replicate tim
 study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
 study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,096 pairs, two scorers and Qwen")
 study.add_argument("--medium", action="store_true", help="Test transfer from LM1B small to medium")
+study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
 study.add_argument("--readers", action="store_true", help="Time fresh TinyStories pairs with a frozen selector")
 study.add_argument("--strength", action="store_true", help="Cross two TinyStories selectors with three step sizes")
@@ -52,7 +53,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.rescore:
+if args.xsum:
+    runner = "xsum"
+elif args.rescore:
     runner = "rescore"
 elif args.transfer or transfer_timing:
     runner = "transfer"
@@ -85,7 +88,11 @@ out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
-    if runner == "transfer":
+    if args.xsum:
+        files.extend(["kaggle/xsum_timing.py", "kaggle/transfer.py", "kaggle/transfer_timing.py",
+                      "kaggle/gain.py", "tests/check_xsum.py", "runtime/config/eval/xsum.yaml",
+                      "results/tinystories/xsum-dev/analysis.json"])
+    if runner in ("transfer", "xsum"):
         files.extend(["kaggle/refinement.py", "kaggle/adaptive.py", "runtime/config/eval/lm1b-small.yaml"])
     if transfer_timing:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
@@ -135,10 +142,13 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in root.glob(pattern):
             bundle.write(path, path.relative_to(root))
 
+dependencies = ["hydra-core", "einops", "transformers==4.57.3"]
+if args.xsum:
+    dependencies.append("rouge-score==0.1.2")
 script = """import base64, io, os, shutil, subprocess, sys, zipfile
 import torch
 assert torch.cuda.device_count() == 2 and all('T4' in torch.cuda.get_device_name(i) for i in range(2))
-subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'hydra-core', 'einops', 'transformers==4.57.3'])
+subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', *DEPENDENCIES])
 with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
     bundle.extractall('/tmp/study')
 def run(commands):
@@ -149,8 +159,15 @@ def run(commands):
                                      HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='120', OMP_NUM_THREADS='2')))
     if any([job.wait() for job in jobs]):
         raise RuntimeError('Study failed')
-run(COMMANDS)
+""".replace("DEPENDENCIES", repr(dependencies))
+if args.xsum:
+    script += """manifest = '/tmp/study/results/tinystories/xsum-dev/analysis.json'
+run([['../tests/check_xsum.py', manifest, '--routing', f'/tmp/preflight{i}.json', '--cuda'] for i in range(2)])
+run([['xsum_timing.py', '/tmp', '--prepare', str(i)] for i in range(2)])
+for i in range(2):
+    shutil.copyfile(f'/tmp/preflight{i}.json', f'/tmp/worker{i}/preflight.json')
 """
+script += "run(COMMANDS)\n"
 if runner != "grok":
     title = "TinyStories NCM " + name.replace("-", " ").title()
     extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
@@ -188,6 +205,9 @@ if runner != "grok":
     if args.rescore:
         extra = ["/kaggle/input"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
+    if args.xsum:
+        title = "TinyStories NCM XSum"
+        commands = [["xsum_timing.py", "/tmp", "--measure", str(i)] for i in range(2)]
     if args.medium:
         # Leave time for compression and output upload before the 8,760-second platform limit.
         script = "import os, time\nos.environ['NCM_DEADLINE'] = str(time.monotonic() + 8610)\n" + script

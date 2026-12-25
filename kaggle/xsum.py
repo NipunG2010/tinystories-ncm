@@ -74,14 +74,18 @@ def corpus():
     return sources, refs, dict(zip(("dev", "fit", "calibration", "test", "unused"), parts, strict=True))
 
 
+def tokenizer_path():
+    for name in ("config.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "vocab.json"):
+        path = ts.fetch("openai-community/gpt2", name)
+    return str(path.parent)
+
+
 def load(device):
     cfg = OmegaConf.load(CONFIG)
     folder = artifact("generator.pt").parent
     if artifact("tokenizer.pt").parent != folder:
         raise ValueError("Checkpoint directory mismatch")
-    for name in ("config.json", "merges.txt", "tokenizer.json", "tokenizer_config.json", "vocab.json"):
-        path = ts.fetch("openai-community/gpt2", name)
-    cfg.tokenizer.pre_tokenizer.model_id = str(path.parent)
+    cfg.tokenizer.pre_tokenizer.model_id = tokenizer_path()
     options = SimpleNamespace(kv_cache=True, resize_matmul=False, compile=False,
                               cuda_graphs=False, precision="fp32")
     runtime = Generator(cfg, folder, options, device=device)
@@ -148,8 +152,8 @@ def training_batch(runtime, prefix):
     return features, runtime.pick_tokens(runtime.decoder(draft)), runtime.pick_tokens(runtime.decoder(final))
 
 
-def fit(runtime, sources, references):
-    """Train the local gain and secondary difficulty rules on the supplied partition."""
+def training_pairs(runtime, sources, references):
+    """Return draft features and paired F1 scores in source order."""
     if len(sources) != len(references) or not len(sources) or len(sources) % BATCH:
         raise ValueError("Expected complete paired training batches")
     device = next(runtime.model.parameters()).device
@@ -162,10 +166,19 @@ def fit(runtime, sources, references):
         for i, pair in enumerate(zip(direct.tolist(), refined.tolist(), strict=True)):
             scores.append([scorer.score(references[start+i], runtime.decode(row))["rougeL"].fmeasure
                            for row in pair])
-    x = np.concatenate(features)
-    direct, refined = np.array(scores).T
+    return np.concatenate(features), np.array(scores)
+
+
+def predictors(x, scores, device):
+    direct, refined = scores.T
     return {name: gain.Predictor(torch.as_tensor(gain.fit_targets(x, y), device=device))
             for name, y in (("gain", refined-direct), ("difficulty", 1-direct))}
+
+
+def fit(runtime, sources, references):
+    """Train the local gain and secondary difficulty rules on the supplied partition."""
+    device = next(runtime.model.parameters()).device
+    return predictors(*training_pairs(runtime, sources, references), device)
 
 
 @torch.inference_mode()

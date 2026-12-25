@@ -92,11 +92,11 @@ def check(report):
 
 
 @torch.inference_mode()
-def routing(sources, refs, dev):
+def routing(sources, refs, dev, *, device="cpu"):
     """Development only. Compare every output position to independent exits."""
-    torch.set_num_threads(4)
+    torch.set_num_threads(4 if device == "cpu" else 2)
     torch.manual_seed(20261225)
-    runtime = xsum.load("cpu")
+    runtime = xsum.load(device)
     model = runtime.model
     train, verify = dev[:32], dev[32:64]
     predictors = xsum.fit(runtime, sources[train], [refs[i] for i in train])
@@ -104,7 +104,7 @@ def routing(sources, refs, dev):
     print("Fitted two disposable development selectors", flush=True)
     rows = []
     for batch, indices in enumerate(verify.reshape(-1, 16)):
-        prefix = torch.from_numpy(sources[indices])
+        prefix = torch.as_tensor(sources[indices], device=device)
         padded = prefix.eq(xsum.PAD).any(dim=1)
         assert padded.any() and not padded.all()
         # Read entropy from the unmodified seven-level run, independently of routing.
@@ -128,7 +128,8 @@ def routing(sources, refs, dev):
         x = gain.features(draft, h)
         p = predictors["gain"]
         expected_scores = {
-            "random": torch.rand(16, generator=torch.Generator().manual_seed(20261226+batch)),
+            "random": torch.rand(16, device=device,
+                                 generator=torch.Generator(device=device).manual_seed(20261226+batch)),
             "entropy": h, "gain": ((x-p.mean)/p.scale) @ p.coef,
         }
         for policy in xsum.ROUTES:
@@ -145,7 +146,7 @@ def routing(sources, refs, dev):
                   patch.object(runtime, "decoder", wraps=runtime.decoder) as decode):
                 tokens, shared, selected, scores = xsum.generate(
                     runtime, prefix, policy, predictor=p,
-                    rng=torch.Generator().manual_seed(20261226+batch))
+                    rng=torch.Generator(device=device).manual_seed(20261226+batch))
             assert encode.call_count == decode.call_count == 1
             assert sizes == [(i, 16 if i < 7 else 8) for i in range(1, 9)]
             assert torch.equal(shared, codes)
@@ -156,7 +157,7 @@ def routing(sources, refs, dev):
             actual_z = decode.call_args.args[0]
             expected_z = draft.clone()
             expected_z[selected] = full[selected]
-            skipped = torch.ones(16, dtype=torch.bool)
+            skipped = torch.ones(16, dtype=torch.bool, device=device)
             skipped[selected] = False
             assert torch.equal(actual_z[skipped], draft[skipped])
             changed = (tokens != expected)
@@ -168,7 +169,7 @@ def routing(sources, refs, dev):
             rows.append(record)
             torch.testing.assert_close(tokens, expected, rtol=0, atol=0)
             assert [runtime.decode(t) for t in tokens.tolist()] == [runtime.decode(t) for t in expected.tolist()]
-    return dict(device="cpu", dtype="fp32", torch=torch.__version__, batch=16, selected=8,
+    return dict(device=device, dtype="fp32", torch=torch.__version__, batch=16, selected=8,
                 dev_fit=len(train), dev_verify=len(verify), rows=rows)
 
 
@@ -176,7 +177,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", nargs="?", type=Path, help="Also verify a public development report")
     parser.add_argument("--routing", type=Path, help="Run the CPU branch audit and save aggregate checks")
+    parser.add_argument("--cuda", action="store_true", help="Run the development branch audit on a T4")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("Run the audit with assertions enabled")
+    if args.cuda and (not args.routing or not torch.cuda.is_available() or "T4" not in torch.cuda.get_device_name()):
+        parser.error("--cuda requires --routing on a T4")
     if args.routing and not args.report:
         parser.error("--routing requires a development report")
     if not args.report:
@@ -184,4 +190,4 @@ if __name__ == "__main__":
     else:
         data = check(json.loads(args.report.read_bytes()))
         if args.routing:
-            xsum.ts.save(args.routing, routing(*data))
+            xsum.ts.save(args.routing, routing(*data, device="cuda" if args.cuda else "cpu"))
