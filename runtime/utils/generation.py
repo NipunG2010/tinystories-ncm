@@ -48,7 +48,7 @@ def make_token_picker(frequency, deficit, adjacency, allowance):
 class Generator:
     """One frozen codec and generator; no scoring models or dataset dependencies."""
 
-    def __init__(self, config, checkpoint_dir, options, *, trajectory=False):
+    def __init__(self, config, checkpoint_dir, options, *, trajectory=False, device="cuda"):
         self.config = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
         self.options = options
         self.trajectory = trajectory
@@ -59,8 +59,8 @@ class Generator:
             if config.checkpoints.get(name):
                 config.tokenizer.pre_tokenizer[key] = str(self.checkpoint_dir / config.checkpoints[name])
         self.tokenizer = VQVAETokenizer.from_config(config.tokenizer)
-        codec = self.tokenizer.vqvae.cuda().eval()
-        self.model = NextConceptTransformer(vqvae_local=codec, config=config.model).cuda().eval()
+        codec = self.tokenizer.vqvae.to(device).eval()
+        self.model = NextConceptTransformer(vqvae_local=codec, config=config.model).to(device).eval()
         checkpoint = torch.load(self.checkpoint_dir / config.checkpoints.generator,
                                 map_location='cpu', weights_only=True)
         self.model.load_state_dict(checkpoint['model'], strict=True)
@@ -71,7 +71,7 @@ class Generator:
                 self.checkpoint_dir / path, map_location='cpu', weights_only=True)
             for key in reference.split('.') if reference else []:
                 value = value[key]
-            return value.cuda().double()
+            return value.to(device=device, dtype=torch.float64)
 
         settings = config.generation
         self.allowance = tensor(settings.frequency_allowance) if settings.get('frequency_allowance') else None
@@ -106,7 +106,8 @@ class Generator:
             ])
             self.decoder = torch.compile(self.decoder, fullgraph=True, dynamic=False)
             picker = torch.compile(picker, fullgraph=True, dynamic=False)
-        self.pick_tokens = fuse_token_picker(picker, frequency, deficit, adjacency, self.allowance)
+        self.pick_tokens = (fuse_token_picker(picker, frequency, deficit, adjacency, self.allowance)
+                            if torch.device(device).type == 'cuda' else picker)
         self.generate_tokens = CUDAGraphRunner(self._generate) if options.cuda_graphs else self._generate
 
     def autocast(self):

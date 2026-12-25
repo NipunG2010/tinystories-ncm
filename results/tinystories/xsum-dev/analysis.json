@@ -1,0 +1,62 @@
+{
+  "device": "cpu",
+  "dtype": "fp32",
+  "batch": 4,
+  "verified_exits": 4,
+  "split_sizes": {
+    "dev": 128,
+    "fit": 4096,
+    "calibration": 896,
+    "test": 6048,
+    "unused": 153
+  },
+  "split_sha256": {
+    "dev": "a07432e316afef1da27eab64f3195680f2795b1756731ff97261581b8773324d",
+    "fit": "b46acf6f31d3995113fa4394f173f4c279696597e2bc6f64bb955e2a7be35640",
+    "calibration": "83c3464b88f40a5e54fed636b85e2489433bac3a8714687559530e43ba044d7e",
+    "test": "26ce203bcd12643fad2009d9984da3796d7dd234b2cd30643a17a568f9c348e6",
+    "unused": "aad9c2006c0210f09d252e3febea4a9a508271e2249483538ddc73735a283e7e"
+  },
+  "depths": {
+    "6": {
+      "rouge1": 0.3562043321774918,
+      "rouge2": 0.10122397881303713,
+      "rougeL": 0.28512993356602967,
+      "words": 16.9921875,
+      "identical": 1,
+      "improved": 73,
+      "worsened": 41,
+      "tied": 14
+    },
+    "7": {
+      "rouge1": 0.35703633128925216,
+      "rouge2": 0.12028798569131884,
+      "rougeL": 0.2938664021778459,
+      "words": 17.0546875,
+      "identical": 1,
+      "improved": 61,
+      "worsened": 38,
+      "tied": 29
+    },
+    "8": {
+      "rouge1": 0.3595303494414638,
+      "rouge2": 0.12953655976837125,
+      "rougeL": 0.2940912359039986,
+      "words": 17.09375,
+      "identical": 4,
+      "improved": 52,
+      "worsened": 34,
+      "tied": 42
+    },
+    "9": {
+      "rouge1": 0.3693703069936178,
+      "rouge2": 0.1509437744341878,
+      "rougeL": 0.31275349455556306,
+      "words": 17.1328125,
+      "identical": 128,
+      "improved": 0,
+      "worsened": 0,
+      "tied": 128
+    }
+  }
+}

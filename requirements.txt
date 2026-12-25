@@ -6,3 +6,4 @@ regex
 einops
 huggingface_hub
 transformers==4.57.3
+rouge-score==0.1.2

@@ -6,6 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 25 [XSum development](#xsum-development).** On 128 articles,
+continuing from seven levels to nine improved ROUGE-L for 61 summaries,
+lowered it for 38 and tied for 29. Test whether the model can predict
+which articles benefit before decoding. No selector has been evaluated
+on the reserved XSum test articles.
+
 **December 25 [LM1B size results](#lm1b-medium-results).** The frozen
 small-model selector transferred to medium. On 7,040 new drafts it beat
 its own time-matched fixed schedule under both scorers. Refitting on
@@ -1459,6 +1465,71 @@ includes all fixed depths, timings and intervals. The independent
 uses only batch means. Shared-tokenizer size transfer succeeded here.
 We still cannot identify why [cross-corpus transfer](#why-does-transfer-fail)
 failed or infer a scaling law from two sizes.
+
+### XSum development
+
+**December 25, CPU pilot.** The [released XSum model](runtime/config/eval/xsum.yaml)
+uses a 512-token source and nine levels of soft codebook decisions.
+We retained its frequency and adjacency penalties, KV cache, EOS
+handling and maximum 48 output positions. The [runner](kaggle/xsum.py)
+uses the model and dataset revisions pinned in [tinystories.py](kaggle/tinystories.py)
+and checks all four artifact digests before loading. The runtime now
+accepts an explicit CPU device. CUDA remains the default.
+
+**Source boundary.** The pinned dataset release contains only the test
+passages and references. All 11,334 passage records have 560 positions.
+The last 48 positions contain target-side tokens. The data loader
+keeps only positions 0–511 for the model, including right padding.
+References are used for duplicate screening and scoring. This is an
+internal split of released test data. Do not compare these scores with
+published full-test benchmarks.
+
+Keep rows in release order, skipping any empty source or repeated
+512-token input or repeated reference after case folding and whitespace
+normalization. This left 11,321 rows. Permute the original zero-based row
+indices with NumPy's default generator and seed 20261225. The split
+manifest hashes each ordered array as little-endian signed 64-bit
+integers. These checks do not exclude near-duplicate news coverage.
+
+| Partition | Rows | Purpose |
+|---|---:|---|
+| Development | 128 | Verify the decoder and choose the split depth |
+| Fit | 4,096 | Learn paired ROUGE-L improvement |
+| Calibration | 896 | Choose a time-matched mixture of fixed depths |
+| Held out | 6,048 | Compare generation policies once frozen |
+| Unused | 153 | Excluded from the experiment |
+
+**Observed scores on development only.** For each source we decoded
+the soft latent at four points in the same trajectory. The first
+batch of four also ran independently at depths six, seven and eight.
+All three exits reproduced both the matching codes and latent exactly.
+The nine-level tokens matched ordinary full generation. Use the
+upstream stemmed ROUGE F1 metrics, averaged over summaries and
+multiplied by 100. The last column counts changes in ROUGE-L when
+continuing from that depth to level nine.
+
+| Depth | ROUGE-1 | ROUGE-2 | ROUGE-L | Mean words | Improved / worse / tied |
+|---|---:|---:|---:|---:|---:|
+| 6 | 35.62 | 10.12 | 28.51 | 16.99 | 73 / 41 / 14 |
+| 7 | 35.70 | 12.03 | 29.39 | 17.05 | 61 / 38 / 29 |
+| 8 | 35.95 | 12.95 | 29.41 | 17.09 | 52 / 34 / 42 |
+| 9 | 36.94 | 15.09 | 31.28 | 17.13 | Reference depth |
+
+**Next decision.** Use level seven for the draft and continue selected
+rows to nine. Level eight gained only 0.02 ROUGE-L points over seven
+on this sample. Stopping at seven leaves two passes to allocate.
+These outcomes show variation in the value of refinement. They do
+not yet show that this variation is predictable, that partial batches
+save time or that the summaries are more factual.
+
+Reproduce the [development report](results/tinystories/xsum-dev/analysis.json)
+with the project requirements and the public artifacts. The audit checks
+the source boundary, partition hashes, disjointness and score counts.
+
+```sh
+python kaggle/xsum.py --out results/tinystories/xsum-dev/replication.json
+python tests/check_xsum.py results/tinystories/xsum-dev/replication.json
+```
 
 ### Compact selector replay
 

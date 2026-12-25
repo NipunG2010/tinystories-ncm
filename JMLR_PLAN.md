@@ -98,20 +98,31 @@ Changing corpus and checkpoint together leaves their effects unresolved.
 
 ### Test summarization on XSum
 
+**December 25 [development results](TINYSTORIES.md#xsum-development).**
 The [released XSum configuration](https://github.com/HazyResearch/ncm/blob/af2cf6f63d4b4a1f8b0906a16388d6753f240992/config/eval/xsum.yaml)
-uses nine levels and a 512-token source prefix. First reproduce the full
-decoder on a small development sample. Verify that the direct and
-refined branches share the same source and draft. Choose the split
-depth on development data. Reserve disjoint articles for fitting,
-calibration and evaluation. If only the released test set is available,
-label any internal split explicitly and limit benchmark claims.
+uses nine levels and a 512-token source prefix. Verified the full
+decoder and three independent early exits on the first CPU batch.
+On 128 development articles, continuing from seven to nine raised
+mean ROUGE-L from 29.39 to 31.28 but hurt 38 articles. Use seven
+as the draft depth. The [split manifest](results/tinystories/xsum-dev/analysis.json)
+reserves 4,096 fit, 896 calibration and 6,048 held-out articles.
+These are disjoint subsets of the released test set. Limit any
+claim to this internal experiment.
+
+**Next GPU step.** First verify on development that continuing eight
+of sixteen drafts with the selected rows' cached source keys and
+values reproduces the intended full branches. Include source encoding,
+selection, grouping and text decoding in the timer. Profile both T4s.
+Compare four fixed depths (6–9) and three policies that continue half
+of the drafts (random, entropy, predicted gain). The 56 calibration
+batches and 378 test batches divide evenly across two devices and
+seven timing positions. Calibrate on each device separately.
 
 Fit the same [ridge rule](kaggle/gain.py) locally to paired ROUGE-L
-improvement. Keep references out of inference. Compare with random,
-entropy and a mixture of fixed depths calibrated at the selector's
-measured time. Include source processing in the timing. Before testing,
-freeze article IDs, decoding settings, the entity matching rule and the
-maximum acceptable increase in unsupported names and numbers.
+improvement. Keep references and the final 48 stored target positions
+out of inference. Before testing, freeze the remaining decoding and
+timing details, the entity matching rule and the maximum acceptable
+increase in unsupported names and numbers.
 
 Require positive lower 95% bounds on paired ROUGE-L gains over all
 three controls, mean time ratios in 0.98–1.02 and the source-support
