@@ -6,10 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 25 [LM1B size test](#lm1b-small-to-medium).** Test whether
-the LM1B small selector still identifies useful passes on medium drafts
-with the same tokenizer. The comparison uses two independent medium
-fits. The prediction and sample size are fixed before submission.
+**December 25 [LM1B size results](#lm1b-medium-results).** The frozen
+small-model selector transferred to medium. On 7,040 new drafts it beat
+its own time-matched fixed schedule under both scorers. Refitting on
+medium improved the ranking under Pythia, but the GPT-2 interval included
+zero. Five of six bounds cleared zero. The joint prediction failed.
 
 **December 24 [transfer analysis](#why-does-transfer-fail).** On 33,280
 archived drafts, a selector learned on LM1B picked the less useful half
@@ -1375,7 +1376,89 @@ was submitted December 25 with an 8,760-second cap. Kaggle reported
 The remote script matched the tested package after normalizing line
 endings and trimming outer whitespace (SHA-256
 `4e42372b20da8bf8d8d23e14504b6d779c448f3192b4318258a6e364e8d5b473`).
-Kaggle reported it running. Results await audit.
+
+### LM1B medium results
+
+**Audited December 25.** Both the frozen small selector and the local
+medium fits beat their own time-matched fixed mixtures. Reusing the
+small selector required no medium training pairs. A further benefit
+from refitting on 4,096 pairs was uncertain under GPT-2. **The joint
+prediction failed** because that interval crossed zero. All other
+primary lower bounds were positive and both time ratios passed.
+
+Positive values favor the named selector in nats per scored token.
+The first two rows use full-branch ranking gains. The third uses actual
+timed outputs. The last row is a secondary comparison. Intervals
+condition on both fits and the calibration batches.
+
+| Comparison | GPT-2 gain (95% interval) | Pythia-410M gain (95% interval) |
+|---|---:|---:|
+| Frozen small over expected random | 0.02312 (0.02015 to 0.02610) | 0.02386 (0.02082 to 0.02687) |
+| Medium ranking minus frozen small | 0.00218 (−0.00080 to 0.00512) | 0.00488 (0.00187 to 0.00788) |
+| Medium over its fixed mixture | 0.01510 (0.01219 to 0.01802) | 0.01800 (0.01504 to 0.02102) |
+| Frozen small over its fixed mixture | 0.01259 (0.00961 to 0.01559) | 0.01277 (0.00973 to 0.01580) |
+
+The ranking gains for frozen small on T4s 0 and 1 were 0.02556 and
+0.02067 under GPT-2, and 0.02514 and 0.02258 under Pythia. The changes
+from refitting were −0.00021 and +0.00457 under GPT-2, and +0.00386
+and +0.00590 under Pythia. The devices used different fits and drafts.
+These measurements cannot isolate effects of the hardware.
+
+**Timed controls.** Each cell with two gains lists GPT-2 then Pythia.
+Random here means the actual eight-row random draw. Calibration always
+chose a mixture of direct and mean level twelve. The share of whole
+batches refined was 51.34% and 52.52% for the frozen small selector,
+and 51.43% and 52.31% for the local fits.
+
+| Selector | T4 | Over random | Over entropy | Over mixture | Mean batch ms | Time / mixture |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen small | 0 | 0.02685 / 0.02525 | 0.03890 / 0.04203 | 0.01827 / 0.01738 | 1,209.10 | 1.00121 |
+| Frozen small | 1 | 0.02316 / 0.02477 | 0.03479 / 0.03781 | 0.00691 / 0.00817 | 1,280.41 | 0.99927 |
+| Medium | 0 | 0.02664 / 0.02912 | 0.03869 / 0.04589 | 0.01758 / 0.02073 | 1,209.49 | 1.00116 |
+| Medium | 1 | 0.02773 / 0.03067 | 0.03936 / 0.04372 | 0.01262 / 0.01527 | 1,280.38 | 1.00011 |
+
+All 7,040 test drafts were scoreable. The four routed policies matched
+their corresponding full branches on all 28,160 held-out outputs.
+No faster fixed depth had lower mean loss than either selector on
+either scorer. Full twelve-level sampling had substantially lower
+loss and took about twice as long. This is a comparison within the
+medium generator at a specific budget.
+
+**Diversity cost.** Across both devices entropy produced 1,804
+adjacent equal word pairs, random 1,913, frozen small 1,944 and
+medium 1,997. On the 3,432 and 3,442 common 80-word excerpts, Distinct-3
+was 82.69% and 82.79% for entropy, 82.38% and 82.40% for frozen small,
+and 82.30% and 82.34% for medium. More predictable text can be more
+repetitive. These losses do not measure reader preference.
+
+**Exploratory training curve.** The two primary archives closed before
+the workers generated another 24,576 and 20,992 training pairs.
+Values below are offline ranking gains over expected random on the
+same test drafts, in GPT-2 / Pythia order.
+
+| Pairs per fit | T4 0 | T4 1 |
+|---|---:|---:|
+| 4,096 | 0.02535 / 0.02901 | 0.02524 / 0.02848 |
+| 8,192 | 0.02754 / 0.03043 | 0.02692 / 0.03087 |
+| 16,384 | 0.02915 / 0.03338 | 0.02832 / 0.03280 |
+| Last block (28,672 / 25,088 pairs) | 0.03040 / 0.03350 | 0.02856 / 0.03280 |
+
+At 16,384 versus 4,096 pairs, the pooled change was +0.00344
+(0.00108 to 0.00581) for GPT-2 and +0.00434 (0.00205 to 0.00667)
+for Pythia. These paired intervals are exploratory. We did not time
+the larger fits or optimize their budgets on fresh drafts.
+
+**Cost and checks.** The last Kaggle log entry was at 8,548 seconds.
+The batch profile peaked at 2,202,389,504 bytes on each 15,636,037,632-byte
+T4. This excludes scoring. Training took 502 and 507 seconds and
+Pythia scoring took 778 and 824 seconds. The [audit](tests/check_medium.py)
+reproduced the ridge fits, decisions, splits and text-to-score mappings.
+The [aggregate report](results/tinystories/medium-v1/analysis.json)
+includes all fixed depths, timings and intervals. The independent
+[CPU reproduction](reproduction/README.md#lm1b-medium-transfer)
+uses only batch means. Shared-tokenizer size transfer succeeded here.
+We still cannot identify why [cross-corpus transfer](#why-does-transfer-fail)
+failed or infer a scaling law from two sizes.
 
 ### Compact selector replay
 

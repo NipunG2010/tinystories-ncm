@@ -44,10 +44,10 @@ def load(path):
     return tables
 
 
-def mixture(calibration):
+def mixture(calibration, selector="gain12_8"):
     # A linear loss at a single time constraint attains its minimum at
     # a feasible single setting or an interpolation across the budget.
-    budget = calibration["gain12_8"][:, 0].mean()
+    budget = calibration[selector][:, 0].mean()
     metrics = {k: calibration[k][:, :2].mean(0) for k in FIXED}
     candidates = []
     for a, (left, _) in metrics.items():

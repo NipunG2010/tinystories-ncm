@@ -92,6 +92,33 @@ files or previous Kaggle jobs are used.
 Human preference, fits on the earlier 16,384 pairs, and the separate
 Qwen-training experiment are outside this six-row table.
 
+## LM1B medium transfer
+
+Run `python reproduction/medium_table.py --check` with NumPy to reproduce
+the [size transfer results](../TINYSTORIES.md#lm1b-medium-results).
+The [measurements](medium.npz) contain one float64 array per policy.
+Each array has two workers, 264 batches and three columns for seconds,
+GPT-2 loss and Pythia loss. Pythia is absent for the 44 calibration
+batches. The 220 test batches per worker each contain 16 scored rows.
+There are no article texts, training examples or model weights.
+
+The original audit uses row-level gains and routing decisions. Here
+we reconstruct the expected random loss as the average loss of the two
+full branches. Subtracting actual selector loss gives the same ranking
+advantage because both selectors reproduced the intended branches
+on every test row. The exporter rejects discrepancies. We recalibrate
+each selector's mixture on GPT-2 separately by device and use the same
+weights under Pythia. We pair 10,000 resamples within devices using
+seed 20261225. The small selector versus its mixture is secondary.
+The joint decision should be false because the GPT-2 interval for
+medium minus small crosses zero.
+
+To regenerate the batch data, run the [medium protocol](../TINYSTORIES.md#lm1b-small-to-medium)
+and archive audit first, then use
+`python reproduction/medium_table.py --export RUN --input fresh.npz`.
+RUN contains the worker ZIPs. The script also computes estimates from
+the new export. Reserve `--check` for the published measurements.
+
 ## Replay the transfer analysis
 
 The [ranking analysis](../TINYSTORIES.md#why-does-transfer-fail) uses

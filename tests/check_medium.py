@@ -57,7 +57,7 @@ def contrasts(groups, mix, cut=CUT):
 def pooled(parts, weights):
     """Keep the two fits fixed and resample test batches within each T4."""
     result = {}
-    for k in parts[0].keys() & parts[1].keys():
+    for k in sorted(parts[0].keys() & parts[1].keys()):
         values = np.concatenate([p[k] for p in parts]).reshape(-1, BATCH)
         n = weights @ np.isfinite(values).sum(1)
         assert n.min() > 0
@@ -94,7 +94,7 @@ def learning_curve(root, w, seen, gains):
     train = read(folder/"training.json")
     x = [np.load(folder/"training.npy", allow_pickle=False)]
     features = np.load(folder/"features.npy", allow_pickle=False)[CUT:]
-    curve = {}
+    curve, changes = {}, {}
     blocks = len(list(extra.glob("*.json")))
     assert blocks == len(list(extra.glob("*.npy"))) <= 10000//m.BLOCK
     for i in range(blocks+1):
@@ -118,14 +118,20 @@ def learning_curve(root, w, seen, gains):
             continue
         params = gain.fit(np.concatenate(x), train["direct"], train["refined"])
         mask = select(features, params)
-        curve[n] = {k: float(np.nanmean((mask-.5)*g)) for k, g in gains.items()}
-    return curve
+        estimates = {k: (mask-.5)*g for k, g in gains.items()}
+        curve[n] = {k: float(np.nanmean(v)) for k, v in estimates.items()}
+        if i == 0:
+            base = estimates
+        else:
+            changes.update({f"{k}_{n}": v-base[k] for k, v in estimates.items()})
+    return curve, changes
 
 
 def analyze(root):
     report, seen = {}, set()
     parts = dict(gpt2=[], pythia=[])
     timed = True
+    secondary, curves = [], []
     for w in (0, 1):
         folder = root/f"worker{w}"
         meta = check_manifest(folder, w, m.PLAN.seeds(w), corpus=transfer.MEDIUM)
@@ -141,8 +147,10 @@ def analyze(root):
         expected = (features-mean)/scale @ coef
         recorded = [t["ranking"] for t in groups["small12_8"]["timings"]]
         np.testing.assert_allclose(expected.reshape(-1, BATCH), recorded, rtol=1e-5, atol=1e-5)
-        independent = pythia_groups(groups, read(folder/"pythia.json"), w, CUT)
-        gains = {}
+        scores = read(folder/"pythia.json")
+        independent = pythia_groups(groups, scores, w, CUT)
+        worker["pythia_seconds"] = scores["seconds"]
+        gains, extra = {}, {}
         for name, data in (("gpt2", groups), ("pythia", independent)):
             result = worker[name] = evaluate(data, w, gain=True, study=m.PLAN)
             for selector in ("small", "learned"):
@@ -156,7 +164,17 @@ def analyze(root):
             else:
                 timed = False
             parts[name].append(effects)
-        worker["exploratory_training_pairs"] = learning_curve(root, w, seen, gains)
+            # Secondary comparison uses the transferred selector's own budget.
+            small = result["small"]
+            if small["fixed_mixture"]:
+                mix = small["calibration"]["mixture"]
+                delta = sum(p*losses(data[k])[CUT:] for k, p in mix.items())-losses(data["small12_8"])[CUT:]
+                delta[~np.isfinite(gains[name])] = np.nan
+                np.testing.assert_allclose(np.nanmean(delta), small["fixed_mixture"]["gain"]["value"], atol=1e-12)
+                extra[name] = delta
+        secondary.append(extra)
+        worker["exploratory_training_pairs"], changes = learning_curve(root, w, seen, gains)
+        curves.append(changes)
     rng = np.random.default_rng(20261225)
     n = m.PLAN.test
     weights = np.hstack([rng.multinomial(n, np.full(n, 1/n), 10000) for _ in range(2)])
@@ -164,6 +182,8 @@ def analyze(root):
     report["time_matched"] = timed
     report["passed"] = timed and all(len(e) == 3 and all(r["interval"][0] > 0 for r in e.values())
                                      for e in primary.values())
+    report["secondary_small_vs_mixture"] = pooled(secondary, weights)
+    report["exploratory_change_from_4096"] = pooled(curves, weights)
     ts.save(root/"analysis.json", report)
     print(primary, "joint pass", report["passed"])
 

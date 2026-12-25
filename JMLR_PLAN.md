@@ -34,6 +34,9 @@ selection, entropy and a calibrated mixture of fixed policies. The
 [replication](TINYSTORIES.md#smaller-fit-results) passed all 12 comparisons
 across TinyStories and LM1B small under GPT-2 and Pythia. GPT-2 supplied
 the training labels. Both models lost some diversity relative to entropy.
+On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), even the frozen
+small-model selector beat its time-matched fixed mixture on both
+scorers. A further gain from refitting was uncertain under GPT-2.
 In a separate experiment, the 16,384-pair fits [failed to transfer
 unchanged](TINYSTORIES.md#cross-corpus-results). The [reader pilot](TINYSTORIES.md#blinded-reader-pilot)
 tested an earlier entropy rule and found no clear preference.
@@ -57,7 +60,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | 1 | Explain when selection helps and why transfer can fail | 3–5 days | Derivation, diagnostic plots and a prediction to test on fresh drafts |
 | 2 | Test conditional summarization on XSum | 4–7 days | Timed comparison with summary overlap and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
-| 4 | Test a larger generator if compute permits | 5–10 days | LM1B small versus medium with the same tokenizer |
+| 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
 
 ### Explain when selection helps
@@ -129,6 +132,22 @@ identical texts and the conditional score on differing texts. If the
 result is inconclusive, restrict the paper's claims accordingly.
 
 ### Test a larger generator
+
+**December 25 [audit](TINYSTORIES.md#lm1b-medium-results).** Five
+of six primary lower bounds cleared zero. Both timing checks passed.
+The joint prediction failed. The frozen small selector retained a
+ranking advantage of 0.02312 GPT-2 and 0.02386 Pythia nats/token on
+medium drafts. Refitting improved those rankings by 0.00218
+(−0.00080 to 0.00512) and 0.00488 (0.00187 to 0.00788), respectively.
+The local fit beat its calibrated mixture by 0.01510 and 0.01800.
+In a secondary comparison the unchanged small selector beat its own
+mixture by 0.01259 and 0.01277. Both selectors lost diversity relative
+to entropy. [Reproduce these comparisons](reproduction/README.md#lm1b-medium-transfer).
+
+The exploratory curve favors testing 16,384 training pairs on fresh
+drafts if we revisit LM1B. Retain the frozen small fit as a control.
+Prioritize XSum next. That tests whether the selection rule can predict
+a benefit measured against an independent summary reference.
 
 The [December 25 protocol](TINYSTORIES.md#lm1b-small-to-medium) fixes
 two independent 4,096-pair medium fits and 7,040 held-out drafts.
@@ -524,6 +543,11 @@ scaling disabled and a 2.5-hour cap. Strength v1 ran under a 90-minute
 cap. The workers recorded 1,247 and 1,424 seconds of timed generation
 across all six arms, plus 428 and 486 seconds of Pythia scoring.
 These component times exclude setup and GPT-2 scoring.
+
+LM1B medium v1 finished December 25. The log reached 8,548 seconds,
+including supplemental training pairs. Kaggle reported 216.871 free
+seconds left, zero reservations, paid scaling off and the next reset
+on December 26. Recheck available free quota before any new submission.
 
 **Clean checkout verified December 23.** A local Git clone of
 `9179d1f` and a new Python 3.13.0 environment with only NumPy 2.5.5
