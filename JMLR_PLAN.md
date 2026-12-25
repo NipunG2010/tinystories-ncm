@@ -189,13 +189,38 @@ failure open.
 
 ### Manuscript and submission
 
-Draft the methods and main table now. Lead with the decision rule, its
-cost and its failure conditions. Show when better rankings translate to
-better outputs and when they do not. Keep reader judgments, summary
-metrics and language-model scores separate. Include null results,
-training cost, limitations and the comparison with prior adaptive methods.
+**When does choosing the right drafts beat spending the same time on
+more drafts?** A fixed schedule can afford extra passes by avoiding
+selection and regrouping. Our empirical question is whether a partial
+draft reveals enough about the value of the next pass to offset that
+advantage. [Prior work](#1-establish-what-is-new-and-close-the-memory-study)
+already predicts the value of extra computation.
 
-Before submission, reproduce every headline table and figure from a
+Use the [Manusights guide](https://manusights.com/blog/journal-of-machine-learning-research-submission-guide)
+to check each claim against the evidence. The journal's [review criteria](https://jmlr.org/reviewer-guide.html)
+govern our assessment of significance and scope.
+
+| Finding | Evidence and alternative tested | Limit on the claim |
+|---|---|---|
+| Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
+| A useful ranking can still lose at the available budget. | In the [LM1B small replay](TINYSTORIES.md#why-does-transfer-fail), the transferred 4,096-pair fit gained 0.00303 GPT-2 nats/token over expected random. The fixed schedule's extra passes were worth 0.01289. In the reverse direction the ranking itself failed. | The replay uses the local selector's time budget. Corpus and checkpoint changed together. |
+| Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
+| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. [XSum development](TINYSTORIES.md#xsum-development) tested fixed depths only. |
+
+**Proposed XSum diagnostic.** Which drafts should get another pass,
+those with the lowest predicted scores or those with the most predicted
+room for improvement from that pass? Hold the
+seven-level features, ridge fit procedure, article splits and eight-of-sixteen
+allocation fixed. Compare training on draft error (one minus ROUGE-L F1)
+with training on the change in F1 from seven to nine. Use paired branch
+outputs to isolate ranking. If the two rankings perform similarly, limit
+the claim about the value of paired supervision. This proposed secondary
+analysis leaves the seven timed policies unchanged and cannot establish
+a latency advantage.
+
+Draft the methods and main table now. Include failures, fitting costs and
+limitations. Report reader judgments, summary metrics and language-model
+scores separately. Before submission, reproduce every headline table and figure from a
 clean checkout. Release permitted inputs and aggregate results, keeping
 reader keys and individual responses private. Review the [submission
 requirements](#compute-and-submission) and narrow any claim that lacks
@@ -218,6 +243,9 @@ decision costs in actual generation.
 |---|---|---|
 | [NCM Appendix H](https://arxiv.org/html/2610.14162) | Fix, mix or perturb coarse codes, then sample the suffix | Qualitative changes in characters and events motivate controlled prefix interventions. |
 | [SNCM v3](https://github.com/skal65535/ncm/tree/sncm) | Select sparsity and depth by task, informed by reconstruction quality | Compare fixed depths at measured latency. Dynamic stopping is a proposed extension. |
+| [Jitkrittum et al., NeurIPS 2023](https://proceedings.neurips.cc/paper_files/paper/2023/file/1f09e1ee5035a4c3fe38a5681cae5815-Paper-Conference.pdf) | Defer classification according to expected error reduction and cost. Confidence alone can fail. | Compare predicted draft error with predicted improvement on the same articles. Report the extra cost of generating paired labels. |
+| [Damani et al., Learning How Hard to Think](https://arxiv.org/abs/2410.04707) | Predict marginal reward from the input and allocate computation across queries. | Credit the allocation principle. Test the value of refining a shared latent draft against fixed schedules at measured GPU time. |
+| [Manvi et al., ZIP-RC](https://proceedings.iclr.cc/paper_files/paper/2026/hash/b22c5b6a87d259769fd186b016412f6a-Abstract-Conference.html) | Predict reward and remaining length during token generation to guide sampling. | Distinguish a single decision on a frozen generator's latent draft from repeated decisions on token prefixes. |
 | [CALM §3.5](https://arxiv.org/html/2207.07061v2) | Exit Transformer layers per token using confidence, including a top-two probability gap | Calibrate against sequence-level quality. Report actual runtime and task scores as well as layers used. |
 | [AdaDiff](https://arxiv.org/abs/2309.17074) | Learn uncertainty at intermediate layers of each image denoising step | If learning a selector, compare it to cheap uncertainty measures and charge its inference cost. |
 | [Fast-dLLM](https://arxiv.org/abs/2505.22618) | Accept parallel token predictions above a confidence threshold | Test whether the fraction of uncertain positions predicts passage-level benefit. Separate caching from the selection effect. |
@@ -575,10 +603,21 @@ Before submitting, report uncertainty, failures, costs and limitations.
 Explain what the results teach beyond TinyStories. A null result needs
 a replicated explanation with useful predictions to support a general paper.
 
-Follow the [JMLR author instructions](https://jmlr.org/author-info.html)
-and [reviewer criteria](https://jmlr.org/reviewer-guide.html). Use the
-JMLR LaTeX style, a PDF with a maximum 200-word abstract and five keywords,
-and a cover letter addressing prior overlap, coauthor consent, conflicts,
-keywords and 3–5 suggested action editors and 3–5 reviewers without
-conflicts. Disclose relevant support, including cloud computing. Avoid
-simultaneous submission elsewhere.
+Recheck the [JMLR author instructions](https://jmlr.org/author-info.html)
+before uploading. Compare the abstract, tables, README and cover letter
+for consistent claims, including which results are exploratory.
+
+* Use the [official LaTeX style](https://jmlr.org/format/authors-guide.html)
+  unchanged. Inspect the PDF for corresponding author name, postal and
+  email addresses, running title of at most 50 characters, five keywords
+  and abstract of at most 200 words. Keep the upload below 5 MB. Include
+  appendices in page counts. Review may slow above 35 pages and the cover
+  letter must justify more than 50.
+* Confirm author order and consent. Check for earlier author publications
+  with substantial overlap. Where applicable, cite and attach the earlier
+  paper and explain the new contribution. Avoid simultaneous submission.
+* Prepare a separate PDF or plain text cover letter with overlap, consent,
+  conflicts including recent action editor collaborators, article keywords,
+  and 3–5 conflict-free suggestions each for action editors and reviewers.
+  Verify the last 36 months of funding, cloud support and competing
+  interests with each author. Distinguish applications from support received.

@@ -25,7 +25,7 @@ independent model gave gains of 0.01924 nats/token on TinyStories and
 won only 50.09% of passages where it differed from entropy. Reader
 preference remains unknown.
 
-**The fitted weights did not generalize across checkpoints.** In a
+**Transfer failed between TinyStories and LM1B small.** In a
 [replay on the same drafts](TINYSTORIES.md#cross-corpus-results), moving
 the LM1B fit to TinyStories increased GPT-2 loss by 0.02829 relative to
 the fixed mixture. In the opposite direction the increase was 0.00865.
@@ -36,6 +36,13 @@ scorers at matched generation time. [Replacing the labels with Qwen
 preferences](TINYSTORIES.md#preference-prediction-results) worsened
 both losses on both corpora. The blinded reader pilot tested an earlier
 entropy rule. The learned selector still needs a human comparison.
+
+**Transfer worked from LM1B small to [LM1B medium](TINYSTORIES.md#lm1b-medium-results).**
+On 7,040 held-out drafts the frozen small selector beat random allocation
+in expectation under both scorers. It also beat its time-matched fixed
+mixture in a secondary comparison. The full study missed its joint
+criterion because the extra benefit of refitting on medium was uncertain
+under GPT-2. [Reproduce the estimates](reproduction/README.md#lm1b-medium-transfer).
 
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 sending the highest-entropy half of each batch from level eight to a mean pass at
