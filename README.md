@@ -42,8 +42,13 @@ batches within each run.
 
 Compared with entropy selection, the learned rule produced a slightly
 lower fraction of unique word triples and more adjacent repeats on both
-datasets. Whether people prefer the resulting stories remains
-[an open question](TINYSTORIES.md#fresh-reader-comparison).
+datasets.
+
+In a separate [blinded TinyStories study](TINYSTORIES.md#reader-study-results),
+the learned selector scored **49.33%** for story continuity against
+time-matched random allocation (95% interval 47.16–51.50%, parity 50%).
+The loss improvement did not translate into a demonstrated reader advantage.
+The 35 panels came from one public event and agreement was unusually high.
 
 ### Does it work for summarization?
 
@@ -130,8 +135,9 @@ just 48–51% of batches.
   tests whether the same frozen selectors help when 4, 8 or 12 of 16
   drafts receive another pass.
 - **Human preference.** The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot)
-  tested the earlier entropy rule. We have [prepared fresh pairs](TINYSTORIES.md#reader-preparation-results)
-  for a separate comparison of the learned selector against random allocation.
+  tested entropy. The [main study](TINYSTORIES.md#reader-study-results)
+  tested the learned rule on 560 fresh pairs. Both comparisons with
+  random allocation were inconclusive.
 
 ## Code guide
 
@@ -208,8 +214,8 @@ diversity was slightly lower than with entropy on both datasets.
 selector in all six comparisons.** Rescoring the same texts with this
 independent model gave gains of 0.01924 nats/token on TinyStories and
 0.01959 on LM1B against the frozen mixture. The TinyStories selector
-won only 50.09% of passages where it differed from entropy. Reader
-preference remains unknown.
+won only 50.09% of passages where it differed from entropy. That
+comparison used Pythia as the judge.
 
 **Transfer failed between TinyStories and LM1B small.** In a
 [replay on the same drafts](TINYSTORIES.md#cross-corpus-results), moving
@@ -220,8 +226,8 @@ gain on each model. On [fresh seeds](TINYSTORIES.md#smaller-fit-results)
 the smaller fits beat all three controls on both corpora under both
 scorers at matched generation time. [Replacing the labels with Qwen
 preferences](TINYSTORIES.md#preference-prediction-results) worsened
-both losses on both corpora. The blinded reader pilot tested an earlier
-entropy rule. The learned selector still needs a human comparison.
+both losses on both corpora. In the [reader study](TINYSTORIES.md#reader-study-results),
+the unscaled GPT-2 fit missed the prespecified threshold for a useful gain.
 
 **How much will refinement help?** In an [exploratory replay](TINYSTORIES.md#is-the-direction-of-improvement-enough)
 on 33,280 previously evaluated drafts, training on the size of the

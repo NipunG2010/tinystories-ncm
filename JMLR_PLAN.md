@@ -1,6 +1,6 @@
 # When can a model predict which drafts will benefit from more computation?
 
-Research plan, December 26, 2026. These are proposed experiments and
+Research plan, December 27, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -18,7 +18,7 @@ completed work and may narrow the paper's claim.
 - [x] Audit and report the [timed transfer study](TINYSTORIES.md#transfer-timing-results) against random and calibrated fixed policies.
 - [x] Independently [replicate the timing comparison](TINYSTORIES.md#transfer-repeat-results) on fresh seeds, including diversity and sensitivity to the time budget.
 - [x] Complete the [blinded reader pilot](TINYSTORIES.md#blinded-reader-pilot) and use observed disagreement to [size the main study](#sizing-the-confirmatory-study).
-- [ ] Lock and run the [confirmatory reader study](#sizing-the-confirmatory-study) and report its uncertainty and limitations.
+- [x] Lock and run the [confirmatory reader study](TINYSTORIES.md#reader-study-results) and report its uncertainty and limitations.
 - [x] Reproduce the [main table](TINYSTORIES.md#smaller-fit-results) from a clean checkout with [accessible inputs and instructions](reproduction/README.md).
 - [ ] Finish the [manuscript and submission materials](#manuscript-and-submission) and check them against the JMLR author instructions.
 
@@ -45,17 +45,19 @@ In a separate experiment, the 16,384-pair fits [failed to transfer
 unchanged](TINYSTORIES.md#cross-corpus-results). The [reader pilot](TINYSTORIES.md#blinded-reader-pilot)
 tested an earlier entropy rule and found no clear preference.
 
-**Open claim.** Test whether the learned rule improves story continuity
-and whether its advantage survives a change in compute budget. The
-evidence covers predictability and summary overlap at matched time.
-Reader preference, factual accuracy, speedups at matched quality and
+**Reader result.** The [planned study](TINYSTORIES.md#reader-study-results)
+found no clear continuity advantage over random refinement. The primary
+95% interval included parity and excluded the target gain of 2.50 points.
+Keep the claim to predictability and summary overlap at matched time.
+
+**Open questions.** Test whether the loss advantage survives a change
+in compute budget. Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
 
-Allow **3–6 weeks** if readers and compute are available. These estimates
-overlap. Start the analysis and reader preparation together. Use existing
-measurements first. Keep the reader comparison frozen. The separate
+The remaining submission work is the manuscript and supporting materials.
+Keep the reader result separate from the budget experiment. The
 [weighted student](TINYSTORIES.md#repeat-weighted-distillation-results)
 failed its repeat criterion and will stay out of the main comparison.
 
@@ -63,7 +65,7 @@ failed its repeat criterion and will stay out of the main comparison.
 |---|---|---|---|
 | 1 | Explain when selection helps and why transfer can fail | Three-budget study submitted December 26 | Test the [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself) on [fresh drafts](TINYSTORIES.md#refinement-budget-protocol) |
 | 2 | Test conditional summarization on XSum | Audited December 26 | [Seven policies](TINYSTORIES.md#xsum-results) on overlap, time and source support |
-| 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
+| 3 | Complete blinded TinyStories evaluation | Audited December 27 | [49.33%, 95% interval 47.16–51.50%](TINYSTORIES.md#reader-study-results) against random selection |
 | 4 | Test a larger generator | Audited December 25–26 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) and [nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
 
@@ -164,14 +166,15 @@ about factual accuracy for a separate evaluation.
 
 ### Test whether readers notice the difference
 
-Use the [prepared comparison](TINYSTORIES.md#fresh-reader-comparison)
+The [paper protocol](READER_STUDY.md) specifies the [prepared comparison](TINYSTORIES.md#fresh-reader-comparison)
 of the original unscaled selector against time-matched random refinement.
-The proposed 35 panels cover 560 differing pairs and 1,680 judgments.
-Before distributing packets, finalize consent and applicable ethics
-checks, power, the minimum useful effect, missing-rating rules and the
-[analysis](#confirmation-criteria). Report the overall score including
-identical texts and the conditional score on differing texts. If the
-result is inconclusive, restrict the paper's claims accordingly.
+The [December 27 audit](TINYSTORIES.md#reader-study-results) covered all
+35 panels, 560 differing pairs and 1,680 judgments. The learned rule
+scored 48.66% on differing texts and 49.33% overall. Neither interval
+excluded 50%. Record the unusually high agreement, event recruitment
+and limits of the collection records in the paper. Verify the ethics
+and consent documentation, compensation terms and retention policy
+against the coordinator's records before submission.
 
 ### Test a larger generator
 
@@ -241,7 +244,7 @@ govern our assessment of significance and scope.
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
 | More local training helps on one larger generator. | [Two nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) gave small, positive differences under both scorers. | One budget and two data sizes leave the shape of a learning curve unresolved. |
 | The decision also works for summary overlap. | [XSum](TINYSTORIES.md#xsum-results) passed all three timed controls and the secondary difficulty comparison. | All splits came from one released test set. ROUGE-L and lexical checks cannot establish factuality. |
-| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. |
+| The loss gains did not establish a reader benefit. | The [main study](TINYSTORIES.md#reader-study-results) found no clear preference for learned selection over random. | One event, one checkpoint and unusually high agreement limit generalization. |
 
 **Secondary prediction for XSum.** The [prespecified replay](TINYSTORIES.md#xsum-comparison-protocol)
 favored predicting gain by 0.430 ROUGE-L points over predicted hardest
@@ -457,8 +460,20 @@ The new differing fraction was 10,232/20,480 (49.96%). A five-point
 conditional gain would translate to 2.50 points overall. The frozen
 comparison took 0.11% longer than random on one T4 and 0.18% less
 on the other. The prespecified sampling rule produced 303 and 325
-candidates, enough for 280 per device. No confirmatory ratings have
-been collected. Keep this milestone open.
+candidates, enough for 280 per device. Preparation preceded rating.
+
+**December 26 paper study.** The [protocol](READER_STUDY.md) fixes the
+five-point conditional target, device weighting, missing-rating rules,
+panel intervals and reader instructions before collection. The revised
+two-sided t approximation gives 78.6% power with 16 complete pairs per
+panel under the planning assumptions. All 105 blank packets and the
+matching response rows passed the [print checks](TINYSTORIES.md#paper-packets).
+
+**December 27 [audited result](TINYSTORIES.md#reader-study-results).**
+All device-panel cells had eight complete triples. The primary interval
+was 47.16–51.50%. Neither decision criterion passed. The negative result
+completes the study milestone. Keep the exploratory comparison of
+refined and direct text separate from the allocation test.
 
 #### Confirmation criteria
 
@@ -500,7 +515,7 @@ the learned selector beat entropy by 0.01239 nats/token on TinyStories
 and 0.02980 on LM1B. It beat the calibrated fixed mixture by 0.02443
 and 0.01660 respectively at nearly identical generation time. GPT-2
 provided both the labels and the outcome. This timing evidence covers
-one fit per corpus. Reader preference remains open.
+one fit per corpus. The later reader comparison used a separate fit.
 
 **Unchanged transfer failed.** In the [cross-corpus replay](TINYSTORIES.md#cross-corpus-results),
 the transferred fits lost to the frozen mixture by 0.02829 GPT-2
@@ -517,7 +532,7 @@ and 0.01959 on LM1B. Transferring weights still failed. On TinyStories,
 the local selector achieved lower Pythia loss on only 1,143 of 2,282
 drafts where it differed from entropy. The same test texts were reused.
 This result supports an average predictability gain across scorers.
-It leaves human preference for the learned rule open.
+The [reader study](TINYSTORIES.md#reader-study-results) tested a smaller fit.
 
 **The [4,096-pair repeat](TINYSTORIES.md#smaller-fit-results) passed
 all 12 matched-time loss comparisons.** On fresh seeds, the gains over
@@ -533,8 +548,7 @@ failed the joint test.** Against the GPT-2 fit, the Qwen fit scored
 included 50% and both loss measures worsened on both corpora.
 Qwen made a stable choice on 15 of 48 human pilot pairs, agreeing on
 eight. Keep the GPT-2 fit for the [fresh TinyStories comparison](TINYSTORIES.md#fresh-reader-comparison).
-Both devices generated pairs for this one comparison. Complete
-the design and ethics checks before collecting any confirmatory ratings.
+Both devices generated pairs for this one comparison.
 
 **December 23 local follow-up.** The [compact selector](TINYSTORIES.md#compact-selector-replay)
 used one third fewer features. The eight archived point estimates
@@ -554,8 +568,7 @@ The adjacent repeat rate fell by 0.0770 percentage points and Distinct-3
 fell by 0.0665 points. Adaptive scaling failed to improve reliably on
 fixed scaling. The compact selector's loss advantage remains uncertain.
 Use the original selector with fixed scaling for future automatic tests.
-Keep the confirmatory reader comparison unchanged. Its milestone remains
-open.
+The confirmatory reader comparison retained its original settings.
 
 **December 24 [allocation study](TINYSTORIES.md#repeat-aware-allocation).**
 On two previously examined TinyStories archives, increasing the fit

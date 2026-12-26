@@ -16,6 +16,12 @@ __pycache__/
 /kaggle/*/
 # Only selected, reviewed reports are added explicitly to Git.
 /results/
+# Private paper study and returned workbooks, even if copied outside results.
+/x.csv
+*.dpapi
+*.xlsx
+StoryPackets*.pdf
+Story Packets*.pdf
 
 # Older experiments and local documents share this workspace.
 /*_PROTOCOL.txt

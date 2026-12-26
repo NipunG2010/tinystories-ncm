@@ -5,7 +5,8 @@ a selector trained on 4,096 local pairs reduces mean passage loss against
 three controls. We ran ten policies on each of two released checkpoints.
 This replication used new training and test seeds. It measures how
 predictable the generated passages are under two external models.
-Readers have yet to evaluate the learned rule.
+The [reader study](../TINYSTORIES.md#reader-study-results) used a separate
+sample of TinyStories drafts. Only aggregate reader results are public.
 
 ## CPU reproduction
 

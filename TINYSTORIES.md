@@ -6,6 +6,13 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 27 [reader study](#reader-study-results).** The learned
+selector scored 49.33% against random refinement on story continuity
+(95% interval 47.16–51.50%). The 35 panels supplied all 1,680 ratings.
+The comparison missed the target gain. The unusually high agreement
+and the preference for whichever story received refinement warrant
+separate attention.
+
 **December 26 results.** On 6,048 held-out [XSum articles](#xsum-results),
 the selector gained 0.235 ROUGE-L points over the calibrated schedule.
 On 15,360 [LM1B medium drafts](#lm1b-medium-training-size-results),
@@ -89,7 +96,7 @@ on 48 differing pairs from the earlier edited model. The estimated
 score across all 1,536 drafts was 49.0% (approximate 95% interval
 44.2–53.8%). The pilot found no clear advantage for either policy.
 Readers often preferred the refined excerpt regardless of which policy
-selected it. The learned selector still needs its own human test.
+selected it. The [main study](#reader-study-results) tested the learned rule separately.
 
 **December 22 follow-up.** The [new protocol](#smaller-fit-and-blinded-model-comparison)
 tested a smaller local fit on fresh drafts. A blinded 4B language model
@@ -3181,15 +3188,142 @@ all three selective policies agreed with each other but differed
 from the full-batch mean12 text. End flags agreed. This row counted
 as an identical pair. No other held-out branch discrepancies occurred.
 
-The prepared pairs support the proposed 35 panels of 16 comparisons.
-The study still needs the final reader protocol, consent and ethics
-checks, independent judgments and analysis. Faster or more predictable
-generation alone cannot establish better continuity.
+The prepared pairs support 35 panels of 16 comparisons. Faster or more
+predictable generation alone cannot establish better continuity.
 
 Private worker ZIP SHA-256 digests in device order
 
 * `0905078ffd916ed1667a30b002244b3dd88f242c2e38ca93d6c9aa0bfccc0b04`
 * `b1aaca93f1c078443708cb83f01ee6dfdf867c0b219909bf51585e4c1e39e3f1`
+
+#### Paper packets
+
+**December 26 preparation check.** The [paper study](READER_STUDY.md)
+uses three readers per panel. Each of the 105 packets contains the 16
+comparisons in its own order, eight from each worker. A/B placement is
+balanced within each packet. Each sampled pair appears in three packets.
+The preparation audit used a blank response table.
+
+The [generator](tests/reader_print.py) uses the audited ZIPs and the
+original sampling function. It requires XlsxWriter (tested with 3.3.7)
+and Windows account protection for the allocation. Run it once per new
+study, never to replace an issued set. The local `paper/` directory under
+`results/tinystories/readers-v1/` contains the coordinator workbook,
+an A4 export of its Packets tab and the encrypted assignment file.
+Keep the original set and Windows profile available for later scoring.
+The workbook has no model labels or key. The operator controlling the
+account and original archives could deliberately recover assignments.
+Keep the key and archives closed during collection and transcription.
+
+Excel rendered eight pages per packet. All 3,360 printed excerpts on
+840 A4 pages matched the workbook and the sampled texts after whitespace
+normalization. The packet codes, item order, source coverage, three
+appearances per pair and set identifier were checked. Excel tests covered
+eligible and void packets, ties, skips, invalid entries and incomplete
+rows. The saved response table was verified blank. These checks do not
+establish reader preference.
+
+#### Reader study results
+
+**Audited December 27, 2026.** The [paper protocol](READER_STUDY.md)
+compared the original, unscaled TinyStories selector fitted on 4,096 pairs
+with random allocation. Both refined eight drafts per batch of 16. The
+[timing and sampling checks](#reader-preparation-results) passed on both
+devices. No faster fixed policy had lower GPT-2 loss. The matched-length
+Distinct-3 differences versus random were +0.004 and −0.053 percentage
+points, within the 0.10-point tolerance chosen after the automatic results.
+
+**Primary finding.** The learned selector did not demonstrate a useful
+continuity gain. Its overall score was 0.67 percentage points below
+parity (95% interval for the difference −2.84 to +1.50 points). The
+interval includes zero and excludes the planned gain of 2.50 points.
+This leaves the direction of a smaller effect uncertain.
+
+| Estimand | Learned score | 95% panel interval | Planned useful score |
+|---|---:|---:|---:|
+| All 20,480 held-out drafts, primary | 49.33% | 47.16–51.50% | 52.50% |
+| Differing texts, 560 sampled from 10,232 | 48.66% | 44.31–53.01% | 55.00% |
+
+Each of 35 panels rated eight pairs per device, with three complete
+ratings per pair. The learned policy received 388 of 840 votes on worker
+0 and 429 of 840 on worker 1. Within each panel weight these device
+means by 5,062 and 5,170 differing drafts respectively. The primary
+estimate also credits the 10,248 identical outputs with half a point
+each. We used equal panel weights and two-sided Student t intervals
+with 34 degrees of freedom. The sample standard deviations of the
+panel scores were 0.063282 overall and 0.126662 on differing texts.
+The intervals condition on these two generation runs and assume
+independent panels. With no missing votes, both missingness bounds
+equal their respective point estimates.
+
+**Responses and agreement.** Of 1,680 marks, 817 favored learned selection
+and 863 favored random. There were 847 A and 833 B choices, zero ties,
+zero skips and zero blanks. The learned text received 412 of 840 votes
+when shown as A and 405 of 840 when shown as B. Readers chose the same
+text on 559 of 560 pairs. One pair had opposing votes. Pairwise agreement
+was 1,678/1,680 (99.88%). We matched story text across shuffled packets
+before decoding the policies. On 429 unanimous pairs, the preferred
+text appeared on both sides across readers.
+
+**Exploratory explanation.** On every sampled pair, one policy refined
+the draft and the other decoded it directly. Readers selected the
+refined version 1,667 times (99.23%). The sample contained slightly
+more drafts refined by random selection. This accounts for most of the
+raw vote difference. Across the full 10,232 differing drafts the two
+policies each supplied exactly 5,116 refined versions.
+
+| Policy that supplied the refined version | Sampled pairs | Refined votes | Direct votes |
+|---|---:|---:|---:|
+| Learned | 272 | 810 | 6 |
+| Random | 288 | 857 | 7 |
+
+If readers always pick the refined version, two policies refining the
+same number of drafts will tie on the full comparison even if one
+usually fixes more severe problems. A binary choice can miss differences
+in the size of the improvement. In a post hoc check, the majority choice
+had fewer immediate word repetitions on 530 pairs, the same count on
+24 and more on six. We counted non-overlapping, case-insensitive
+repetitions separated by whitespace. This association cannot establish
+why readers chose a version or whether refining everything would be
+worth the extra time.
+
+**Collection and limitations.** The coordinator reports that 105 different
+adults at a public event independently marked one packet each and that
+each packet was transcribed individually. The coordinator confirmed
+eligibility, research consent, completion of the entry checks and closure
+of withdrawals. The CSV cannot establish these facts independently.
+The audit did not inspect the original paper forms or ethics records.
+Document the applicable review process, consent, incentives and data
+handling before submission. The convenience sample, shared event,
+near-unanimity and absence of ties limit interpretation. A separate
+check against the original forms would strengthen confidence in the
+transcription. The earlier [pilot](#blinded-reader-pilot) had 29.2%
+ties on a different model and comparison. We kept it separate.
+
+**Audit trail.** The [intake check](tests/reader_return.py) froze the
+original CSV by SHA-256 and matched the 105 distinct packet codes and
+16 numbered columns to the workbook. The CSV omitted the set ID. The
+coordinator confirmed the issued set and a page-label transcription
+error. We restored 65 incorrect page ranges in a private review copy.
+Page labels never entered scoring. All marks stayed unchanged.
+
+The [scorer](tests/reader_score.py) verified the encrypted allocation
+against the printed set ID and the hashes of the protocol and source
+archives. The protocol was fixed locally with the packet set. It had
+no public registration timestamp. The scorer checked all 3,360 printed excerpts, the sampling plan,
+side assignments and packet permutations. A second calculation matched
+the printed texts directly to unique archive pairs and reproduced the
+vote counts, agreement, estimates and intervals. Synthetic cases covered
+ties, missing data and the six-triple coverage threshold. Individual
+responses, printed stories and keys stay private.
+
+For a local audit with the issued materials, install openpyxl, XlsxWriter
+and SciPy alongside the project dependencies. Run
+`python tests/reader_return.py x.csv` for intake. After withdrawals and
+transcription close, use the issuing Windows account to run
+`python tests/reader_score.py --frozen-sha256 <CSV digest>`. The script
+uses the original response snapshot and writes aggregate statistics only.
+Never regenerate an issued allocation.
 
 ## Does memory across levels preserve character roles?
 
