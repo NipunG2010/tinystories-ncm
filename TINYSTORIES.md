@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 26 experiments.** Submitted the [XSum comparison](#xsum-comparison-protocol)
+on the previously reserved articles. The [LM1B medium follow-up](#lm1b-medium-training-size-protocol)
+compares selectors trained on 4,096 and 16,384 pairs within each T4.
+Both use a fixed generator. The number of pairs refers to selector training.
+
 **December 25 [break-even analysis](#when-does-selection-pay-for-itself).**
 Across two checkpoints and two scorers, a fixed schedule would need
 to refine 55.18–55.84% of batches to match the locally trained selector
@@ -18,7 +23,7 @@ continuing from seven levels to nine improved ROUGE-L for 61 summaries,
 lowered it for 38 and tied for 29. The [CPU rehearsal](#xsum-cpu-rehearsal)
 matched all 288 intended outputs across three routing policies. On 64
 development articles the temporary gain fit trailed entropy by 0.57
-ROUGE-L points. The reserved XSum test remains untouched.
+ROUGE-L points. Development used none of the reserved test articles.
 
 **December 25 [LM1B size results](#lm1b-medium-results).** The frozen
 small-model selector transferred to medium. On 7,040 new drafts it beat
@@ -1631,6 +1636,67 @@ uses only batch means. Shared-tokenizer size transfer succeeded here.
 We still cannot identify why [cross-corpus transfer](#why-does-transfer-fail)
 failed or infer a scaling law from two sizes.
 
+### LM1B medium training size protocol
+
+**December 26, before generating fresh drafts.** Does the exploratory
+benefit of fitting on 16,384 paired examples survive actual generation
+at matched time? The [previous replay](#lm1b-medium-results) used test
+drafts already examined. This study fixes the pair counts and tests
+both fits on new seeds. Use the same released LM1B medium generator,
+FP32, tokenizer and 1,153 features as before. Keep the generator frozen.
+
+| Per T4 | T4 0 seeds | T4 1 seeds | Batches of 16 |
+|---|---|---|---:|
+| Fit | 110000–111023 | 112000–113023 | 1,024 |
+| Calibration | 114000–114047 | 115000–115047 | 48 |
+| Test | 114048–114527 | 115048–115527 | 480 |
+| Verification, profiling, warmup | 116000, 116002, 116004 | 116001, 116003, 116005 | Separate |
+
+Each device fits two [ridge predictors](kaggle/medium.py) independently.
+Use the first 256 fitting batches for the smaller fit and all 1,024
+for the larger fit. Estimate normalization on the corresponding subset
+only. Keep the entropy and latent penalties at 0.001 and 1. Record
+the shared pairing cost and each regression time outside generation.
+GPT-2 supplies the labels. Pythia-410M scores only held-out outputs.
+
+The twelve policies are the [previous eleven](#lm1b-small-to-medium)
+plus the second local fit. In archive filenames, `gain12_8` now
+denotes 16,384 pairs, `local4k12_8` the nested 4,096 and `small12_8`
+the frozen small-model fit. Each selects eight drafts for a single
+mean pass at level twelve from level eight. Rotate policy order within
+devices and reverse on T4 1. Each policy appears in each position
+four times in calibration and forty times in testing. Check the shared
+draft codes, scores, branch mismatches, peak memory, words per second,
+adjacent repeats and Distinct-3 on common 80-word prefixes.
+
+**Primary decision.** Use the actual timed outputs on 15,360 test
+drafts. Compare the 16,384-pair fit with the nested fit, frozen small
+fit, random, entropy and its own fixed mixture. Choose the mixture
+separately on each T4 from the seven fixed policies using only GPT-2
+calibration loss and the larger fit's mean calibration time. Freeze it
+for both scorers. Require all ten lower 95% bounds on control minus
+selector passage loss to exceed zero. Each mean time ratio must lie
+in [0.98, 1.02] on each device. Both calibrations must be feasible.
+Reject a joint win if any fixed policy matches or beats both mean
+loss and mean time on either device under either scorer. Report any
+unscoreable test row before drawing a conclusion.
+
+Use 10,000 paired whole-batch bootstrap draws, NumPy seed 20261226,
+resampling 480 batches independently within each device and pooling
+equally. Report marginal percentile intervals conditional on these
+fits and timing sessions. A joint win would support a larger selector
+training set at this budget. It would leave reader preference open.
+The [audit](tests/check_medium_scale.py) separately replays two ways of
+using the small selector as a prior on the 4,096-pair fits. Neither
+replay enters the primary decision.
+
+Run `python tests/check_medium_scale.py` to check the design, then
+`python kaggle/package_tinystories.py --medium-scale` to build the
+private package. After a run, extract each worker ZIP into its own
+`worker0` or `worker1` folder under a fresh directory and run
+`python tests/check_medium_scale.py RUN` with that directory. Keep
+raw text, feature matrices and worker archives private.
+
 ### XSum development
 
 **December 25, CPU pilot.** The [released XSum model](runtime/config/eval/xsum.yaml)
@@ -1800,6 +1866,13 @@ CPU timings, intervals and a pass decision. All reserved fit, calibration
 and test articles remain available for the comparison below.
 
 ### XSum comparison protocol
+
+**December 26 submission.** Kaggle accepted [private XSum v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-xsum)
+with a 10,800-second cap. The free quota was 30 hours with paid
+scaling disabled. Verified the T4 setting and normalized remote
+script SHA-256 `a9bdefc732078b5a4d070bb84b400f87d5eeb7cfacd4d5f5855e2f3df1f484ce`.
+The script requires two T4s and successful development checks on both
+before fitting. Submission alone supplies no results.
 
 **December 25, before evaluating the reserved articles.** Can a model
 predict which summaries will gain the most ROUGE-L from two more passes?

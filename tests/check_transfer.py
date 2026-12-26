@@ -104,7 +104,7 @@ def check_timing(model, codec, eos, options):
     refined = [dict(nll=0., scored_tokens=1)]*16
     params = gain.fit(features.numpy(), direct, refined)
     predictor = gain.Predictor(torch.from_numpy(params))
-    for policy in (*timing.REPEAT, "gain12_8", "small12_8"):
+    for policy in (*timing.REPEAT, "gain12_8", "small12_8", "local4k12_8"):
         torch.set_rng_state(state)
         with patch.object(timing, "refine", wraps=t.refine) as calls:
             ids, prefix, selected, ranking = timing.generate(runtime, initial, policy, predictor)

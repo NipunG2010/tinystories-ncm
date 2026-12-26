@@ -32,6 +32,7 @@ REPEAT = (*POLICIES, "mean10", "mean11", *FULL_ROUTES)
 GAIN = (*EXPANDED_FIXED, "random12_8", "entropy12_8", "gain12_8")
 ROUTES["gain12_8"] = ("gain", 12, 8)
 ROUTES["small12_8"] = ROUTES["gain12_8"]
+ROUTES["local4k12_8"] = ROUTES["gain12_8"]
 BATCH = adaptive.BATCH
 READER_FIT = "765e88982b474e91464ec094f6cdae5e10778bf7d8c53e1208fadd4a5f353a3a"
 

@@ -35,6 +35,7 @@ study.add_argument("--transfer-repeat", action="store_true", help="Replicate tim
 study.add_argument("--transfer-gain", action="store_true", help="Learn and time a draft-level gain predictor")
 study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,096 pairs, two scorers and Qwen")
 study.add_argument("--medium", action="store_true", help="Test transfer from LM1B small to medium")
+study.add_argument("--medium-scale", action="store_true", help="Compare nested 4K and 16K medium fits")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
 study.add_argument("--readers", action="store_true", help="Time fresh TinyStories pairs with a frozen selector")
@@ -44,9 +45,10 @@ study.add_argument("--distill", action="store_true", help="Distill a local corre
 study.add_argument("--weighted", action="store_true", help="Compare token and repeat-weighted students")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
+medium_study = args.medium or args.medium_scale
 strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
-                   or args.preference or args.readers or args.medium or strength_study)
+                   or args.preference or args.readers or medium_study or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -69,7 +71,8 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.medium, "medium"), (args.weighted, "weighted"), (args.distill, "distill"),
+name = next((label for flag, label in [(args.medium_scale, "medium-scale"), (args.medium, "medium"),
+                                       (args.weighted, "weighted"), (args.distill, "distill"),
                                        (args.allocation, "allocation"),
                                        (args.strength, "strength"),
                                        (args.readers, "readers"), (args.preference, "preference"),
@@ -98,7 +101,7 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/transfer_timing.py", "kaggle/gain.py"])
     if args.gain_repeat:
         files.extend(["kaggle/rescore.py", "kaggle/judge.py"])
-    if args.medium:
+    if medium_study:
         files.extend(["kaggle/medium.py", "kaggle/rescore.py", "kaggle/selector_lm1b_small.json",
                       "runtime/config/eval/lm1b-medium.yaml"])
     if args.readers or strength_study:
@@ -194,8 +197,8 @@ if runner != "grok":
             extra = ["--gain"]
         if args.gain_repeat:
             extra = ["--gain", "--repeat"]
-        if args.medium:
-            runner, extra = "medium", []
+        if medium_study:
+            runner, extra = "medium", ["--scale"] if args.medium_scale else []
         if args.readers:
             extra = ["--readers"]
         if strength_study:
@@ -211,7 +214,7 @@ if runner != "grok":
     if args.medium:
         # Leave time for compression and output upload before the 8,760-second platform limit.
         script = "import os, time\nos.environ['NCM_DEADLINE'] = str(time.monotonic() + 8610)\n" + script
-    else:
+    elif not medium_study:
         script += "for i in range(2): shutil.make_archive(f'worker{i}', 'zip', f'/tmp/worker{i}')\n"
     if args.gain_repeat:
         # Both generation processes must exit and release their T4 memory first.
