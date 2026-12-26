@@ -1,65 +1,187 @@
 # TinyStories NCM
 
-**Which drafts benefit enough from another generation pass to justify its cost?**
-We study [HazyResearch Next Concept Models](https://github.com/HazyResearch/ncm)
-on TinyStories, LM1B and XSum. A linear predictor scores each draft before
-text decoding. The generator spends the extra computation on eight of
-sixteen drafts and decodes the batch once.
+We study **adaptive refinement for text generation**. If a model has
+time to refine only eight of sixteen drafts, which eight should it choose?
 
-[Reproduce on CPU](reproduction/README.md) · [Research log](TINYSTORIES.md) · [Research plan](JMLR_PLAN.md) · [Earlier speed comparisons](TINYSTORIES_REPORT.md)
+[Next Concept Models (NCMs)](https://github.com/HazyResearch/ncm) start
+with a rough representation of a whole passage and add detail in stages
+before decoding it into text. Each stage costs time, and some drafts
+benefit much more than others.
 
-## When does selection pay for itself?
+Our **selector** predicts how much an extra pass will help each draft
+and sends the most promising ones through that pass. We train only the
+selector, keeping the [released NCM weights](https://huggingface.co/hazyresearch/ncm-checkpoints)
+fixed. This repository contains the PyTorch implementation, benchmark
+scripts and measurements from experiments on TinyStories and the One
+Billion Word Benchmark (LM1B). We are also testing the method on XSum
+news summarization.
 
-On **16,640 held-out drafts** across TinyStories and LM1B small, the
-[local selectors](TINYSTORIES.md#smaller-fit-results) reduced passage loss
-against random selection, entropy and calibrated fixed schedules at
-matched generation time. Each fit used 4,096 training pairs. GPT-2
-provided the labels. Pythia independently confirmed the direction of
-all six comparisons. Trigram diversity declined slightly relative to
-entropy. Reader preference for the learned rule remains open.
+[Main results](#main-results) · [Reproduce on CPU](#reproduce-on-cpu) · [Code](#code-guide) · [Research log](TINYSTORIES.md) · [Research plan](JMLR_PLAN.md)
 
-**How much will refinement help?** In an [exploratory replay](TINYSTORIES.md#is-the-direction-of-improvement-enough)
-on 33,280 previously evaluated drafts, training on the size of the
-loss reduction beat training on a yes/no improvement label in all
-eight comparisons. With 4,096 training pairs, the additional Pythia
-loss reduction was 0.02281 nats/token on TinyStories and 0.00843 on
-LM1B small. Each rule refined eight of sixteen drafts.
+## Main results
 
-A fixed schedule could refine about **53%** of batches in the same
-time. Our [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself)
-estimates that it would need **55–56%** to match the local selectors'
-loss. Moving the selector between corpora erased this advantage.
+Across **16,640 held-out drafts**, the selector reduced average passage
+loss at nearly the same generation time as three alternatives. We compared
+it with choosing drafts at random, choosing the most uncertain drafts by
+entropy, and refining entire batches on a fixed schedule. Mean generation
+time on an NVIDIA T4 differed by **less than 0.6%** in each comparison.
 
-![The local selectors cross the fixed schedule at 55–56% refinement, above the 53% time budget. Transferred selectors cross at 48–51%.](reproduction/break_even.png)
+The table shows the reduction in loss against the **fixed schedule** in
+nats per token. Positive values mean the scorer found the generated text
+more predictable. Each row uses a separate selector trained on 4,096 pairs.
 
-Reproduce both tables from public numeric measurements with Python and
-NumPy. No GPU or model downloads are required.
+| NCM checkpoint | Test drafts | GPT-2 gain (95% CI) | Pythia-410M gain (95% CI) |
+|---|---:|---:|---:|
+| TinyStories | 8,320 | 0.01743 (0.01457–0.02028) | 0.01371 (0.01092–0.01649) |
+| LM1B small | 8,320 | 0.01132 (0.00881–0.01385) | 0.01334 (0.01067–0.01605) |
+
+GPT-2 supplied the training labels. Pythia-410M scored the same passages
+independently. In the [full comparison](TINYSTORIES.md#smaller-fit-results),
+all 12 confidence intervals lay above zero (two checkpoints, three
+alternatives and two scorers). The intervals measure variation across
+batches within each run.
+
+Compared with entropy selection, the learned rule produced a slightly
+lower fraction of unique word triples and more adjacent repeats on both
+datasets. Whether people prefer the resulting stories remains
+[an open question](TINYSTORIES.md#fresh-reader-comparison).
+
+## How the selector works
+
+1. **Measure the benefit of a pass.** During training, decode each draft
+   twice, once directly and once after refinement. The target is the
+   drop in GPT-2 loss per token between the two versions.
+2. **Learn to predict that benefit.** Fit a [ridge regression](kaggle/gain.py)
+   using the model's uncertainty and summaries of its internal representation
+   at level eight. The selector can then rank new drafts before seeing any
+   decoded words.
+3. **Spend the budget.** During [generation](kaggle/transfer_timing.py),
+   rank 16 drafts and send the top eight straight to a single pass at
+   level twelve. Leave the other eight unchanged, then decode the whole
+   batch once. Neither scorer runs during generation.
+
+Why predict improvement? On LM1B, the hardest drafts improved on
+average, but other drafts improved more. In an [exploratory replay of
+40,320 drafts](TINYSTORIES.md#should-the-hardest-drafts-get-another-pass),
+prioritizing the hardest half did worse than random selection on both
+LM1B models. Predicting the gain beat both strategies on all three checkpoints.
+
+## Reproduce on CPU
+
+From the repository root, run the following commands in a fresh Python
+3.13 environment. The analysis uses the [recorded batch measurements](reproduction/batches.csv)
+and needs only NumPy. It runs without a GPU, model downloads or a Kaggle account.
 
 ```sh
+python -m pip install numpy==2.5.5
 python -I reproduction/main_table.py --check
 python reproduction/break_even.py --check
 ```
 
-## XSum summarization
+The first check recalculates the two fixed schedules, 12 loss differences
+with intervals and six timing ratios. The second checks the break-even
+estimates below. To generate new passages and measure latency on two T4s,
+follow the [GPU reproduction guide](reproduction/README.md#regenerating-measurements-on-gpus).
 
-In the [CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal), all **288
-routed summaries** matched their intended seven- or nine-level outputs
-token for token. A selector fitted on 32 articles scored **32.19 ROUGE-L**
-on 64 other development articles, below entropy (32.76) and random
-selection (33.17). The [GPU comparison](TINYSTORIES.md#xsum-comparison-protocol)
-uses 4,096 training pairs, 6,048 reserved articles and measured T4
-latency. These are internal splits of the released XSum test data.
-We submitted the run on December 26. Results await an audit.
+## When does selection pay for itself?
 
-With the project dependencies installed, run `python tests/check_xsum.py`
-and `python tests/check_xsum_timing.py` to check generation and analysis
-offline with synthetic inputs.
+Ranking takes time. We used separate calibration batches to find the best
+fixed schedule within the selector's time budget. While the selector
+refines **50% of drafts** in every batch, the fixed schedule can afford
+to refine **about 53% of whole batches** and skip the rest. We estimated
+that it would need to refine **55–56%** to match the loss of a selector
+trained on the same checkpoint.
+
+The advantage disappeared when we swapped selectors between TinyStories
+and LM1B small. In the [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself),
+the fixed schedule could match those transferred selectors by refining
+just 48–51% of batches.
+
+![Break-even refinement rates on TinyStories and LM1B small. For both scorers, the local fit lies above the 53% time budget and the transferred fit lies below it.](reproduction/break_even.png)
+
+## Transfer and open questions
+
+- **A larger model on the same corpus.** On [7,040 LM1B medium drafts](TINYSTORIES.md#lm1b-medium-results),
+  the small model's selector beat its time-matched fixed schedule under
+  both scorers. The study missed its joint criterion because GPT-2 showed
+  no clear additional benefit from refitting on medium. A [follow-up](TINYSTORIES.md#lm1b-medium-training-size-protocol)
+  compares 4,096 and 16,384 training pairs.
+- **News summarization.** In the [XSum CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal),
+  all 288 summaries matched the intended outputs token for token. A
+  selector fitted on 32 articles scored 32.19 ROUGE-L on 64 other articles,
+  below entropy (32.76) and random selection (33.17). The [larger study](TINYSTORIES.md#xsum-comparison-protocol)
+  uses internal splits of the released XSum test set, with 4,096 training
+  pairs and 6,048 held-out articles.
+- **Human preference.** The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot)
+  tested the earlier entropy rule. We have [prepared fresh pairs](TINYSTORIES.md#reader-preparation-results)
+  for a separate comparison of the learned selector against random allocation.
+
+## Code guide
+
+| Goal | Start here |
+|---|---|
+| Inspect the selector and its training targets | [Features and regression](kaggle/gain.py) · [Paired generation and timing](kaggle/transfer_timing.py) |
+| Follow a draft through the model | [NCM runtime](runtime/) · [Refinement pass](kaggle/refinement.py) |
+| Check the evidence | [Reproduction guide](reproduction/README.md) · [Main audit](results/tinystories/gain-repeat-v1/analysis.json) · [Validation scripts](tests/) |
+| Explore other tasks | [LM1B medium](kaggle/medium.py) · [XSum generation](kaggle/xsum.py) · [XSum timing](kaggle/xsum_timing.py) |
+
+## Run a small benchmark
+
+This example generates text with the original TinyStories NCM and
+GPT-Neo. It checks that both systems run locally. The main selector
+experiment has its own [reproduction instructions](reproduction/README.md).
+
+Use Python 3.11 or newer in a virtual environment and a PyTorch build
+appropriate for your hardware. CPU execution is supported. Choose a
+fresh output directory. The first run downloads pinned public checkpoints
+and validation data into `.cache/`.
+
+```sh
+python -m pip install -r requirements.txt
+python tests/check_tinystories.py
+python kaggle/tinystories.py --out results/tinystories/local --samples 4 --batch 4 --seeds 42 0 1
+python tests/check_tinystories.py results/tinystories/local
+```
 
 ## Earlier experiments and transfer
 
-The [learned selector](TINYSTORIES.md#gain-prediction-results) beat random
-selection, entropy and a calibrated mixture of fixed policies on both
-released models. At nearly the same generation time as the mixture, it
+The [research log](TINYSTORIES.md) records the protocols, results and
+failed tests. The [earlier report](TINYSTORIES_REPORT.md) summarizes the
+first comparisons with GPT-Neo and Sparse NCM (SNCM).
+
+<details>
+<summary>Throughput and diversity on TinyStories with GPT-Neo, SNCM and edited NCMs</summary>
+
+### Results from the temperature sweep
+
+The [temperature sweep](results/tinystories/diversity-v1/pooled.json) includes
+[TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M)
+and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm). Each setting
+generated 2,048 excerpts on two Tesla T4s. Throughput is per GPU at batch
+size 16, including text decoding. Generation perplexity (PPL) measures
+predictability under GPT-2. Distinct-3 measures the fraction of unique
+word triples across excerpts.
+
+| System | Words/s | GPT-2 PPL | Distinct-3 |
+|---|---:|---:|---:|
+| GPT-Neo with KV cache | 2,440 | 14.19 | 60.07% |
+| SNCM with the released training sampler | 12,495 | 247.93 | 63.95% |
+| Refined NCM, first two predictions at 1.25 | 10,010 | 15.47 | 48.59% |
+| Direct NCM with cleanup, first two at 1.00 | 13,733 | 15.50 | 46.11% |
+
+Direct decoding skips a full-resolution refinement pass. A learned predictor conditions neighboring early concepts, then two parallel edits and a duplicate filter repair the draft. Most of the original diversity gap came from reusing phrases across stories. Characters still change names and roles.
+
+These are exploratory comparisons of different pretrained systems. NCM and SNCM used CUDA graphs, while GPT-Neo used cached generation. Parameter counts, training histories and tokenizers differ. The speed ratios apply to these implementations. Readers have yet to compare these systems head to head.
+
+</details>
+
+<details>
+<summary>Earlier gain predictors, transfer tests and entropy baselines</summary>
+
+The [first study](TINYSTORIES.md#gain-prediction-results) used 16,384
+training pairs per checkpoint. The selector beat random selection,
+entropy and a calibrated mixture of fixed policies on both released
+models. At nearly the same generation time as the mixture, it
 reduced GPT-2 loss by **0.02443 nats/token on TinyStories** and **0.01660
 on LM1B small**. Each model had its own fit and 8,320 held-out drafts.
 GPT-2 supplied both the training labels and the test metric. Word-trigram
@@ -84,16 +206,16 @@ preferences](TINYSTORIES.md#preference-prediction-results) worsened
 both losses on both corpora. The blinded reader pilot tested an earlier
 entropy rule. The learned selector still needs a human comparison.
 
-**Transfer worked from LM1B small to [LM1B medium](TINYSTORIES.md#lm1b-medium-results).**
-On 7,040 held-out drafts the frozen small selector beat random allocation
-in expectation under both scorers. It also beat its time-matched fixed
-mixture in a secondary comparison. The full study missed its joint
-criterion because the extra benefit of refitting on medium was uncertain
-under GPT-2. [Reproduce the estimates](reproduction/README.md#lm1b-medium-transfer).
+**How much will refinement help?** In an [exploratory replay](TINYSTORIES.md#is-the-direction-of-improvement-enough)
+on 33,280 previously evaluated drafts, training on the size of the
+loss reduction beat training on a yes/no improvement label in all
+eight comparisons. With 4,096 training pairs, the additional Pythia
+loss reduction was 0.02281 nats/token on TinyStories and 0.00843 on
+LM1B small. Each rule refined eight of sixteen drafts.
+
 An [offline correction](TINYSTORIES.md#can-the-small-selector-guide-a-medium-refit)
-showed no clear improvement. A [second GPU study](TINYSTORIES.md#lm1b-medium-training-size-protocol)
-submitted December 26 tests the effect of training on four times as
-many pairs on 15,360 fresh drafts.
+showed no clear improvement when refitting on LM1B medium.
+[Reproduce the transfer estimates](reproduction/README.md#lm1b-medium-transfer).
 
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 sending the highest-entropy half of each batch from level eight to a mean pass at
@@ -120,47 +242,22 @@ on 8,192 fresh drafts per corpus, entropy beat random by 0.00653 and
 and 0.05628 at nearly identical time. The fixed-budget advantage on
 the edited model did not transfer.
 
-## Results from the temperature sweep
+</details>
 
-The [temperature sweep](results/tinystories/diversity-v1/pooled.json) includes
-[TinyStories GPT-Neo](https://huggingface.co/roneneldan/TinyStories-33M)
-and [Sparse NCM](https://github.com/skal65535/ncm/tree/sncm). Each setting
-generated 2,048 excerpts on two Tesla T4s. Throughput is per GPU at batch
-size 16, including text decoding. Generation perplexity (PPL) measures
-predictability under GPT-2. Distinct-3 measures the fraction of unique
-word triples across excerpts.
+<details>
+<summary>Run earlier GPU studies, experimental decoding options and offline tests</summary>
 
-| System | Words/s | GPT-2 PPL | Distinct-3 |
-|---|---:|---:|---:|
-| GPT-Neo with KV cache | 2,440 | 14.19 | 60.07% |
-| SNCM with the released training sampler | 12,495 | 247.93 | 63.95% |
-| Refined NCM, first two predictions at 1.25 | 10,010 | 15.47 | 48.59% |
-| Direct NCM with cleanup, first two at 1.00 | 13,733 | 15.50 | 46.11% |
+### Reproduce the GPU studies
 
-Direct decoding skips a full-resolution refinement pass. A learned predictor conditions neighboring early concepts, then two parallel edits and a duplicate filter repair the draft. Most of the original diversity gap came from reusing phrases across stories. Characters still change names and roles.
-
-These are exploratory comparisons of different pretrained systems. NCM and SNCM used CUDA graphs, while GPT-Neo used cached generation. Parameter counts, training histories and tokenizers differ. The speed ratios apply to these implementations. Readers have yet to compare these systems head to head.
-
-## Run a small benchmark
-
-Use Python 3.11 or newer in a virtual environment. Select a PyTorch build appropriate for your hardware. The first benchmark downloads pinned public checkpoints and validation data into `.cache/`. CPU execution is supported.
-
-```sh
-python -m pip install -r requirements.txt
-python tests/check_tinystories.py
-python kaggle/tinystories.py --out results/tinystories/local --samples 4 --batch 4 --seeds 42 0 1
-python tests/check_tinystories.py results/tinystories/local
-```
-
-Choose a fresh output directory for each run. This small benchmark exercises the original hierarchy and GPT-Neo. The edited variants need additional checkpoints.
+The [main replication](reproduction/README.md#regenerating-measurements-on-gpus)
+uses public checkpoints. Some earlier experiments below require private
+weights. Use the dependencies in `requirements.txt` for these studies.
 
 To try the [scaled mean pass](TINYSTORIES.md#where-do-repeated-words-enter)
 with the public checkpoint, append `--depth 8 --mean12-scale 1.1298460161182238`
 to the benchmark command. Use `--depth 8 --mean12-scale 1` as the control
 with the same seeds. The scale multiplies a single final residual before
 decoding. It was estimated on TinyStories and remains experimental.
-
-## Reproduce the GPU studies
 
 1. [Train the neighbor predictor](kaggle/coupling.py) and [parallel editor](kaggle/edits.py) using the procedures in the [research log](TINYSTORIES.md#can-neighboring-concept-choices-improve-generation). Exact replay requires the original private checkpoints. The loaders verify their hashes in [coupling.py](kaggle/coupling.py) and [verify_edits.py](kaggle/verify_edits.py).
 2. Run `python kaggle/package_tinystories.py --diversity` to build a private dual-T4 script. Packaging does not submit a job. The supplied metadata references the original private Kaggle inputs. Other accounts need their own input references and verified checkpoint hashes.
@@ -207,6 +304,14 @@ build with `python kaggle/package_tinystories.py --rescore` and point
 `kernel_sources` to your completed gain job. Keep the two new worker ZIPs
 in a separate folder. Run `python tests/check_rescore.py <gain-folder> <score-folder>`.
 The audit uses the extracted gain workers and the original gain analysis.
+
+With the project dependencies installed, run `python tests/check_xsum.py`
+and `python tests/check_xsum_timing.py` to check generation and analysis
+offline with synthetic inputs.
+
+</details>
+
+## Attribution and access
 
 The repository includes selected summaries and review samples. Full worker archives, generated bundles, model weights, and local viewers stay outside Git.
 
