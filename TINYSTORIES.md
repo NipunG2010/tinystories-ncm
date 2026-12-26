@@ -6,12 +6,14 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 26 experiments.** [Predicting the size of the gain](#is-the-direction-of-improvement-enough)
-beat training on a binary improvement label in all eight archived
-comparisons. Submitted the [XSum comparison](#xsum-comparison-protocol)
-on the previously reserved articles. The [LM1B medium follow-up](#lm1b-medium-training-size-protocol)
-compares selectors trained on 4,096 and 16,384 pairs within each T4.
-Both use a fixed generator. The number of pairs refers to selector training.
+**December 26 results.** On 6,048 held-out [XSum articles](#xsum-results),
+the selector gained 0.235 ROUGE-L points over the calibrated schedule.
+On 15,360 [LM1B medium drafts](#lm1b-medium-training-size-results),
+quadrupling the selector training set reduced loss under both scorers.
+The generators stayed frozen. A [new study](#refinement-budget-protocol)
+tests whether the advantage holds at three different budgets.
+In an earlier [replay](#is-the-direction-of-improvement-enough), predicting
+the size of the gain beat training on a binary label in all eight comparisons.
 
 **December 25 [break-even analysis](#when-does-selection-pay-for-itself).**
 Across two checkpoints and two scorers, a fixed schedule would need
@@ -1781,8 +1783,7 @@ or improving both time and loss under either scorer. Report failures
 by budget. Separately test the ordering prediction by subtracting
 each smaller budget's advantage over its own fixed schedule from the
 12-row advantage. Require all eight paired lower bounds positive and
-all fixed comparisons time-matched. This concerns the size of the
-advantage, not which policy has the lowest loss at a common time.
+all fixed comparisons time-matched. Each budget has its own time limit.
 Report throughput, peak allocation, repeats, common-prefix Distinct-3
 and branch differences alongside the loss results.
 
@@ -1790,6 +1791,14 @@ Check the design with `python tests/check_budgets.py`. Build with
 `python kaggle/package_tinystories.py --budgets`. After private generation,
 extract each archive into RUN/worker0 or RUN/worker1 and run
 `python tests/check_budgets.py RUN` for the [audit](tests/check_budgets.py).
+
+**Submission.** Pushed the protocol in `3a658ed` before submitting
+[private budgets v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-budgets)
+on December 26. Kaggle reported queued with a 14,400-second cap.
+Verified the T4 configuration and normalized source SHA-256
+`5eb70fe8a467734853162b5d68fcc2bafadd80731b6fbf4d90d4934e525d4f5c`.
+Both reduced CPU models passed the routing and audit rehearsal with
+simulated scorers. No GPU results yet.
 
 ### LM1B medium training size protocol
 
@@ -1857,7 +1866,50 @@ on December 26 after the protocol was committed in `461756e`. The cap
 is 18,000 seconds. Paid scaling was disabled. We verified the T4
 setting and normalized remote script SHA-256
 `c186e0fd46fe6a4b70ab1499777b72bd8c962de5f99650fb1e08d4a7877656c1`.
-The results await a separate audit.
+
+### LM1B medium training size results
+
+**December 26.** The larger fit passed all ten loss comparisons and
+all timing checks in the [protocol](#lm1b-medium-training-size-protocol).
+Every test passage was scoreable. On 15,360 fresh drafts, the smaller
+fit already captured most of the gain over random selection. Quadrupling
+the training pairs added about 0.003 nats per token.
+
+| Control | GPT-2 gain (95% CI) | Pythia-410M gain (95% CI) | Time ratio T4 0 / T4 1 |
+|---|---:|---:|---:|
+| Nested 4,096 pairs | 0.00294 (0.00126–0.00467) | 0.00347 (0.00167–0.00530) | 1.00044 / 0.99916 |
+| Frozen LM1B small | 0.00476 (0.00269–0.00673) | 0.00423 (0.00221–0.00623) | 1.00022 / 0.99956 |
+| Random | 0.02802 (0.02521–0.03086) | 0.02815 (0.02527–0.03104) | 1.00096 / 1.00026 |
+| Entropy | 0.04333 (0.04004–0.04667) | 0.04524 (0.04180–0.04874) | 1.00023 / 0.99985 |
+| Calibrated fixed schedule | 0.01653 (0.01457–0.01849) | 0.01674 (0.01466–0.01880) | 1.00358 / 0.99878 |
+
+Gains are control loss minus 16,384-pair selector loss in nats per
+token, averaged over passages. Ratios divide selector time by control
+time separately on each device. Both schedules mixed direct decoding
+with mean level twelve, refining 51.71% and 52.53% of batches. No fixed
+policy matched or improved both means on either T4 under either scorer.
+Intervals condition on the two fits and timing sessions.
+
+**Execution and cost.** The [audit](tests/check_medium_scale.py) verified
+drafts, ranks, scorer coverage, disjoint seeds and both nested fits.
+On T4 1 the same test draft differed from its full-batch branch by
+one word under all three learned rules and entropy. One calibration
+draft differed under the frozen small rule and entropy. Random had
+no mismatches. All comparisons retain the actual outputs.
+Producing 16,384 training pairs per device took 2,035 and 2,032 s.
+Regression took 0.25 s for the smaller fit and 0.79 or 0.72 s for
+the larger fit. Generation with the larger fit took 1,269 and
+1,262 ms per batch, with 1,191 and 1,195 words/s and peak allocated
+memory of 1.99 GiB per T4. Timing excludes fitting and scoring.
+
+**Trade-offs.** On the common 7,504 and 7,487 prefixes of 80 words,
+Distinct-3 was 0.7689 and 0.7685 with the larger fit versus 0.7730
+and 0.7735 with entropy. Adjacent repeat rates on complete passages
+were 0.298% and 0.300% versus 0.279% and 0.275%. Both exploratory
+corrections around the small selector again had intervals spanning
+zero under both scorers. These measurements leave human preference open.
+See the [report](results/tinystories/medium-scale-v1/analysis.json)
+and [CPU reproduction](reproduction/README.md#lm1b-medium-training-size).
 
 ### XSum development
 
@@ -2155,6 +2207,53 @@ score the private outputs, then
 `python reproduction/xsum_table.py .cache/xsum-study/batches.npz`
 to reproduce the decision from numeric measurements. Keep article IDs,
 tokens, features and worker archives private.
+
+### XSum results
+
+**December 26.** Both [planned tests](#xsum-comparison-protocol) passed.
+Using 4,096 fitting pairs and 896 calibration articles, the selector
+reached **29.193 ROUGE-L** on 6,048 disjoint articles. Each T4 continued
+eight of sixteen summaries from level seven to nine. Scores below are
+100 times mean F1. Intervals are paired across batches within each T4.
+All splits come from the released test set, so these results support
+an internal comparison only.
+
+| Control | ROUGE-L | Selector gain (95% CI) | Time ratio T4 0 / T4 1 | Upper 95% limit on added name / number flags (percentage points) |
+|---|---:|---:|---:|---:|
+| Random | 28.977 | 0.216 (0.120–0.310) | 1.00017 / 1.00003 | +0.033 / +0.546 |
+| Entropy | 28.781 | 0.412 (0.311–0.511) | 1.00011 / 1.00012 | −0.132 / +0.231 |
+| Calibrated fixed schedule | 28.958 | 0.235 (0.171–0.300) | 0.99797 / 1.00225 | −0.052 / +0.262 |
+
+Both schedules were feasible, using depth nine on 54.51% and 50.83%
+of batches and seven otherwise. No single depth matched or improved
+both time and ROUGE-L. Depth nine for every article scored **29.437**
+and took **6.91% longer** on average. With eight continuations, the
+best choices in hindsight scored 30.712. The learned ranking captured
+about 15% of that gap above expected random (28.931).
+
+**Source checks.** The selector scored 35.99 ROUGE-1 and 12.94 ROUGE-2
+at 17.06 words per summary. An unmatched name candidate occurred in
+60.66% of summaries and an unmatched number in 16.55%. References
+themselves triggered these flags in 66.75% and 20.24% of cases.
+All upper bounds were below the one percentage point tolerance.
+The lexical checks are noisy and cannot establish factual accuracy.
+
+**Secondary comparison.** On saved branches, predicting improvement
+beat prioritizing the hardest drafts by 0.430 ROUGE-L points
+(0.336–0.528) and the easiest by 0.094 (0.009–0.177). The latter
+comparison narrowly cleared zero. These are untimed replays. The
+gain over expected random was 0.262 (0.197–0.327).
+
+**Execution and cost.** Both workers and the local refit agreed
+bit for bit. All three routes reproduced the intended token sequences
+and decoded summaries for all 896 calibration and 6,048 test articles
+(20,832 routed outputs). Collecting the two fitting shards took 127 and
+144 s in parallel, then fitting took 0.59 and 0.54 s. The selector's
+mean / median / p95 batch times were 908 / 909 / 914 ms and
+1,031 / 1,031 / 1,044 ms. Throughput was 300 and 265 words/s.
+Peak allocated memory was 2.18 GiB per device. See the [full audit](results/tinystories/xsum-v1/analysis.json)
+for all seven timing distributions, mention rates and lexical checks,
+and the [CPU reproduction](reproduction/README.md#xsum-summarization).
 
 ### Compact selector replay
 

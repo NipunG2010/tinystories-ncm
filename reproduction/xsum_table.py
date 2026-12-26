@@ -1,5 +1,6 @@
 """Analyze XSum batch means with NumPy, keeping timing and branch replays separate."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,6 +16,7 @@ METRICS = ("seconds", "rougeL", "rouge1", "rouge2", "words", "unsupported_name",
            "unsupported_number", "has_name", "has_number")
 CAL, TEST = 28, 189  # per device
 TOLERANCE = .01
+HERE = Path(__file__).resolve().parent
 
 
 def validate(data, dev):
@@ -110,10 +112,39 @@ def evaluate(data, *, dev=False):
                 secondary_passed=all(secondary[k][1] > 0 for k in ("hardest", "easiest")))
 
 
+def check(path, result):
+    if hashlib.sha256(path.read_bytes()).hexdigest() != (HERE/"xsum.sha256").read_text().strip():
+        raise ValueError("Different input file")
+    audit = json.loads((HERE.parent/"results/tinystories/xsum-v1/analysis.json").read_bytes())
+
+    def compare(actual, expected):
+        if isinstance(actual, dict):
+            if actual.keys() != expected.keys():
+                raise ValueError("Different result fields")
+            for key, value in actual.items():
+                compare(value, expected[key])
+        elif isinstance(actual, list):
+            for left, right in zip(actual, expected, strict=True):
+                compare(left, right)
+        elif isinstance(actual, float):
+            np.testing.assert_allclose(actual, expected, atol=1e-11, rtol=0)
+        elif actual != expected:
+            raise ValueError("Different XSum decision")
+
+    compare(result, {k: audit[k] for k in result})
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("--dev", action="store_true")
+    parser.add_argument("archive", type=Path, nargs="?", default=HERE/"xsum.npz")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dev", action="store_true")
+    mode.add_argument("--check", action="store_true", help="Compare with the published GPU audit")
     args = parser.parse_args()
     with np.load(args.archive, allow_pickle=False) as saved:
-        print(json.dumps(evaluate(dict(saved), dev=args.dev), indent=2, allow_nan=False))
+        result = evaluate(dict(saved), dev=args.dev)
+    if args.check:
+        check(args.archive, result)
+        print("XSum verified. Primary", result["primary_passed"], "secondary", result["secondary_passed"])
+    else:
+        print(json.dumps(result, indent=2, allow_nan=False))

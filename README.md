@@ -12,9 +12,8 @@ Our **selector** predicts how much an extra pass will help each draft
 and sends the most promising ones through that pass. We train only the
 selector, keeping the [released NCM weights](https://huggingface.co/hazyresearch/ncm-checkpoints)
 fixed. This repository contains the PyTorch implementation, benchmark
-scripts and measurements from experiments on TinyStories and the One
-Billion Word Benchmark (LM1B). We are also testing the method on XSum
-news summarization.
+scripts and measurements from TinyStories, the One Billion Word Benchmark
+(LM1B) and XSum news summarization.
 
 [Main results](#main-results) · [Reproduce on CPU](#reproduce-on-cpu) · [Code](#code-guide) · [Research log](TINYSTORIES.md) · [Research plan](JMLR_PLAN.md)
 
@@ -46,7 +45,22 @@ lower fraction of unique word triples and more adjacent repeats on both
 datasets. Whether people prefer the resulting stories remains
 [an open question](TINYSTORIES.md#fresh-reader-comparison).
 
+### Does it work for summarization?
+
+On [6,048 held-out XSum articles](TINYSTORIES.md#xsum-results), the
+selector scored **29.19 ROUGE-L**, ahead of the calibrated schedule
+(28.96), random selection (28.98) and entropy (28.78). Mean times
+differed by less than 0.23% per GPU. Continuing every draft through
+the last two levels scored 29.44 and took 6.9% longer on average.
+
+Here the selector learned to predict the change in overlap with a
+reference summary. All fitting, calibration and evaluation articles
+came from disjoint parts of the released test set. This internal
+comparison leaves factual accuracy and human preference open.
+
 ## How the selector works
+
+For TinyStories and LM1B we use the following procedure.
 
 1. **Measure the benefit of a pass.** During training, decode each draft
    twice, once directly and once after refinement. The target is the
@@ -76,11 +90,14 @@ and needs only NumPy. It runs without a GPU, model downloads or a Kaggle account
 python -m pip install numpy==2.5.5
 python -I reproduction/main_table.py --check
 python reproduction/break_even.py --check
+python reproduction/xsum_table.py --check
+python reproduction/scale_table.py --check
 ```
 
 The first check recalculates the two fixed schedules, 12 loss differences
 with intervals and six timing ratios. The second checks the break-even
-estimates below. To generate new passages and measure latency on two T4s,
+estimates below. The last two reproduce the XSum and LM1B medium
+training-size comparisons. To generate new passages and measure latency on two T4s,
 follow the [GPU reproduction guide](reproduction/README.md#regenerating-measurements-on-gpus).
 
 ## When does selection pay for itself?
@@ -104,14 +121,14 @@ just 48–51% of batches.
 - **A larger model on the same corpus.** On [7,040 LM1B medium drafts](TINYSTORIES.md#lm1b-medium-results),
   the small model's selector beat its time-matched fixed schedule under
   both scorers. The study missed its joint criterion because GPT-2 showed
-  no clear additional benefit from refitting on medium. A [follow-up](TINYSTORIES.md#lm1b-medium-training-size-protocol)
-  compares 4,096 and 16,384 training pairs.
-- **News summarization.** In the [XSum CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal),
-  all 288 summaries matched the intended outputs token for token. A
-  selector fitted on 32 articles scored 32.19 ROUGE-L on 64 other articles,
-  below entropy (32.76) and random selection (33.17). The [larger study](TINYSTORIES.md#xsum-comparison-protocol)
-  uses internal splits of the released XSum test set, with 4,096 training
-  pairs and 6,048 held-out articles.
+  no clear additional benefit from refitting on medium.
+- **More training pairs.** On [15,360 fresh LM1B medium drafts](TINYSTORIES.md#lm1b-medium-training-size-results),
+  increasing selector training from 4,096 to 16,384 pairs lowered loss
+  by 0.00294 nats/token under GPT-2 and 0.00347 under Pythia. Training
+  pairs cost extra GPU time. Generation time changed by less than 0.1%.
+- **Different budgets.** The [next experiment](TINYSTORIES.md#refinement-budget-protocol)
+  tests whether the same frozen selectors help when 4, 8 or 12 of 16
+  drafts receive another pass.
 - **Human preference.** The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot)
   tested the earlier entropy rule. We have [prepared fresh pairs](TINYSTORIES.md#reader-preparation-results)
   for a separate comparison of the learned selector against random allocation.

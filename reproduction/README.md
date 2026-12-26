@@ -119,6 +119,46 @@ and archive audit first, then use
 RUN contains the worker ZIPs. The script also computes estimates from
 the new export. Reserve `--check` for the published measurements.
 
+## LM1B medium training size
+
+Run `python reproduction/scale_table.py --check` with NumPy from the
+repository root. The [measurements](medium_scale.npz) cover twelve
+policies, two devices and 528 batches per device. The columns are
+seconds, GPT-2 loss and Pythia loss. Each device has 48 calibration
+batches without Pythia scores and 480 paired test batches. The script
+calibrates fixed schedules on GPT-2, then resamples whole batches
+within devices with seed 20261226. It checks the [digest](medium_scale.sha256),
+all ten gains and intervals, both sets of timing ratios, dominance and
+the joint decision against the [audit](../results/tinystories/medium-scale-v1/analysis.json).
+All ten lower bounds should be positive. The nested 4,096-pair fit
+trails the 16,384-pair fit by 0.00294 and 0.00347 nats/token.
+
+To regenerate, follow the [training size protocol](../TINYSTORIES.md#lm1b-medium-training-size-protocol).
+Keep both original worker ZIPs as well as the extracted audit inputs.
+After the audit, use
+`python reproduction/scale_table.py --export RUN --input fresh.npz`.
+The exporter uses the actual routed texts for both losses, including
+any mismatches with the full-batch branches.
+
+## XSum summarization
+
+Run `python reproduction/xsum_table.py --check` with NumPy. The
+[measurements](xsum.npz) contain seven timed policies and five replays.
+Each array has two devices, 217 batches and nine batch means, in order
+of seconds, ROUGE-L, ROUGE-1, ROUGE-2, words, unmatched name and number
+flags, then name and number mention flags. F1 and flags are fractions.
+Replay times are zero placeholders.
+
+The first 28 batches per device calibrate fixed depth mixtures. The
+remaining 189 per device cover 6,048 articles. The script verifies the
+[digest](xsum.sha256) and recalculates both decisions, mixture weights,
+means, timing summaries and paired intervals against the [audit](../results/tinystories/xsum-v1/analysis.json).
+Both decisions should pass. Omit `--check` for the full numeric output.
+Checking the model, branch tokens, reference flags and original splits
+requires the private workers and the public XSum release. To generate
+new measurements, follow the [XSum protocol](../TINYSTORIES.md#xsum-comparison-protocol)
+and pass the new path to `python reproduction/xsum_table.py RUN/batches.npz`.
+
 ## Replay the transfer analysis
 
 The [ranking analysis](../TINYSTORIES.md#why-does-transfer-fail) uses

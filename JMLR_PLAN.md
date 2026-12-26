@@ -25,7 +25,7 @@ completed work and may narrow the paper's claim.
 ## Claim to test
 
 At a fixed generation time, can a next-concept model predict the value
-of one extra pass before decoding? When does that decision improve what
+of further refinement before decoding? When does that decision improve what
 people read?
 
 **Established so far.** A selector fitted separately on 4,096 paired
@@ -36,16 +36,20 @@ across TinyStories and LM1B small under GPT-2 and Pythia. GPT-2 supplied
 the training labels. Both models lost some diversity relative to entropy.
 On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), even the frozen
 small-model selector beat its time-matched fixed mixture on both
-scorers. A further gain from refitting was uncertain under GPT-2.
+scorers. Refitting on 4,096 pairs was inconclusive under GPT-2.
+A [16,384-pair fit](TINYSTORIES.md#lm1b-medium-training-size-results)
+beat both smaller fits on fresh drafts. On [XSum](TINYSTORIES.md#xsum-results),
+selecting for predicted ROUGE-L improvement beat all three controls
+at matched time on an internal split.
 In a separate experiment, the 16,384-pair fits [failed to transfer
 unchanged](TINYSTORIES.md#cross-corpus-results). The [reader pilot](TINYSTORIES.md#blinded-reader-pilot)
 tested an earlier entropy rule and found no clear preference.
 
 **Open claim.** Test whether the learned rule improves story continuity
-and whether the same decision principle helps on a task with verifiable
-source material. The evidence so far supports a predictability gain at
-matched time. It leaves reader quality, speedups over fixed policies and
-architectural superiority over GPT-Neo or SNCM unresolved.
+and whether its advantage survives a change in compute budget. The
+evidence covers predictability and summary overlap at matched time.
+Reader preference, factual accuracy, speedups at matched quality and
+architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
 
@@ -57,10 +61,10 @@ failed its repeat criterion and will stay out of the main comparison.
 
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
-| 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
-| 2 | Test conditional summarization on XSum | CPU rehearsal audited, T4 study submitted December 26 | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
+| 1 | Explain when selection helps and why transfer can fail | Three-budget study submitted December 26 | Test the [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself) on [fresh drafts](TINYSTORIES.md#refinement-budget-protocol) |
+| 2 | Test conditional summarization on XSum | Audited December 26 | [Seven policies](TINYSTORIES.md#xsum-results) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
-| 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
+| 4 | Test a larger generator | Audited December 25–26 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) and [nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
 
 ### Explain when selection helps
@@ -149,20 +153,14 @@ below entropy (32.76) and random selection in expectation (32.68).
 The name check also flagged 40 of 64 references. Report source overlap
 separately from factual accuracy. Retain the reserved study as planned.
 
-**Submitted December 26.** Follow the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol).
-Check the implementation on development articles on both T4s before
-using the reserved data. Fit both rules on the same 4,096 training
-pairs. Compare four fixed depths and three ways to continue half
-the drafts. Calibrate the fixed schedule independently on each T4,
-then evaluate the actual timed summaries. Report branch discrepancies.
-
-Require positive lower paired 95% bounds on ROUGE-L gain over random,
-entropy and the calibrated schedule, time ratios in [0.98, 1.02] per
-device and no fixed depth matching or beating both means. For each
-control and each lexical flag, require an upper bound of at most one
-percentage point on the increase in unmatched names or numbers.
-Lexical matches cannot establish factual accuracy. Keep the
-[draft difficulty comparison](#manuscript-and-submission) secondary.
+**December 26 [audit](TINYSTORIES.md#xsum-results).** The larger fit
+passed the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol)
+and the secondary difficulty comparison. The 6,048 test summaries
+gained 0.235 ROUGE-L points over the fixed schedule (95% interval
+0.171–0.300). All time ratios and lexical checks passed. No routed
+tokens differed from the intended branches. Report the internal split
+and the full-depth result alongside the selector. Reserve any claim
+about factual accuracy for a separate evaluation.
 
 ### Test whether readers notice the difference
 
@@ -190,10 +188,11 @@ to entropy. [Reproduce these comparisons](reproduction/README.md#lm1b-medium-tra
 
 **December 26 follow-up.** [Learning a correction](TINYSTORIES.md#can-the-small-selector-guide-a-medium-refit)
 to the frozen small selector showed no clear advantage over the ordinary
-local fit on the archived drafts. Submitted a [fresh comparison](TINYSTORIES.md#lm1b-medium-training-size-protocol)
-of nested 4,096- and 16,384-pair fits with the frozen small fit and
-fixed policies as controls. Audit both scorers and all timing checks
-before interpreting the 15,360 held-out drafts.
+local fit on the archived drafts. In the [fresh comparison](TINYSTORIES.md#lm1b-medium-training-size-results),
+the 16,384-pair fit passed all ten loss comparisons and all timing
+checks on 15,360 held-out drafts. It gained 0.00294 GPT-2 and 0.00347
+Pythia nats/token over the nested 4,096-pair fit. Both corrections
+remained inconclusive. Diversity and repetition still favor entropy.
 
 The [December 25 protocol](TINYSTORIES.md#lm1b-small-to-medium) fixes
 two independent 4,096-pair medium fits and 7,040 held-out drafts.
@@ -240,18 +239,14 @@ govern our assessment of significance and scope.
 | Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
 | A useful ranking can still lose at the available budget. | In the [LM1B small replay](TINYSTORIES.md#why-does-transfer-fail), the transferred 4,096-pair fit gained 0.00303 GPT-2 nats/token over expected random. The fixed schedule's extra passes were worth 0.01289. In the reverse direction the ranking itself failed. | The replay uses the local selector's time budget. Corpus and checkpoint changed together. |
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
-| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. The [XSum branch check](TINYSTORIES.md#xsum-conditional-generation) verifies execution only. |
+| More local training helps on one larger generator. | [Two nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) gave small, positive differences under both scorers. | One budget and two data sizes leave the shape of a learning curve unresolved. |
+| The decision also works for summary overlap. | [XSum](TINYSTORIES.md#xsum-results) passed all three timed controls and the secondary difficulty comparison. | All splits came from one released test set. ROUGE-L and lexical checks cannot establish factuality. |
+| Reader benefit remains open. | The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot) found no clear preference for entropy over random. | The learned selector awaits a separate comparison. |
 
-**Secondary prediction for XSum.** On the 6,048 reserved articles, we
-predict higher mean ROUGE-L F1 from selecting for improvement than from
-selecting the lowest predicted draft scores or the complementary eight.
-Keep the level-seven features, ridge procedure, article splits and
-eight-of-sixteen allocation fixed. Train on either draft error (one minus
-ROUGE-L F1) or F1 improvement from seven to nine. Replay both rankings and
-the reversed difficulty ranking on the saved branches. Require positive
-lower paired 95% bounds against both alternatives, resampling test batches
-within devices. Report failures. This secondary analysis leaves the seven
-timed policies unchanged and cannot establish a latency advantage.
+**Secondary prediction for XSum.** The [prespecified replay](TINYSTORIES.md#xsum-comparison-protocol)
+favored predicting gain by 0.430 ROUGE-L points over predicted hardest
+and 0.094 over easiest. Both paired intervals excluded zero. The second
+lower bound was only 0.009. The replay cannot establish a latency advantage.
 
 Draft the methods and main table now. Include failures, fitting costs and
 limitations. Report reader judgments, summary metrics and language-model
@@ -624,6 +619,13 @@ LM1B medium v1 finished December 25. The log reached 8,548 seconds,
 including supplemental training pairs. Kaggle reported 216.871 free
 seconds left, zero reservations, paid scaling off and the next reset
 on December 26. Recheck available free quota before any new submission.
+
+**December 26.** XSum and medium-scale completed. Kaggle reported
+25.736 free hours remaining before the [three-budget run](TINYSTORIES.md#refinement-budget-protocol).
+Submitted one private two-T4 job capped at four hours, with paid scaling
+off. Audit both the comparisons at each budget and the prediction that
+the largest advantage over the corresponding fixed schedule occurs at
+12 refinements. This additional study does not change the checklist.
 
 **Clean checkout verified December 23.** A local Git clone of
 `9179d1f` and a new Python 3.13.0 environment with only NumPy 2.5.5

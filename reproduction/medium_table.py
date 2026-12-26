@@ -14,60 +14,70 @@ HERE = Path(__file__).resolve().parent
 SMALL, LOCAL = "small12_8", "gain12_8"
 POLICIES = (*FIXED, SMALL, LOCAL, "random12_8", "entropy12_8")
 CAL, TEST = 44, 220
+SCALE_CAL, SCALE_TEST = 48, 480
+PREFIX = "local4k12_8"
 SCORERS = ("gpt2", "pythia")
 
 
-def export(root, path):
-    """Use actual routed losses only when both selectors reproduced their branches."""
-    data = {k: np.full((2, CAL+TEST, 3), np.nan) for k in POLICIES}
-    for w, start in enumerate((77000, 78000)):
+def export(root, path, *, scale=False):
+    """Export actual losses. Only the original ranking replay needs exact branches."""
+    cal, test, starts = (SCALE_CAL, SCALE_TEST, (114000, 115000)) if scale else (CAL, TEST, (77000, 78000))
+    policies = (*POLICIES, PREFIX) if scale else POLICIES
+    data = {k: np.full((2, cal+test, 3), np.nan) for k in policies}
+    for w, start in enumerate(starts):
         with ZipFile(root/f"worker{w}.zip") as z:
             def read(name):
                 return json.loads(z.read(name+".json"))
 
             meta = read("manifest")
-            seeds = list(range(start, start+CAL+TEST))
+            seeds = list(range(start, start+cal+test))
             if (meta["task"], meta["worker"], meta["seeds"], meta["calibration"], meta["batch"]) != (
-                    "lm1b-medium", w, seeds, CAL, SIZE):
+                    "lm1b-medium", w, seeds, cal, SIZE):
                 raise ValueError("Unexpected medium manifest")
             scores = read("pythia")["scores"]
             shared, branches = {}, {}
-            for k in POLICIES:
+            for k in policies:
                 policy = read(k)
                 rows = policy["rows"]
                 if len(rows) != len(seeds)*SIZE:
                     raise ValueError("Invalid row count")
-                if k in ("direct", "mean12"):
+                if not scale and k in ("direct", "mean12"):
                     branches[k] = rows
                 for i, (seed, t) in enumerate(zip(seeds, policy["timings"], strict=True)):
                     block = rows[i*SIZE:(i+1)*SIZE]
                     if (t["seed"] != seed or shared.setdefault(seed, t["draft_sha256"]) != t["draft_sha256"]
                             or any((r["seed"], r["index"]) != (seed, j) for j, r in enumerate(block))):
                         raise ValueError("Unpaired drafts")
-                    if k in (SMALL, LOCAL):
+                    if k not in FIXED and sum(r["refined"] for r in block) != SIZE//2:
+                        raise ValueError("Unexpected number of refinements")
+                    if not scale and k in (SMALL, LOCAL):
                         matches = [r["text"] == branches["mean12" if r["refined"] else "direct"][i*SIZE+j]["text"]
                                    for j, r in enumerate(block)]
-                        if not all(matches) or sum(r["refined"] for r in block) != SIZE//2:
+                        if not all(matches):
                             raise ValueError("Cannot infer ranking gain from actual routed losses")
                     out = data[k][w, i]
                     out[0] = t["seconds"]
                     out[1] = np.mean([r["nll"]/r["scored_tokens"] for r in block])
-                    if i >= CAL:
+                    if i >= cal:
                         keys = [hashlib.sha256(r["text"].strip().encode()).hexdigest() for r in block]
                         out[2] = np.mean([nll/n for nll, n in (scores[key] for key in keys)])
     with path.open("xb") as f:
         np.savez_compressed(f, **data)
 
 
-def analyze(data):
-    if set(data) != set(POLICIES):
+def validate(data, policies, cal, test):
+    if set(data) != set(policies):
         raise ValueError("Missing or extra policy")
     for x in data.values():
-        if x.shape != (2, CAL+TEST, 3) or not np.isnan(x[:, :CAL, 2]).all():
+        if x.shape != (2, cal+test, 3) or not np.isnan(x[:, :cal, 2]).all():
             raise ValueError("Unexpected design")
-        for block in (x[:, :, :2], x[:, CAL:, 2]):
+        for block in (x[:, :, :2], x[:, cal:, 2]):
             if not np.isfinite(block).all() or (block <= 0).any():
                 raise ValueError("Invalid time or score")
+
+
+def analyze(data):
+    validate(data, POLICIES, CAL, TEST)
     test = {k: x[:, CAL:] for k, x in data.items()}
     estimates = {}
     times = {}
