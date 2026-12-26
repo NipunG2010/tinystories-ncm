@@ -90,28 +90,33 @@ def contrasts(groups, cut, mix):
 
 
 def passed(primary, checks):
-    return (all(set(result) == set(CONTROLS) and all(c["interval"][0] > 0 for c in result.values())
+    return (set(primary) == {"gpt2", "pythia"} and len(checks) == 4
+            and all(set(result) == set(CONTROLS) and all(c["interval"][0] > 0 for c in result.values())
                 for result in primary.values())
-            and all(not dominant and all(.98 <= t <= 1.02 for t in ratios.values())
+            and all(set(ratios) == set(CONTROLS) and not dominant and all(.98 <= t <= 1.02 for t in ratios.values())
                     for ratios, dominant in checks))
 
 
 def check_contrasts():
-    groups = {k: dict(rows=[dict(nll=1. if k == FULL else 2., scored_tokens=1)]*BATCH,
+    groups = {k: dict(rows=[dict(nll=1. if k == FULL else 2., scored_tokens=1, words=1) for _ in range(BATCH)],
                       timings=[dict(seconds=1.)]) for k in m.SCALE.policies}
-    for d in groups.values():
-        d["rows"][0]["words"] = 1
+
     def decision(mix):
         delta, ratios, dominant = contrasts(groups, 0, mix)
-        return passed({"gpt2": pooled([delta, delta], np.ones((2, 2)))}, [(ratios, dominant)])
+        interval = pooled([delta, delta], np.ones((2, 2)))
+        return passed(dict(gpt2=interval, pythia=interval), [(ratios, dominant)]*4)
+
     assert decision({"direct": .5, "mean12": .5}) and not decision(None)
     groups[PREFIX]["timings"][0]["seconds"] = 1.1
     assert not decision({"direct": 1.})
     groups[PREFIX]["timings"][0]["seconds"] = 1.
-    groups[SMALL]["rows"][0]["nll"] = 1.
+    for row in groups[SMALL]["rows"]:
+        row["nll"] = 1.
     assert not decision({"direct": 1.})
-    groups[SMALL]["rows"][0]["nll"] = 2.
-    groups["mean10"]["rows"][0]["nll"] = 1.
+    for row in groups[SMALL]["rows"]:
+        row["nll"] = 2.
+    for row in groups["mean10"]["rows"]:
+        row["nll"] = 1.
     assert not decision({"direct": 1.})
 
 

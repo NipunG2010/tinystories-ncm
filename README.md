@@ -18,6 +18,13 @@ provided the labels. Pythia independently confirmed the direction of
 all six comparisons. Trigram diversity declined slightly relative to
 entropy. Reader preference for the learned rule remains open.
 
+**How much will refinement help?** In an [exploratory replay](TINYSTORIES.md#is-the-direction-of-improvement-enough)
+on 33,280 previously evaluated drafts, training on the size of the
+loss reduction beat training on a yes/no improvement label in all
+eight comparisons. With 4,096 training pairs, the additional Pythia
+loss reduction was 0.02281 nats/token on TinyStories and 0.00843 on
+LM1B small. Each rule refined eight of sixteen drafts.
+
 A fixed schedule could refine about **53%** of batches in the same
 time. Our [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself)
 estimates that it would need **55–56%** to match the local selectors'
@@ -39,9 +46,10 @@ In the [CPU rehearsal](TINYSTORIES.md#xsum-cpu-rehearsal), all **288
 routed summaries** matched their intended seven- or nine-level outputs
 token for token. A selector fitted on 32 articles scored **32.19 ROUGE-L**
 on 64 other development articles, below entropy (32.76) and random
-selection (33.17). The [planned comparison](TINYSTORIES.md#xsum-comparison-protocol)
+selection (33.17). The [GPU comparison](TINYSTORIES.md#xsum-comparison-protocol)
 uses 4,096 training pairs, 6,048 reserved articles and measured T4
 latency. These are internal splits of the released XSum test data.
+We submitted the run on December 26. Results await an audit.
 
 With the project dependencies installed, run `python tests/check_xsum.py`
 and `python tests/check_xsum_timing.py` to check generation and analysis
@@ -82,6 +90,10 @@ in expectation under both scorers. It also beat its time-matched fixed
 mixture in a secondary comparison. The full study missed its joint
 criterion because the extra benefit of refitting on medium was uncertain
 under GPT-2. [Reproduce the estimates](reproduction/README.md#lm1b-medium-transfer).
+An [offline correction](TINYSTORIES.md#can-the-small-selector-guide-a-medium-refit)
+showed no clear improvement. A [second GPU study](TINYSTORIES.md#lm1b-medium-training-size-protocol)
+submitted December 26 tests the effect of training on four times as
+many pairs on 15,360 fresh drafts.
 
 In the [fresh-seed repeat](TINYSTORIES.md#transfer-repeat-results),
 sending the highest-entropy half of each batch from level eight to a mean pass at

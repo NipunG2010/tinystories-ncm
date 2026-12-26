@@ -1,6 +1,6 @@
 # When can a model predict which drafts will benefit from more computation?
 
-Research plan, December 25, 2026. These are proposed experiments and
+Research plan, December 26, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -58,7 +58,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
 | 1 | Explain when selection helps and why transfer can fail | Analyzed December 25 | [Break-even condition and estimates](TINYSTORIES.md#when-does-selection-pay-for-itself), [rank curves](reproduction/selection.png) and a [fresh prediction](#manuscript-and-submission) |
-| 2 | Test conditional summarization on XSum | CPU rehearsal audited, GPU pending | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
+| 2 | Test conditional summarization on XSum | CPU rehearsal audited, T4 study submitted December 26 | [Compare seven policies](TINYSTORIES.md#xsum-comparison-protocol) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | 2–4 weeks | Locked protocol and audited preference estimate with uncertainty |
 | 4 | Test a larger generator | Audited December 25 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) with the same tokenizer |
 | 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
@@ -116,6 +116,13 @@ difficulty ranking under GPT-2 and Pythia. These exploratory comparisons
 hold the number of refinements fixed. The direct-loss baseline requires
 fewer training outputs and has no measured timing comparison.
 
+**December 26 [binary target replay](TINYSTORIES.md#is-the-direction-of-improvement-enough).**
+Across 33,280 archived drafts the gain predictor beat both a binary
+ridge fit and uniform selection among known positive gains. All eight
+paired lower bounds against each alternative cleared zero. These
+comparisons reuse drafts and hold selection count fixed. Check whether
+the pattern survives a task where more drafts get worse after refinement.
+
 ### Test summarization on XSum
 
 **December 25 [development results](TINYSTORIES.md#xsum-development).**
@@ -142,7 +149,7 @@ below entropy (32.76) and random selection in expectation (32.68).
 The name check also flagged 40 of 64 references. Report source overlap
 separately from factual accuracy. Retain the reserved study as planned.
 
-**Next GPU step.** Follow the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol).
+**Submitted December 26.** Follow the [December 25 protocol](TINYSTORIES.md#xsum-comparison-protocol).
 Check the implementation on development articles on both T4s before
 using the reserved data. Fit both rules on the same 4,096 training
 pairs. Compare four fixed depths and three ways to continue half
@@ -181,10 +188,12 @@ In a secondary comparison the unchanged small selector beat its own
 mixture by 0.01259 and 0.01277. Both selectors lost diversity relative
 to entropy. [Reproduce these comparisons](reproduction/README.md#lm1b-medium-transfer).
 
-The exploratory curve favors testing 16,384 training pairs on fresh
-drafts if we revisit LM1B. Retain the frozen small fit as a control.
-Prioritize XSum next. That tests whether the selection rule can predict
-a benefit measured against an independent summary reference.
+**December 26 follow-up.** [Learning a correction](TINYSTORIES.md#can-the-small-selector-guide-a-medium-refit)
+to the frozen small selector showed no clear advantage over the ordinary
+local fit on the archived drafts. Submitted a [fresh comparison](TINYSTORIES.md#lm1b-medium-training-size-protocol)
+of nested 4,096- and 16,384-pair fits with the frozen small fit and
+fixed policies as controls. Audit both scorers and all timing checks
+before interpreting the 15,360 held-out drafts.
 
 The [December 25 protocol](TINYSTORIES.md#lm1b-small-to-medium) fixes
 two independent 4,096-pair medium fits and 7,040 held-out drafts.
@@ -271,6 +280,8 @@ decision costs in actual generation.
 | [SNCM v3](https://github.com/skal65535/ncm/tree/sncm) | Select sparsity and depth by task, informed by reconstruction quality | Compare fixed depths at measured latency. Dynamic stopping is a proposed extension. |
 | [Jitkrittum et al., NeurIPS 2023](https://proceedings.neurips.cc/paper_files/paper/2023/file/1f09e1ee5035a4c3fe38a5681cae5815-Paper-Conference.pdf) | Defer classification according to expected error reduction and cost. Confidence alone can fail. | Compare predicted draft error with predicted improvement on the same articles. Report the extra cost of generating paired labels. |
 | [Damani et al., Learning How Hard to Think](https://arxiv.org/abs/2410.04707) | Predict marginal reward from the input and allocate computation across queries. | Credit the allocation principle. Test the value of refining a shared latent draft against fixed schedules at measured GPU time. |
+| [Kuzborskij and Orabona, ICML 2013](https://proceedings.mlr.press/v28/kuzborskij13.html) | Fit a regularized correction to a source predictor. | Test whether a frozen small selector improves a local refit when the tokenizer is shared. |
+| [Subramanian et al., Glance preprint](https://arxiv.org/abs/2612.21516) | Separate improvements and regressions when escalating to a larger model. | Decompose selection gains on a shared draft and compare with a rule that only knows the sign of the change. |
 | [Manvi et al., ZIP-RC](https://proceedings.iclr.cc/paper_files/paper/2026/hash/b22c5b6a87d259769fd186b016412f6a-Abstract-Conference.html) | Predict reward and remaining length during token generation to guide sampling. | Distinguish a single decision on a frozen generator's latent draft from repeated decisions on token prefixes. |
 | [CALM §3.5](https://arxiv.org/html/2207.07061v2) | Exit Transformer layers per token using confidence, including a top-two probability gap | Calibrate against sequence-level quality. Report actual runtime and task scores as well as layers used. |
 | [AdaDiff](https://arxiv.org/abs/2309.17074) | Learn uncertainty at intermediate layers of each image denoising step | If learning a selector, compare it to cheap uncertainty measures and charge its inference cost. |

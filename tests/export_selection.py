@@ -71,22 +71,41 @@ def measurements(folder, worker, models, repeat, score_root, seen):
                 **{k: v.reshape(shape).astype(np.uint8) for k, v in orders.items()})
 
 
-def export(root, output):
-    arrays, seen = {}, set()
+def binary_ranks(folder):
+    """Use identical training features and penalties with a binary target."""
+    train = read(folder/"training.json")
+    x = np.load(folder/"training.npy", allow_pickle=False)
+    delta = losses(dict(rows=train["direct"])) - losses(dict(rows=train["refined"]))
+    assert np.isfinite(delta).all()
+    model = gain.fit_targets(x, (delta > 0).astype(float))
+    np.testing.assert_allclose(model[:2], train["params"][:2], atol=1e-6, rtol=1e-5)
+    test = np.load(folder/"features.npy", allow_pickle=False)[CUT:]
+    print(folder.name, "positive training labels", int((delta > 0).sum()), "of", len(x))
+    return prediction_ranks(test, model).reshape(STUDY.test, timing.BATCH).astype(np.uint8)
+
+
+def export(root, output, binary=None):
+    arrays, seen, extra = {}, set(), {}
     for repeat, run in ((False, "transfer-gain-v1"), (True, "gain-repeat-v1")):
         folders = [root/run/f"worker{i}" for i in range(2)]
         models = [fits(f) for f in folders]
         for i, task in enumerate(transfer.TASKS):
             data = measurements(folders[i], i, models, repeat, root/"rescore-v1", seen)
+            if binary:
+                extra[f"{run}/{task}/binary"] = binary_ranks(folders[i])
             arrays.update({f"{run}/{task}/{k}": v for k, v in data.items()})
             print(run, task, data["gpt2"].size, "drafts verified", flush=True)
     with output.open("xb") as stream:
         np.savez_compressed(stream, **arrays)
+    if binary:
+        with binary.open("xb") as stream:
+            np.savez_compressed(stream, **extra)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--binary", type=Path, help="Write companion ranks for the binary target")
     args = parser.parse_args()
-    export(args.root, args.output)
+    export(args.root, args.output, args.binary)

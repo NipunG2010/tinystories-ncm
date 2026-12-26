@@ -126,7 +126,24 @@ the same NumPy environment. From the repository root run
 
 ```sh
 python -I reproduction/selection.py --check --json selection-report.json
+python -I reproduction/selection.py --check --binary reproduction/binary.npz --json binary-report.json
 ```
+
+The second command adds the [binary-label comparison](../TINYSTORIES.md#is-the-direction-of-improvement-enough).
+The [companion file](binary.npz) contains four 520 × 16 uint8 arrays
+of within-batch ranks, one per session and checkpoint. Each ridge fit
+uses the same training rows, standardization and penalties as the
+local selector. Its target is the indicator of a strict GPT-2 loss
+reduction. The scores rank drafts before decoding. The analysis checks
+the [companion digest](binary.sha256) and every rank permutation.
+The original numeric archive remains unchanged.
+
+In either command, `sign_only` is the expected gain over random if
+the true sign were known and ties were broken uniformly. The script
+checks this against the random and full hindsight bounds in every
+batch. `local_over_sign` and `local_over_binary` use paired draws.
+The latter requires the companion. `positive_gains` and
+`avoided_losses` sum to `local`, the ranking advantage over random.
 
 For the [rank curves](selection.png), install Matplotlib (tested with
 3.11.2) and append `--plot ranks.png`. Both output flags are optional.
@@ -153,9 +170,9 @@ To regenerate the numeric inputs from the original worker archives,
 use the project environment and a root containing extracted
 `transfer-gain-v1` and `gain-repeat-v1` workers, each run's audited
 `analysis.json` and the two Pythia ZIPs in `rescore-v1`. Run
-`python tests/export_selection.py ROOT new-selection.npz`. The exporter
+`python tests/export_selection.py ROOT new-selection.npz --binary new-binary.npz`. The exporter
 checks shared draft hashes, split separation, fits, rankings, texts,
-scorer inputs and mixture calibration. Use `--input new-selection.npz`
+scorer inputs and mixture calibration. Use `--input new-selection.npz --binary new-binary.npz`
 without `--check` to analyze another export with the same design.
 
 ## Break-even analysis

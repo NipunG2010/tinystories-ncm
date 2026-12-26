@@ -6,7 +6,9 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 26 experiments.** Submitted the [XSum comparison](#xsum-comparison-protocol)
+**December 26 experiments.** [Predicting the size of the gain](#is-the-direction-of-improvement-enough)
+beat training on a binary improvement label in all eight archived
+comparisons. Submitted the [XSum comparison](#xsum-comparison-protocol)
 on the previously reserved articles. The [LM1B medium follow-up](#lm1b-medium-training-size-protocol)
 compares selectors trained on 4,096 and 16,384 pairs within each T4.
 Both use a fixed generator. The number of pairs refers to selector training.
@@ -1215,6 +1217,63 @@ and timed local mean gains in the replication was 1.35 × 10⁻⁹ nats/token
 or less. Pythia reused scores by text. This evidence concerns average
 predictability only.
 
+### Is the direction of improvement enough?
+
+**December 26, exploratory replay of 33,280 existing drafts.** When
+eight of sixteen drafts can receive another pass, a rule that knows
+which ones improve might still have too many candidates. Every
+evaluated batch had at least 12 positive gains under each scorer.
+On TinyStories with 4,096 training pairs, for example, refinement
+increased Pythia loss on only 31 of 8,320 test drafts.
+
+Inspired by the distinction between [improvements and regressions in
+model cascades](https://arxiv.org/abs/2612.21516), we compared the
+local gain predictor with two alternatives on the same full branches.
+
+* **True sign** sees whether each realized loss change is positive,
+  zero or negative for the scorer being evaluated. It fills slots in
+  that order and breaks ties uniformly. With at least eight gains in
+  each batch, its expected gain per draft is half the mean among
+  positive gains. It uses future information and ignores magnitudes.
+* **Binary fit** trains the same ridge model on one for a strict
+  GPT-2 loss reduction and zero otherwise. It retains the continuous
+  score for ranking, with no threshold. This lets it distinguish
+  drafts even when nearly all labels are positive. We make no claim
+  that these linear scores are calibrated probabilities. The
+  4,096-pair training sets contained 4,065 positives on TinyStories
+  and 3,944 on LM1B small.
+
+Each column reports the additional reduction in mean passage loss
+from using the local magnitude predictor, in nats per token. Brackets
+give paired 95% intervals from 10,000 resamples of 520 batches. Both
+scorers evaluate the same drafts. The intervals condition on each fit.
+
+| Pairs | Corpus | Scorer | Over true sign | Over binary fit |
+|---:|---|---|---:|---:|
+| 4,096 | TinyStories | GPT-2 | 0.03326 [0.03044, 0.03606] | 0.02525 [0.02161, 0.02884] |
+| 4,096 | TinyStories | Pythia | 0.03042 [0.02760, 0.03323] | 0.02281 [0.01924, 0.02644] |
+| 4,096 | LM1B small | GPT-2 | 0.01398 [0.01149, 0.01645] | 0.00791 [0.00515, 0.01068] |
+| 4,096 | LM1B small | Pythia | 0.01651 [0.01379, 0.01922] | 0.00843 [0.00550, 0.01131] |
+| 16,384 | TinyStories | GPT-2 | 0.03879 [0.03613, 0.04144] | 0.02612 [0.02288, 0.02943] |
+| 16,384 | TinyStories | Pythia | 0.03445 [0.03185, 0.03709] | 0.02318 [0.01998, 0.02640] |
+| 16,384 | LM1B small | GPT-2 | 0.01626 [0.01357, 0.01897] | 0.00610 [0.00358, 0.00864] |
+| 16,384 | LM1B small | Pythia | 0.02070 [0.01820, 0.02327] | 0.00649 [0.00394, 0.00909] |
+
+**Where did the gain come from?** Split the advantage over uniform
+random allocation into the contribution of positive gains
+`mean((s − 0.5) × max(g, 0))` and the contribution from avoiding
+loss increases `mean((s − 0.5) × min(g, 0))`. Positive gains accounted
+for 99.81–99.97% of the advantage on TinyStories and 93.89–95.52%
+on LM1B small. These are descriptive shares across sessions and
+scorers. The binary fit did beat uniform allocation in all eight
+point estimates. Its class imbalance and the choice of estimator
+limit generalization to other binary predictors.
+
+This [CPU comparison](reproduction/README.md#replay-the-transfer-analysis)
+holds the number of refinements fixed. It adds no measured latency
+or human judgments. XSum may behave differently. Refinement lowered
+ROUGE-L on 38 of its 128 development articles.
+
 ### When does selection pay for itself?
 
 **December 25, exploratory analysis.** A selector can rank drafts well
@@ -1636,6 +1695,34 @@ uses only batch means. Shared-tokenizer size transfer succeeded here.
 We still cannot identify why [cross-corpus transfer](#why-does-transfer-fail)
 failed or infer a scaling law from two sizes.
 
+### Can the small selector guide a medium refit?
+
+**December 26, exploratory CPU replay.** On the [7,040 archived
+drafts](#lm1b-medium-results), we tried keeping the small selector's
+prediction and learning a correction from 4,096 local pairs. This uses
+the idea of [regularizing toward a source predictor](https://proceedings.mlr.press/v28/kuzborskij13.html).
+We tested a fixed source weight of one and an unpenalized source weight
+estimated jointly with the correction on the same training rows.
+The two fitted weights were 0.474 and 0.437. Each correction used the
+original penalties and target normalization. The combined rule is still
+linear and ranks drafts before decoding.
+
+Positive values favor the correction over an ordinary 4,096-pair local
+fit, in nats per token. Each entry gives the mean and a paired 95%
+interval over 10,000 resamples of whole test batches within each T4.
+
+| Source weight | GPT-2 | Pythia-410M |
+|---|---:|---:|
+| Fixed at one | +0.00067 [−0.00102, +0.00237] | −0.00036 [−0.00212, +0.00138] |
+| Estimated | +0.00076 [−0.00042, +0.00194] | −0.00015 [−0.00143, +0.00112] |
+
+Neither version showed a clear gain. Both improved on the first
+worker and worsened on the second under both scorers. We retain the
+ordinary fit for the timed study. The [aggregate replay](results/tinystories/medium-v1/correction.json)
+can be regenerated with `python tests/check_medium_scale.py RUN --pilot`
+on the original private medium worker folders. The replay uses the
+two saved full branches and adds no timing evidence.
+
 ### LM1B medium training size protocol
 
 **December 26, before generating fresh drafts.** Does the exploratory
@@ -1696,6 +1783,13 @@ private package. After a run, extract each worker ZIP into its own
 `worker0` or `worker1` folder under a fresh directory and run
 `python tests/check_medium_scale.py RUN` with that directory. Keep
 raw text, feature matrices and worker archives private.
+
+Kaggle accepted [private medium-scale v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-medium-scale)
+on December 26 after the protocol was committed in `461756e`. The cap
+is 18,000 seconds. Paid scaling was disabled. We verified the T4
+setting and normalized remote script SHA-256
+`c186e0fd46fe6a4b70ab1499777b72bd8c962de5f99650fb1e08d4a7877656c1`.
+The results await a separate audit.
 
 ### XSum development
 
