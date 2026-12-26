@@ -13,16 +13,12 @@ import rescore
 import tinystories as ts
 import transfer
 import transfer_timing as timing
+from transfer_timing import SMALL_FIT, small_params
 
 
-SMALL_FIT = "ef0dca5fc19132ae2cb18332dd6d42c79190b4a14734660d0b8f5f351d01282f"
 PLAN = timing.Plan((*timing.GAIN, "small12_8"), (77000, 78000), calibration=44, test=220)
 SCALE = timing.Plan((*PLAN.policies, "local4k12_8"), (114000, 115000), calibration=48, test=480)
 BLOCK = 32
-
-
-def small_params():
-    return timing.frozen_params("selector_lm1b_small.json", SMALL_FIT, 1153)
 
 
 def fit_seeds(worker):

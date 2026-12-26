@@ -1723,6 +1723,74 @@ can be regenerated with `python tests/check_medium_scale.py RUN --pilot`
 on the original private medium worker folders. The replay uses the
 two saved full branches and adds no timing evidence.
 
+### Refinement budget protocol
+
+**December 26, before the new timing run.** Does the selector still
+help when the budget changes? Freeze the two 4,096-pair predictors
+from [gain-repeat v1](#smaller-fit-results). Spend one level-twelve
+mean pass on 4, 8 or 12 of 16 drafts, without retraining or selecting
+a budget on the test data. The [runner](kaggle/budgets.py) uses
+TinyStories on T4 0 and LM1B small on T4 1. Keep the same FP32
+checkpoints, shared level-eight drafts, decoding and timing boundaries
+as in the replication.
+
+**Prediction from previous sessions.** The largest advantage over a
+calibrated fixed schedule should occur at 12, even though the ranking
+has fewer decisions to change. GPU cost grows unevenly with batch
+size. For a time T, express the implied fraction as
+`r(T) = (T − T_direct) / (T_mean12 − T_direct)` within each session.
+Take r for each entropy budget in [transfer-repeat](results/tinystories/transfer-repeat-v1/analysis.json)
+and add the difference in r between learned and entropy at 8 in
+[gain-repeat](results/tinystories/gain-repeat-v1/analysis.json).
+This extrapolation assumes constant relative ranking overhead.
+Compare it with [break-even](#when-does-selection-pay-for-itself)
+fractions computed from the replication's [saved ranks and gains](reproduction/selection.npz).
+
+| Checkpoint | Rows | Estimated affordable | Break-even GPT-2 | Break-even Pythia |
+|---|---:|---:|---:|---:|
+| TinyStories | 4 | 26.73% | 29.61% | 29.07% |
+| TinyStories | 8 | 53.01% | 55.84% | 55.18% |
+| TinyStories | 12 | 72.50% | 79.86% | 79.36% |
+| LM1B small | 4 | 26.10% | 28.81% | 28.82% |
+| LM1B small | 8 | 52.55% | 55.60% | 55.84% |
+| LM1B small | 12 | 71.85% | 80.29% | 80.74% |
+
+**Design.** Use seeds 120000–120079 and 122000–122079 for calibration,
+then 120080–120719 and 122080–122719 for 640 test batches per device
+(20,480 fresh test drafts total). Reserve 124000–124003 for verification
+and warmup. Rotate all 16 policies, reversing order on device one.
+Each position occurs five times per policy in calibration and 40 in
+testing. Check that each rule ranks rows identically at all three
+budgets. Retain actual timed outputs for any branch discrepancies.
+
+**Comparisons.** At each learned budget, compare to same-count random
+and entropy, a mixture of seven fixed settings, and a stronger mixture
+over those settings plus all six random and entropy budgets. Calibrate
+each mixture independently to minimize GPT-2 loss within the selector's
+mean time. Use only calibration batches. Freeze weights for both scorers.
+Allow a single setting or two settings mixed independently of content.
+Report any unscoreable passages before interpretation.
+
+**Decision.** Use control minus selector mean passage loss in nats per
+token. Resample 640 whole paired test batches 10,000 times with NumPy
+seed 20261227 plus device index. Use the same draws for every budget
+and both scorers within a device. Require positive lower marginal 95%
+percentile bounds for all 48 comparisons, feasible calibrations, time
+ratios in [0.98, 1.02] and no individual nonlearned policy matching
+or improving both time and loss under either scorer. Report failures
+by budget. Separately test the ordering prediction by subtracting
+each smaller budget's advantage over its own fixed schedule from the
+12-row advantage. Require all eight paired lower bounds positive and
+all fixed comparisons time-matched. This concerns the size of the
+advantage, not which policy has the lowest loss at a common time.
+Report throughput, peak allocation, repeats, common-prefix Distinct-3
+and branch differences alongside the loss results.
+
+Check the design with `python tests/check_budgets.py`. Build with
+`python kaggle/package_tinystories.py --budgets`. After private generation,
+extract each archive into RUN/worker0 or RUN/worker1 and run
+`python tests/check_budgets.py RUN` for the [audit](tests/check_budgets.py).
+
 ### LM1B medium training size protocol
 
 **December 26, before generating fresh drafts.** Does the exploratory

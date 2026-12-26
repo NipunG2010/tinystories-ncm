@@ -30,11 +30,12 @@ FULL_ROUTES = {f"{rule}12_{count}": (rule, 12, count)
 ROUTES.update(FULL_ROUTES)
 REPEAT = (*POLICIES, "mean10", "mean11", *FULL_ROUTES)
 GAIN = (*EXPANDED_FIXED, "random12_8", "entropy12_8", "gain12_8")
-ROUTES["gain12_8"] = ("gain", 12, 8)
+ROUTES.update({f"gain12_{k}": ("gain", 12, k) for k in COUNTS})
 ROUTES["small12_8"] = ROUTES["gain12_8"]
 ROUTES["local4k12_8"] = ROUTES["gain12_8"]
 BATCH = adaptive.BATCH
 READER_FIT = "765e88982b474e91464ec094f6cdae5e10778bf7d8c53e1208fadd4a5f353a3a"
+SMALL_FIT = "ef0dca5fc19132ae2cb18332dd6d42c79190b4a14734660d0b8f5f351d01282f"
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,10 @@ def frozen_params(filename, digest, width):
 
 def reader_params():
     return frozen_params("selector.json", READER_FIT, 1153)
+
+
+def small_params():
+    return frozen_params("selector_lm1b_small.json", SMALL_FIT, 1153)
 
 
 def draft(runtime, initial, depth, rule):
