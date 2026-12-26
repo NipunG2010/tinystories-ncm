@@ -50,6 +50,12 @@ time-matched random allocation (95% interval 47.16–51.50%, parity 50%).
 The loss improvement did not translate into a demonstrated reader advantage.
 The 35 panels came from one public event and agreement was unusually high.
 
+In a [separate CPU experiment](TINYSTORIES.md#contextual-decoding)
+we kept the selector fixed and changed how the decoder chooses neighboring
+tokens. On 256 drafts, immediate word repeats fell from 745 to 211 and
+GPT-2 loss fell by 0.233 nats/token. Token selection took longer and
+word-triple diversity fell. The new reader pilot is pending.
+
 ### Does it work for summarization?
 
 On [6,048 held-out XSum articles](TINYSTORIES.md#xsum-results), the

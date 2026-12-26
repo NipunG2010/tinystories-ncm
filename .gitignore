@@ -22,6 +22,7 @@ __pycache__/
 *.xlsx
 StoryPackets*.pdf
 Story Packets*.pdf
+Story Pilot*.pdf
 
 # Older experiments and local documents share this workspace.
 /*_PROTOCOL.txt

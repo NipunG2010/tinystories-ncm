@@ -6,6 +6,13 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 27 [decoder experiment](#contextual-decoding).** On 256 new
+CPU drafts, using adjacent token statistics during decoding reduced
+immediate word repeats from 745 to 211. GPT-2 loss fell in all 16
+batches. Word-triple diversity fell too, and token selection cost
+more. We prepared a separate 12-reader pilot to test whether the
+changes help wording and story continuity.
+
 **December 27 [reader study](#reader-study-results).** The learned
 selector scored 49.33% against random refinement on story continuity
 (95% interval 47.16–51.50%). The 35 panels supplied all 1,680 ratings.
@@ -3324,6 +3331,84 @@ transcription close, use the issuing Windows account to run
 `python tests/reader_score.py --frozen-sha256 <CSV digest>`. The script
 uses the original response snapshot and writes aggregate statistics only.
 Never regenerate an issued allocation.
+
+#### Contextual decoding
+
+**December 27, exploratory CPU study.** The previous comparison asked
+which drafts should receive refinement. Here we change the decoder
+for both refined and skipped drafts while keeping exactly the same
+allocation. The base decoder uses a contextual network, then takes
+the highest logit at each position separately. This final step can
+choose individually plausible words that fit poorly together.
+
+The [new decoder](kaggle/context_decode.py) estimates how often two
+tokens occur together relative to their individual frequencies.
+The estimates come from the first 16 MiB of the pinned TinyStories
+**training** stream. An 8,192 by 8,192 table of signed bytes adds
+64 MiB. Each position may switch among its eight most likely tokens
+based on the choices immediately to its left and right. Updating even
+positions first and odd positions second avoids simultaneous changes
+on the same edge. The [pilot plan](READER_PILOT_V2.md) gives the formula.
+No story ratings enter the model.
+
+**Development.** On 64 drafts we considered neighbor weights 0, 0.5,
+1, 1.5 and 2. We chose 1 as a compromise between repeat reduction and
+the number of changes before scoring the test set. We kept the released
+weights, frozen selector, unscaled final pass, sampled drafts and
+logits fixed. The comparison uses eight refinements per batch of 16.
+
+**[Results](results/tinystories/reader-decoder/analysis.json).** On
+256 fresh CPU drafts the mean paired reduction was 0.23271 GPT-2
+nats/token (95% batch bootstrap interval 0.21510–0.25101). All 16
+batch means favored contextual decoding. The reduction was 0.34182 on
+skipped drafts and 0.12360 on refined drafts. These two subsets differ
+by design. Passage loss fell on 229 drafts and rose on 13. Fourteen
+texts were unchanged. The decoder changed 1,669 of 32,768 token positions.
+
+| Measurement | Original | Contextual |
+|---|---:|---:|
+| GPT-2 passage loss, nats/token | 3.47486 | 3.24215 |
+| Space-separated adjacent word repeats | 745 | 211 |
+| Passages with at least one such repeat | 213 | 139 |
+| Distinct-3 over the first 80 words | 71.81% | 70.75% |
+| Total words | 26,415 | 26,508 |
+| Passages ending within the 128-token window | 0 | 0 |
+| CPU token selection alone, median ms per four rows | 18.66 | 23.10 |
+
+The timing check used synthetic logits and three CPU threads. It includes
+candidate selection and excludes model execution, loading and table
+construction. It cannot establish GPU throughput or matched generation
+time. The loss measure uses the usual 128-token GPT-2 limit. The lower
+diversity and absence of endings limit the claim. Local compatibility
+can favor common wording and change a name or action. We have no reader
+result for this decoder yet.
+
+**Reproduction.** Save bytes 0–16777215 of the
+[training stream](https://huggingface.co/datasets/hazyresearch/ncm-datasets/resolve/6580ba41a4b0a976dde876fbe84d25327617b0e6/tinystories/train_bpe_8192.bin)
+as `.cache/story-train-16MiB.bin`. The loader checks its SHA-256.
+From a fresh working directory in the repository, run
+`python tests/reader_decode.py generate`, then
+`python tests/reader_decode.py evaluate` and
+`python tests/reader_decode.py check`. The final check replayed one
+batch through live routing and matched all 2,048 token positions.
+We verified the saved paired scores, bootstrap, repetition counts
+and word-triple diversity separately. All 26 batch hashes across
+development, automatic evaluation and the pilot were distinct.
+
+**Reader pilot prepared, no responses yet.** There were 91 differing
+texts among 96 fresh drafts. We sampled 16 differing pairs per route
+without screening by quality. Three readers in each of four groups
+will see eight experimental pairs and two instruction checks. They
+rate story continuity and wording separately on a five-point scale
+with a skip option. The [private packet tool](tests/decoder_pilot.py)
+requires PyMuPDF, XlsxWriter, openpyxl, SciPy and the issuing Windows
+account. The two PDFs contain 72 A4 pages. All 240 printed excerpts
+matched their assigned texts. The workbook requires two independent
+transcriptions. Synthetic tests checked assignment balance, control
+exclusion, score direction, missing packets and mismatched entries.
+After verification and withdrawal closure use
+`python tests/decoder_pilot.py --score-frozen <returned.xlsx>` on the
+issuing account. Keep the original set intact.
 
 ## Does memory across levels preserve character roles?
 

@@ -16,7 +16,7 @@ from scipy.stats import t
 from reader_return import PAPER, preserve, validate
 
 
-def allocation(edition):
+def allocation(edition, folder=PAPER):
     """Keep the key in memory. Only the DPAPI ciphertext is read from disk."""
     script = """
     $ErrorActionPreference = 'Stop'
@@ -27,7 +27,7 @@ def allocation(edition):
     [Console]::OpenStandardOutput().Write($plain,0,$plain.Length)
     """
     plain = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-                           input=(PAPER / "allocation.dpapi").read_bytes(),
+                           input=(folder / "allocation.dpapi").read_bytes(),
                            stdout=subprocess.PIPE, check=True).stdout
     if hashlib.sha256(plain).hexdigest()[:10].upper() != edition:
         raise ValueError("Allocation differs from the printed packet set")

@@ -176,6 +176,13 @@ and limits of the collection records in the paper. Verify the ethics
 and consent documentation, compensation terms and retention policy
 against the coordinator's records before submission.
 
+**Separate decoder pilot.** [Contextual decoding](TINYSTORIES.md#contextual-decoding)
+reduced GPT-2 loss and repeated words on fresh CPU drafts while reducing
+word-triple diversity and increasing the cost of token selection. The
+[12-reader pilot](READER_PILOT_V2.md) tests wording and continuity
+separately. Its packets are ready. It cannot replace the original
+allocation result or support a claim about GPU speed.
+
 ### Test a larger generator
 
 **December 25 [audit](TINYSTORIES.md#lm1b-medium-results).** Five
