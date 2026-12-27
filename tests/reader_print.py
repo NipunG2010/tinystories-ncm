@@ -9,8 +9,6 @@ from zipfile import ZipFile
 import numpy as np
 import xlsxwriter
 
-from check_readers import sample, t
-
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "results/tinystories/readers-v1"
 OUT = ROOT / "paper"
@@ -24,6 +22,7 @@ PALE, LIGHT, WHITE = "#E0F1ED", "#F1F5F7", "#FFFFFF"
 
 def stimuli():
     """Read only the two audited arms. Index by device and post-calibration offset."""
+    from check_readers import sample, t
     study = t.reader_plan()
     start = study.calibration * t.BATCH
     report = json.loads((ROOT / "analysis.json").read_bytes())

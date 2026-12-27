@@ -55,8 +55,9 @@ we kept the selector fixed and changed how the decoder chooses neighboring
 tokens. On 256 drafts, immediate word repeats fell from 745 to 211 and
 GPT-2 loss fell by 0.233 nats/token. Token selection took longer and
 word-triple diversity fell. The [12-reader pilot](READER_PILOT_V2.md)
-is pending. We have [estimated the size of a full study](DECODER_STUDY_PLAN.md)
-under several assumptions about reader agreement.
+is pending. The [full study protocol](DECODER_STUDY.md) specifies 360
+new adults, with [power estimates](DECODER_STUDY_PLAN.md) under several
+assumptions about agreement. Recruitment is on hold.
 
 The [next GPU experiment](TINYSTORIES.md#scheduled-refinement-protocol)
 tests whether refining twelve drafts in some batches and none in others

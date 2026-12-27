@@ -57,11 +57,13 @@ def material():
     return {**eligible, **CHECKS}, route.astype(int).tolist()
 
 
-def assign(pairs, route):
+def assign(pairs, route, codes=CODES):
     rng = secrets.SystemRandom()
-    pools = [rng.sample([i for i in pairs if i >= 0 and route[i] == r], 16) for r in (0, 1)]
+    panels, remainder = divmod(len(codes), 3)
+    assert panels and not remainder and len(set(codes)) == len(codes)
+    pools = [rng.sample([i for i in pairs if i >= 0 and route[i] == r], 4*panels) for r in (0, 1)]
     packets = {}
-    for panel in range(4):
+    for panel in range(panels):
         masks = [set() for _ in range(3)]
         keys = []
         for pool in pools:
@@ -73,7 +75,7 @@ def assign(pairs, route):
             for mask, side in zip(masks, sides):
                 mask.update(side)
         for j, mask in enumerate(masks):
-            code = CODES[panel*3+j]
+            code = codes[panel*3+j]
             order = rng.sample(keys, 8)
             locations = rng.sample(range(5), 2)
             for pos, key in sorted(zip(locations, CHECKS)):

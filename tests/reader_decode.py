@@ -25,7 +25,7 @@ WEIGHT = 1.
 
 
 @torch.inference_mode()
-def generate():
+def generate(splits=SEEDS):
     """Log top candidates only. Both decoders get identical logits, routes and contexts."""
     torch.set_num_threads(3)
     _, model, codec, bpe, _ = ts.load_hierarchy("cpu", 1., 1.)
@@ -34,7 +34,7 @@ def generate():
     predictor = gain.Predictor(torch.from_numpy(timing.reader_params()))
     assert runtime.eos == 0 and len(bpe.vocab) == 8192
     ROOT.mkdir(parents=True, exist_ok=True)
-    for split, seeds in SEEDS.items():
+    for split, seeds in splits.items():
         target = ROOT / f"{split}.npz"
         if target.exists():
             raise FileExistsError(target)
@@ -81,10 +81,12 @@ def objective(values, ids, output, table):
 
 
 @torch.inference_mode()
-def texts(split, table):
+def texts(split, table, *, seeds=None, bpe=None):
+    if seeds is None:
+        seeds = SEEDS[split]
     with np.load(ROOT/f"{split}.npz", allow_pickle=False) as data:
-        assert data["seeds"].tolist() == list(SEEDS[split])
-        n = 16*len(SEEDS[split])
+        assert data["seeds"].tolist() == list(seeds)
+        n = 16*len(seeds)
         route = data["selected"]
         assert route.dtype == bool and route.shape == (n,) and (route.reshape(-1, 16).sum(1) == 8).all()
         v, i = map(torch.from_numpy, (data["logits"], data["ids"]))
@@ -97,7 +99,8 @@ def texts(split, table):
     assert torch.equal(a.le(1), b.le(1)) and torch.equal(a.eq(0), b.eq(0))
     assert not ((a.eq(0).cumsum(1) > 0) & (a != b)).any()
     assert (objective(v, i, b, table) >= objective(v, i, a, table)-1e-5).all()
-    bpe = tokenizer()
+    if bpe is None:
+        bpe = tokenizer()
     groups = [[ts.decoded(row, bpe) for row in matrix.tolist()] for matrix in (a, b)]
     return groups, route, drafts, (a != b).sum(1).numpy()
 

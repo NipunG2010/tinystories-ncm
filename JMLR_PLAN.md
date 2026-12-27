@@ -189,8 +189,10 @@ word-triple diversity and increasing the cost of token selection. The
 [12-reader pilot](READER_PILOT_V2.md) tests wording and continuity
 separately. Its packets are ready. It cannot replace the original
 allocation result or support a claim about GPU speed.
-The [full-study plan](DECODER_STUDY_PLAN.md) gives sample size
-assumptions and sensitivity to agreement. It awaits the pilot audit.
+The [full study protocol](DECODER_STUDY.md) specifies the continuity
+test and separate wording analysis for 360 new adults. See the
+[power calculation](DECODER_STUDY_PLAN.md) for sensitivity to agreement.
+Review the pilot and GPU comparison before recruitment.
 
 ### Test a larger generator
 

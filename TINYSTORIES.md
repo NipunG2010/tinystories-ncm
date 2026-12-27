@@ -3583,6 +3583,33 @@ After verification and withdrawal closure use
 `python tests/decoder_pilot.py --score-frozen <returned.xlsx>` on the
 issuing account. Keep the original set intact.
 
+### Full decoder study
+
+**December 27, preparation only.** The [protocol](DECODER_STUDY.md)
+specifies a separate 360-person study. The [power calculation](DECODER_STUDY_PLAN.md)
+targets a five-point difference from parity among differing texts.
+Continuity is primary. Wording and instruction checks are separate.
+Recruitment awaits the usability review, GPU comparison audit and
+local consent and ethics arrangements.
+
+The [passage generator](kaggle/passages.py) uses the same TinyStories
+checkpoint on both GPUs. Package it with
+`python kaggle/package_tinystories.py --passages`. Save each worker's
+`passages.npz` privately under `results/tinystories/reader-decoder/passages/`
+as `worker0.npz` and `worker1.npz`. Keep the three earlier decoder
+input files for disjointness checks. Use the same training prefix and
+Windows tools as the pilot, plus Pillow and Times New Roman.
+
+Run `python tests/check_decoder_study.py` for synthetic tests without
+opening the key. Build once with `python tests/decoder_study.py --build`.
+Keep the original workbook, receipt and encrypted key together and
+private. Distribute only printed pages. Work from a copy. Check the
+return with `python tests/decoder_study.py --check <returned.xlsx>`.
+Only after reconciliation and withdrawal closure, on the issuing
+Windows profile, use
+`python tests/decoder_study.py --score-frozen <returned.xlsx>`.
+The first frozen return is preserved and cannot be silently replaced.
+
 ## Does memory across levels preserve character roles?
 
 **December 20, recorded before the GPU run.** The generator already passes

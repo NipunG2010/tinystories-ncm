@@ -1,6 +1,7 @@
 # Planning the full TinyStories decoder study
 
-December 27, 2026. **Planning only.** The issued [12-person pilot](READER_PILOT_V2.md)
+December 27, 2026. These calculations inform the [full study
+protocol](DECODER_STUDY.md). The issued [12-person pilot](READER_PILOT_V2.md)
 comes first. Its packets, scoring rules and thresholds stay unchanged.
 Keep those readers and all earlier participants out of the full study.
 The [original allocation result](TINYSTORIES.md#reader-study-results)
