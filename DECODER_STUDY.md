@@ -44,6 +44,19 @@ row uniformly on the assigned route in each usable batch, then sample
 480 batches without replacement per route. Stop if either pool is too
 small. Never select by quality, repeats, score or apparent benefit.
 
+**Compute contingency, December 27, before sampling.** The T4 job
+remained queued for over 45 minutes. A parallel CPU job uses seeds
+824000–824999 with the pilot's FP32 generation path. If both GPU
+archives are available when building, use the GPU source. Otherwise
+require all 1,000 CPU batches and apply the same parity rule, quotas
+and sampling. Never combine sets or switch after viewing outcomes.
+The CPU files retain selection masks and candidate logits. Verify
+eight refinements in every batch, then independently replay routing
+and token choices for the first and last batches. Only the GPU files
+include features to recompute rankings for all 1,000 batches.
+Record the source with the assignment. The separate scheduled GPU
+comparison still requires review before recruitment.
+
 Use [360 new readers](DECODER_STUDY_PLAN.md#how-many-readers) in 120
 panels of three. Each panel shares eight comparisons, four per route,
 with no shared batches across panels. Shuffle order independently.

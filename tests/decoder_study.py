@@ -23,13 +23,29 @@ PLAN = REPO / "DECODER_STUDY.md"
 PAPER = ROOT / "study"
 
 
+def inputs():
+    import passages
+    import reader_decode as d
+    gpu = {f"passages/worker{w}": passages.seeds(w) for w in (0, 1)}
+    if all((ROOT/f"{name}.npz").is_file() for name in gpu):
+        return gpu
+    # No mixing devices or selecting a source on the basis of decoded texts.
+    return d.full_splits()
+
+
 def material():
     import numpy as np
     import torch
     import reader_decode as d
-    import passages
 
     torch.set_num_threads(2)
+    splits = inputs()
+    for split in splits:
+        if not (ROOT/f"{split}.npz").is_file():
+            raise FileNotFoundError("A complete GPU or CPU set is required")
+    if splits == d.full_splits():
+        for split in (next(iter(splits)), next(reversed(splits))):
+            d.check(split, splits[split])
     table = d.context_decode.fit(d.TRAIN)
     bpe = d.tokenizer()
     seen = set()
@@ -41,20 +57,19 @@ def material():
     pairs, routes, sources = {}, [], {}
     counts = Counter()
     mu, sd, coef = d.timing.reader_params()
-    for worker in (0, 1):
-        seeds = passages.seeds(worker)
-        split = f"passages/worker{worker}"
+    for split, seeds in splits.items():
         path = ROOT/f"{split}.npz"
         sources[split] = digest(path)
         with np.load(path, allow_pickle=False) as data:
-            assert data["selector"].item() == d.timing.READER_FIT
-            x = data["features"]
-            assert x.shape == (8000, 1153) and x.dtype == np.float32 and np.isfinite(x).all()
-            assert (x[:, 385:] >= 0).all() and 0 <= x[:, 0].min() <= x[:, 0].max() <= np.log(4096)+1e-5
-            rank = ((x-mu)/sd @ coef).reshape(-1, 16)
-            mask = np.zeros_like(rank, dtype=bool)
-            np.put_along_axis(mask, np.argsort(-rank, axis=1, kind="stable")[:, :8], True, axis=1)
-            assert np.array_equal(mask.ravel(), data["selected"])
+            if split.startswith("passages/"):
+                assert data["selector"].item() == d.timing.READER_FIT
+                x = data["features"]
+                assert x.shape == (8000, 1153) and x.dtype == np.float32 and np.isfinite(x).all()
+                assert (x[:, 385:] >= 0).all() and 0 <= x[:, 0].min() <= x[:, 0].max() <= np.log(4096)+1e-5
+                rank = ((x-mu)/sd @ coef).reshape(-1, 16)
+                mask = np.zeros_like(rank, dtype=bool)
+                np.put_along_axis(mask, np.argsort(-rank, axis=1, kind="stable")[:, :8], True, axis=1)
+                assert np.array_equal(mask.ravel(), data["selected"])
             assert data["logits"].dtype == np.float32 and data["ids"].dtype == np.int64
         groups, route, hashes, _ = d.texts(split, table, seeds=seeds, bpe=bpe)
         assert len(hashes) == len(set(hashes)) == len(seeds) and seen.isdisjoint(hashes)

@@ -24,6 +24,17 @@ TRAIN = ts.ROOT / ".cache/story-train-16MiB.bin"
 WEIGHT = 1.
 
 
+def full_splits():
+    return {f"full/{s}": range(s, s+20) for s in range(824000, 825000, 20)}
+
+
+def full():
+    (ROOT/"full").mkdir(exist_ok=True, parents=True)
+    missing = {name: seeds for name, seeds in full_splits().items() if not (ROOT/f"{name}.npz").exists()}
+    if missing:
+        generate(missing)
+
+
 @torch.inference_mode()
 def generate(splits=SEEDS):
     """Log top candidates only. Both decoders get identical logits, routes and contexts."""
@@ -169,8 +180,8 @@ def evaluate():
 
 
 @torch.inference_mode()
-def check():
-    """Replay one test batch through the actual routing path, without cached logits."""
+def check(split="test", seeds=SEEDS["test"]):
+    """Replay the first batch through the actual routing path, without cached logits."""
     torch.set_num_threads(3)
     table = context_decode.fit(TRAIN)
     _, model, codec, bpe, _ = ts.load_hierarchy("cpu", 1., 1.)
@@ -180,9 +191,10 @@ def check():
                                             use_kv_cache=True, return_latent=True))
     predictor = gain.Predictor(torch.from_numpy(timing.reader_params()))
     runtime.pick_tokens = lambda logits: context_decode.decode(logits, table, WEIGHT)
-    torch.manual_seed(SEEDS["test"][0])
+    torch.manual_seed(seeds[0])
     ids, codes, order, _ = timing.generate(runtime, model.draw_initial(16), "gain12_8", predictor)
-    with np.load(ROOT/"test.npz", allow_pickle=False) as data:
+    with np.load(ROOT/f"{split}.npz", allow_pickle=False) as data:
+        assert data["seeds"].tolist() == list(seeds)
         assert timing.draft_hash(codes) == data["drafts"][0]
         assert set(order.tolist()) == set(np.flatnonzero(data["selected"][:16]))
         expected = context_decode.choose(torch.from_numpy(data["logits"][:16]),
@@ -193,7 +205,7 @@ def check():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["generate", "evaluate", "check"])
+    parser.add_argument("step", choices=["generate", "evaluate", "check", "full"])
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
-    {"generate": generate, "evaluate": evaluate, "check": check}[parser.parse_args().step]()
+    {"generate": generate, "evaluate": evaluate, "check": check, "full": full}[parser.parse_args().step]()

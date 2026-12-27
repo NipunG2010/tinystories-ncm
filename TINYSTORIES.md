@@ -3596,7 +3596,9 @@ The [passage generator](kaggle/passages.py) uses the same TinyStories
 checkpoint on both GPUs. Package it with
 `python kaggle/package_tinystories.py --passages`. Save each worker's
 `passages.npz` privately under `results/tinystories/reader-decoder/passages/`
-as `worker0.npz` and `worker1.npz`. Keep the three earlier decoder
+as `worker0.npz` and `worker1.npz`. The protocol's CPU fallback uses
+`python tests/reader_decode.py full` on a separate seed range.
+Use one complete source only. Keep the three earlier decoder
 input files for disjointness checks. Use the same training prefix and
 Windows tools as the pilot, plus Pillow and Times New Roman.
 
