@@ -1978,6 +1978,15 @@ extract each private archive to RUN/worker0 or RUN/worker1, retaining
 the calibration subfolders. Run `python tests/check_schedules.py RUN`
 for the [audit](tests/check_schedules.py) and paired measurement arrays.
 
+**Submission.** Pushed the protocol in `a8e537d` before submitting
+[private schedules v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-schedules)
+on December 27. Kaggle reported 23.274 free GPU hours, paid scaling
+disabled and the job queued with an 18,000-second limit. Verified the
+T4 configuration and normalized source SHA-256
+`6693f611d77ec75f96de08fdd9e1808a18aa4f5fcbe41c987fc9955d17335fc4`.
+Both reduced CPU models passed generation and audit rehearsals with
+simulated timings and scorers. GPU results remain pending.
+
 ### LM1B medium training size protocol
 
 **December 26, before generating fresh drafts.** Does the exploratory
