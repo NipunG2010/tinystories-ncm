@@ -16,6 +16,7 @@ from check_sncm import review_pairs
 import adaptive
 import replay
 import routing as r
+from transfer_timing import best_fixed
 
 
 CALIBRATION = 16  # batches per worker, timing only
@@ -279,21 +280,6 @@ FIXED = ("direct", "direct9", "next_refined", "refined")
 def dominating(comparisons, fixed):
     return [k for k in fixed if comparisons[k]["time_ratio"]["value"] > 1
             and comparisons[k]["gain"]["value"] < 0]
-
-
-def best_fixed(metrics, budget):
-    """Minimize calibration loss over whole-batch mixtures at a mean time budget."""
-    # A linear objective with one cost bound needs at most two settings.
-    candidates = []
-    for left, (t, _) in metrics.items():
-        if t > budget:
-            continue
-        candidates.append({left: 1.})
-        for right, (u, _) in metrics.items():
-            if t < budget < u:
-                fraction = (budget-t)/(u-t)
-                candidates.append({left: 1.-fraction, right: fraction})
-    return min(candidates, key=lambda mix: sum(metrics[k][1]*p for k, p in mix.items()), default=None)
 
 
 def calibrate(workers):

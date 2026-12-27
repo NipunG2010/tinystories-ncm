@@ -56,7 +56,7 @@ as predicted. Five of 48 comparisons were inconclusive, all against
 the control that could mix refinement budgets across batches.
 Only 12 of 16 cleared every comparison on both checkpoints.
 
-**Open questions.** Can concentrating refinement in fewer batches
+**Open questions.** Can [concentrating refinement in fewer batches](TINYSTORIES.md#scheduled-refinement-protocol)
 improve loss at the same mean time without introducing unacceptable
 latency variation? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.
@@ -189,6 +189,8 @@ word-triple diversity and increasing the cost of token selection. The
 [12-reader pilot](READER_PILOT_V2.md) tests wording and continuity
 separately. Its packets are ready. It cannot replace the original
 allocation result or support a claim about GPU speed.
+The [full-study plan](DECODER_STUDY_PLAN.md) gives sample size
+assumptions and sensitivity to agreement. It awaits the pilot audit.
 
 ### Test a larger generator
 

@@ -54,7 +54,14 @@ In a [separate CPU experiment](TINYSTORIES.md#contextual-decoding)
 we kept the selector fixed and changed how the decoder chooses neighboring
 tokens. On 256 drafts, immediate word repeats fell from 745 to 211 and
 GPT-2 loss fell by 0.233 nats/token. Token selection took longer and
-word-triple diversity fell. The new reader pilot is pending.
+word-triple diversity fell. The [12-reader pilot](READER_PILOT_V2.md)
+is pending. We have [estimated the size of a full study](DECODER_STUDY_PLAN.md)
+under several assumptions about reader agreement.
+
+The [next GPU experiment](TINYSTORIES.md#scheduled-refinement-protocol)
+tests whether refining twelve drafts in some batches and none in others
+can beat refining eight every time. We measure average and tail latency
+and run a separate comparison of both decoders on TinyStories.
 
 ### Does it work for summarization?
 

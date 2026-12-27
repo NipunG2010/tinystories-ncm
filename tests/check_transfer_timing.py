@@ -66,7 +66,7 @@ def audit(folder, worker, repeat=False, gain=False, *, readers=False):
     return audit_groups(folder, worker, study, corpus, meta)
 
 
-def audit_groups(folder, worker, study, corpus, meta):
+def audit_records(folder, worker, study, meta):
     seeds = study.seeds(worker)
     assert meta["cuda_graph"] is False and meta["calibration"] == study.calibration
     assert meta["orders"] == [list(study.order(worker, i)) for i in range(len(seeds))]
@@ -85,6 +85,14 @@ def audit_groups(folder, worker, study, corpus, meta):
         assert hashes == [m["draft_sha256"] for m in groups["direct"]["timings"]]
         for m in times:
             assert m["count"] == t.BATCH and 0 < m["seconds"] < np.inf and m["peak_bytes"] > 0
+    return groups
+
+
+def audit_groups(folder, worker, study, corpus, meta):
+    seeds = study.seeds(worker)
+    groups = audit_records(folder, worker, study, meta)
+    for name, data in groups.items():
+        rows, times = data["rows"], data["timings"]
         flags = np.array([p["refined"] for p in rows])
         if name in t.EXPANDED_FIXED:
             assert (flags == int(name in t.MEAN_LEVELS)).all()

@@ -84,6 +84,21 @@ def small_params():
     return frozen_params("selector_lm1b_small.json", SMALL_FIT, 1153)
 
 
+def best_fixed(metrics, budget):
+    """Minimize calibration loss over whole-batch mixtures at a mean time budget."""
+    # A linear objective with one cost bound needs at most two settings.
+    candidates = []
+    for left, (t, _) in metrics.items():
+        if t > budget:
+            continue
+        candidates.append({left: 1.})
+        for right, (u, _) in metrics.items():
+            if t < budget < u:
+                fraction = (budget-t)/(u-t)
+                candidates.append({left: 1.-fraction, right: fraction})
+    return min(candidates, key=lambda mix: sum(metrics[k][1]*p for k, p in mix.items()), default=None)
+
+
 def draft(runtime, initial, depth, rule):
     model = runtime.model
     prefix = torch.full_like(initial, runtime.eos)
@@ -180,11 +195,13 @@ def train(runtime, worker, out, seeds):
     return g.Predictor(torch.from_numpy(params).cuda())
 
 
-def measure(runtime, seed, policy, predictor=None, *, adjust=None, fallback=None):
+def measure(runtime, seed, policy, predictor=None, *, adjust=None, fallback=None, schedule=None):
     torch.manual_seed(seed)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
+    if schedule is not None:
+        policy = schedule[seed]
     tokens, codes, selected, ranking = generate(runtime, initial_codes(runtime), policy, predictor,
                                                adjust=adjust, fallback=fallback)
     ids = tokens.tolist()
@@ -199,16 +216,18 @@ def measure(runtime, seed, policy, predictor=None, *, adjust=None, fallback=None
                  refined=int(i in chosen or policy in MEAN_LEVELS))
             for i, text in enumerate(texts)]
     timing = dict(seed=seed, count=BATCH, seconds=elapsed, peak_bytes=peak, draft_sha256=digest)
+    if schedule is not None:
+        timing["executed"] = policy
     if ranking is not None:
         timing["ranking"] = ranking.tolist()
     return rows, timing
 
 
-def run_batches(runtime, worker, out, study, predictors, corpus, warmup, **metadata):
+def run_batches(runtime, worker, out, study, predictors, corpus, warmup, *, measure_fn=measure, **metadata):
     import transformers
 
     for name in study.policies:
-        measure(runtime, warmup, name, predictors.get(name))
+        measure_fn(runtime, warmup, name, predictors.get(name))
     batch_seeds = study.seeds(worker)
     ts.save(out/"manifest.json", dict(worker=worker, task=transfer.CHECKPOINTS[corpus], **metadata,
             seeds=batch_seeds, calibration=study.calibration, batch=BATCH,
@@ -224,7 +243,7 @@ def run_batches(runtime, worker, out, study, predictors, corpus, warmup, **metad
         hashes = set()
         for name in study.order(worker, i):
             predictor = predictors.get(name)
-            rows, timing = measure(runtime, seed, name, predictor)
+            rows, timing = measure_fn(runtime, seed, name, predictor)
             if name == "gain12_8":
                 features.append(predictor.last.cpu().numpy())
             hashes.add(timing["draft_sha256"])

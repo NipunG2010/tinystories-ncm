@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 27 [prospective schedules and decoder test](#scheduled-refinement-protocol).**
+We will measure real batch scheduling at the eight-row time budget.
+On TinyStories a separate comparison will time the decoder from the
+[12-reader pilot](READER_PILOT_V2.md). The two tests have separate decisions.
+
 **December 27 [refinement budgets](#refinement-budget-results).**
 On 20,480 fresh drafts, refining 12 of 16 gave the largest loss
 advantage over a fixed schedule on both checkpoints, as predicted.
@@ -1898,6 +1903,80 @@ and 0.01480/0.01619 respectively. All four intervals cleared zero.
 At the four-row budget the TinyStories GPT-2 interval included zero.
 These are weighted averages of existing measurements. A fresh run
 should execute the schedule and check both mean and tail latency.
+
+### Scheduled refinement protocol
+
+**December 27, before generation.** Does concentrating extra computation
+in some batches reduce loss at the time cost of refining eight drafts
+in every batch? The previous replay combined existing measurements.
+This [run](kaggle/schedules.py) executes each schedule, including its
+dispatch, on the released checkpoints in FP32. Each worker keeps its
+own [4,096-pair fit](kaggle/budgets.py) and generates batches of 16.
+
+| Phase | TinyStories seeds | LM1B small seeds | Batches per device |
+|---|---|---|---:|
+| Calibration | 130000–130119 | 131000–131119 | 120 |
+| Test | 132000–133679 | 135000–136679 | 1,680 |
+| Verification and warmups | 138000, 138002, 138004 | 138001, 138003, 138005 | Separate |
+
+**Calibration.** Rotate all 15 settings through all positions eight
+times. Measure the seven whole-batch policies from the [budget study](#refinement-budget-protocol),
+random and entropy routing at 4, 8 and 12, and learned routing at 8
+and 12. Let t0, t8 and t12 denote mean generation seconds for direct,
+learned eight and learned twelve. Require t0 < t8 < t12. Set the
+fraction of batches receiving twelve refinements to (t8 − t0)/(t12 − t0).
+Decode every other batch directly. Fit two controls by minimizing
+calibration GPT-2 mean passage loss subject to mean time at most t8.
+The fixed pool contains the seven whole-batch policies. The expanded
+pool adds all six random and entropy policies. Each optimum uses at most
+two policies. Save the weights before test generation.
+
+**Execution.** Round the expensive branch count to the nearest batch
+and share one NumPy permutation across all three schedules per device
+(seeds 139000 and 139001). This couples similar costs across comparisons
+without inspecting drafts. Each policy generates its own outputs.
+Also time direct, full mean at level 12, learned eight and learned twelve.
+TinyStories adds the decoder arm below. Rotate all policies through
+every position equally, reversing the order on LM1B. Measure from
+initial code sampling through conversion to text, including schedule
+lookup. Exclude setup, auditing and scoring. Verify common draft hashes,
+actual branches, stable ranks, selected rows and disjoint splits. Keep
+actual timed texts and report deviations from direct and full branches
+where those references apply. Report median, p95, p99, throughput, peak
+allocation, adjacent repeats and Distinct-3 on common 80-word excerpts.
+
+**Decision.** Compare the variable schedule with learned eight and
+both calibrated controls on both checkpoints. Use mean per-passage
+loss in nats/token under GPT-2 (128-token limit) and Pythia-410M
+(full passages). Resample paired batches 10,000 times within the
+joint scheduled branch combinations, preserving their counts. Use
+seeds 139002 and 139003 and marginal percentile 95% intervals,
+conditional on calibration. Require all 12 lower bounds for control
+minus variable loss above zero, all six observed mean time ratios
+within 0.98–1.02 and both variable/eight p95 ratios at most 1.12.
+This last operational tolerance allows some latency variation beyond
+the previous 7–8% mean overhead of twelve. Direct and learned twelve
+are descriptive endpoints. Report failures, including timing misses.
+Calibration uncertainty and device-to-device variation remain outside
+the intervals.
+
+**Separate decoder decision.** On the same 26,880 TinyStories drafts
+compare [contextual decoding](#contextual-decoding) with ordinary
+decoding under learned eight. Keep weight 1, eight candidates, one
+even/odd sweep and the verified 16 MiB training prefix. Charge the
+actual top-k search and sweep to generation. Check ordinary text from
+the contextual arm's logits against the original arm, route identity,
+special tokens and the suffix after EOS. Require both loss intervals
+above zero, fewer space-separated adjacent repeats per word pair and
+at most 5% more mean generation time. Report diversity and changed
+text counts regardless of outcome. The decoder does not enter schedule
+selection or its decision. No reader preference follows from this test.
+
+Run `python tests/check_schedules.py` and package with
+`python kaggle/package_tinystories.py --schedules`. After generation
+extract each private archive to RUN/worker0 or RUN/worker1, retaining
+the calibration subfolders. Run `python tests/check_schedules.py RUN`
+for the [audit](tests/check_schedules.py) and paired measurement arrays.
 
 ### LM1B medium training size protocol
 

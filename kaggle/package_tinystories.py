@@ -37,6 +37,7 @@ study.add_argument("--gain-repeat", action="store_true", help="Replicate with 4,
 study.add_argument("--medium", action="store_true", help="Test transfer from LM1B small to medium")
 study.add_argument("--medium-scale", action="store_true", help="Compare nested 4K and 16K medium fits")
 study.add_argument("--budgets", action="store_true", help="Time frozen selectors at 4, 8 and 12 refinements")
+study.add_argument("--schedules", action="store_true", help="Execute calibrated schedules and test contextual decoding")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
 study.add_argument("--readers", action="store_true", help="Time fresh TinyStories pairs with a frozen selector")
@@ -49,7 +50,7 @@ args = parser.parse_args()
 medium_study = args.medium or args.medium_scale
 strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
-                   or args.preference or args.readers or args.budgets or medium_study or strength_study)
+                   or args.preference or args.readers or args.budgets or args.schedules or medium_study or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
 replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
@@ -72,7 +73,7 @@ elif args.semantics:
     runner = "semantics"
 else:
     runner = "refinement" if refinement else "grok"
-name = next((label for flag, label in [(args.budgets, "budgets"),
+name = next((label for flag, label in [(args.schedules, "schedules"), (args.budgets, "budgets"),
                                        (args.medium_scale, "medium-scale"), (args.medium, "medium"),
                                        (args.weighted, "weighted"), (args.distill, "distill"),
                                        (args.allocation, "allocation"),
@@ -106,9 +107,11 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     if medium_study:
         files.extend(["kaggle/medium.py", "kaggle/rescore.py", "kaggle/selector_lm1b_small.json",
                       "runtime/config/eval/lm1b-medium.yaml"])
-    if args.budgets:
+    if args.schedules:
+        files.extend(["kaggle/schedules.py", "kaggle/context_decode.py"])
+    if args.budgets or args.schedules:
         files.extend(["kaggle/budgets.py", "kaggle/rescore.py", "kaggle/selector_lm1b_small.json"])
-    if args.readers or strength_study or args.budgets:
+    if args.readers or strength_study or args.budgets or args.schedules:
         files.append("kaggle/selector.json")
     if strength_study:
         files.extend(["kaggle/strength.py", "kaggle/rescore.py"])
@@ -203,8 +206,8 @@ if runner != "grok":
             extra = ["--gain", "--repeat"]
         if medium_study:
             runner, extra = "medium", ["--scale"] if args.medium_scale else []
-        if args.budgets:
-            runner, extra = "budgets", []
+        if args.budgets or args.schedules:
+            runner, extra = name, []
         if args.readers:
             extra = ["--readers"]
         if strength_study:
