@@ -3612,6 +3612,18 @@ Windows profile, use
 `python tests/decoder_study.py --score-frozen <returned.xlsx>`.
 The first frozen return is preserved and cannot be silently replaced.
 
+**Preparation audit, December 27.** Both private T4 workers completed.
+We used their 1,000 batches exclusively. All batch hashes were distinct
+and disjoint from the 26 earlier decoder batches. Recomputing the
+selector from the saved features matched every routing mask. Among
+8,000 rows per route, 7,998 direct and 7,552 refined pairs had nonempty
+differing texts. All 500 assigned batches per route had a candidate.
+We drew 480 pairs per route, each from a different batch. The workbook
+check matched all 7,200 excerpts to the assigned A/B texts, including
+the two checks per reader. Excel verified 36 tabs of 60 A4 pages each
+and the tallest story required 214.5 of the 263 points available.
+Both response grids were blank. No participant outcomes are available.
+
 ## Does memory across levels preserve character roles?
 
 **December 20, recorded before the GPU run.** The generator already passes
