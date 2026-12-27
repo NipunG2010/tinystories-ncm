@@ -6,6 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 27 [refinement budgets](#refinement-budget-results).**
+On 20,480 fresh drafts, refining 12 of 16 gave the largest loss
+advantage over a fixed schedule on both checkpoints, as predicted.
+Allowing the controls to mix different budgets across batches made
+five comparisons at 4 or 8 inconclusive. The joint test failed.
+
 **December 27 [decoder experiment](#contextual-decoding).** On 256 new
 CPU drafts, using adjacent token statistics during decoding reduced
 immediate word repeats from 745 to 211. GPT-2 loss fell in all 16
@@ -24,8 +30,7 @@ separate attention.
 the selector gained 0.235 ROUGE-L points over the calibrated schedule.
 On 15,360 [LM1B medium drafts](#lm1b-medium-training-size-results),
 quadrupling the selector training set reduced loss under both scorers.
-The generators stayed frozen. A [new study](#refinement-budget-protocol)
-tests whether the advantage holds at three different budgets.
+The generators stayed frozen.
 In an earlier [replay](#is-the-direction-of-improvement-enough), predicting
 the size of the gain beat training on a binary label in all eight comparisons.
 
@@ -1812,7 +1817,87 @@ on December 26. Kaggle reported queued with a 14,400-second cap.
 Verified the T4 configuration and normalized source SHA-256
 `5eb70fe8a467734853162b5d68fcc2bafadd80731b6fbf4d90d4934e525d4f5c`.
 Both reduced CPU models passed the routing and audit rehearsal with
-simulated scorers. No GPU results yet.
+simulated scorers.
+
+### Refinement budget results
+
+**December 27 audit of budgets v1.** The [joint test](#refinement-budget-protocol)
+failed. Of 48 paired 95% intervals, 43 lay above zero and five included
+zero. The separate prediction about the largest advantage passed.
+Only **12 of 16** beat all four controls under both scorers on both
+checkpoints. Each budget had its own time limit. Moving from 8 to 12
+increased mean batch time by 7.9% on TinyStories and 7.5% on LM1B small.
+
+The table gives control minus selector mean passage loss in nats/token.
+Positive values favor the selector. The fixed control could mix seven
+whole-batch settings. The expanded control could also use random or
+entropy selection at any of the three budgets. Intervals are marginal
+95% paired batch intervals. See the [full audit](results/tinystories/budgets-v1/analysis.json)
+for all controls and the [CPU reproduction](reproduction/README.md#refinement-budgets).
+
+| Checkpoint | Rows | Fixed GPT-2 | Fixed Pythia | Expanded GPT-2 (95% CI) | Expanded Pythia (95% CI) |
+|---|---:|---:|---:|---:|---:|
+| TinyStories | 4 | 0.01524 | 0.01191 | 0.00150 (−0.00056 to 0.00354) | −0.00067 (−0.00275 to 0.00133) |
+| TinyStories | 8 | 0.02574 | 0.02244 | −0.00044 (−0.00274 to 0.00188) | −0.00155 (−0.00388 to 0.00078) |
+| TinyStories | 12 | 0.04100 | 0.03876 | 0.00481 (0.00264 to 0.00703) | 0.00560 (0.00341 to 0.00787) |
+| LM1B small | 4 | 0.01070 | 0.01187 | 0.00345 (0.00131 to 0.00554) | 0.00420 (0.00195 to 0.00643) |
+| LM1B small | 8 | 0.01641 | 0.01884 | 0.00221 (−0.00058 to 0.00488) | 0.00383 (0.00086 to 0.00672) |
+| LM1B small | 12 | 0.04240 | 0.04760 | 0.02311 (0.02019 to 0.02592) | 0.02719 (0.02414 to 0.03023) |
+
+All 36 comparisons with same-count random, same-count entropy and
+fixed schedules cleared zero. All 24 selector/control time ratios
+fell between 0.99706 and 1.00514. No single nonlearned policy matched
+or improved both time and loss. The 12-row advantage over its fixed
+schedule exceeded both smaller budgets' corresponding advantages
+in all eight paired tests. The smallest lower bound was 0.01324
+nats/token for TinyStories GPT-2 at 12 versus 8.
+
+**Why the expanded control matters.** On TinyStories the 8-row
+selector took 74.34 ms more than direct decoding. Twelve rows cost
+102.52 ms extra, only 28.18 ms more than eight. Calibration let the
+expanded control use entropy on 12 rows in 71.50% of batches and
+decode the rest directly. That buys 8.58 refinements per batch on
+average. On LM1B small the corresponding schedule used random
+selection on 12 rows in 73.33% of batches. Variable batch costs can
+offset the value of better rankings.
+
+| Learned policy | Rows | ms/batch | Drafts/s | Words/s | Peak GiB | Adjacent repeats | Distinct-3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TinyStories | 4 | 319.37 | 50.10 | 5,158 | 0.695 | 4.352% | 39.902% |
+| TinyStories | 8 | 355.87 | 44.96 | 4,641 | 0.696 | 3.377% | 39.626% |
+| TinyStories | 12 | 384.04 | 41.66 | 4,309 | 0.700 | 2.512% | 39.238% |
+| LM1B small | 4 | 403.07 | 39.70 | 3,744 | 1.177 | 0.399% | 69.450% |
+| LM1B small | 8 | 447.12 | 35.78 | 3,371 | 1.180 | 0.318% | 69.768% |
+| LM1B small | 12 | 480.56 | 33.29 | 3,129 | 1.180 | 0.239% | 69.799% |
+
+Peak is PyTorch allocation during generation on one T4. Distinct-3
+uses the first 80 words of the 10,240 TinyStories and 9,964 LM1B
+drafts long enough under every policy. At every budget the learned
+rule repeated slightly more adjacent words and had lower Distinct-3
+than entropy. This run used the original decoder and measured no
+reader preferences.
+
+**Integrity checks.** All passages scored. The two workers used
+FP32 on Tesla T4s. The 720 draft hashes per worker were disjoint
+from the corresponding selector training and replication batches.
+Ranks agreed across budgets. Independent extraction from the two
+archives matched all 32 arrays of times and losses exactly. All
+TinyStories outputs matched the intended branches. For LM1B, 18 of
+92,160 routed test outputs differed across four underlying drafts,
+including one learned output at 8 and four at 12. Three calibration
+outputs differed on one other draft. We kept timed outputs throughout.
+Substituting the reference branches and recalibrating changed each
+primary gain by less than 0.00001 nats/token and changed no decision.
+
+**Exploratory replay after the audit.** Could the learned selector
+itself benefit from alternating between direct decoding and 12 rows?
+At the time budget for eight, calibration allocated 12 to 71.18% of
+TinyStories batches and 73.60% of LM1B batches. Compared with always
+refining eight, the expected GPT-2/Pythia gains were 0.00345/0.00515
+and 0.01480/0.01619 respectively. All four intervals cleared zero.
+At the four-row budget the TinyStories GPT-2 interval included zero.
+These are weighted averages of existing measurements. A fresh run
+should execute the schedule and check both mean and tail latency.
 
 ### LM1B medium training size protocol
 

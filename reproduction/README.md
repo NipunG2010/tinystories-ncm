@@ -93,6 +93,35 @@ files or previous Kaggle jobs are used.
 Human preference, fits on the earlier 16,384 pairs, and the separate
 Qwen-training experiment are outside this six-row table.
 
+## Refinement budgets
+
+Run `python reproduction/budget_table.py --check` with NumPy to
+reproduce the [three-budget results](../TINYSTORIES.md#refinement-budget-results).
+The [numeric inputs](budgets.npz) contain 32 arrays, one per checkpoint
+and policy. Each has 720 batches in seed order and three columns for
+generation seconds, GPT-2 loss and Pythia loss. The first 80 rows are
+calibration batches without Pythia scores. Losses are means over
+16 passages from actual timed outputs.
+
+The script calibrates both menus for each selector time limit using
+GPT-2 alone. It resamples the 640 test batches 10,000 times with
+seeds 20261227 and 20261228. The check verifies the [input digest](budgets.sha256)
+and compares all 48 gains, eight ordering contrasts, intervals, time
+ratios, mixtures, dominance checks and decisions with the
+[worker audit](../results/tinystories/budgets-v1/analysis.json).
+Expect `Joint pass False ordering pass True`. The separate exploratory
+replay prints the expected gains from alternating direct decoding and
+learned 12-row selection. It was proposed after seeing the results and
+does not enter the audited decisions.
+
+To repeat generation, use `python kaggle/package_tinystories.py --budgets`
+with the [two-T4 setup](#regenerating-measurements-on-gpus). Extract
+each archive into `RUN/worker0` or `RUN/worker1`. Run
+`python tests/check_budgets.py RUN` to check the frozen selectors,
+rankings, branches, diversity and scores and export the batch arrays.
+Use `python reproduction/budget_table.py --input RUN/batches.npz`
+on new measurements. Reserve `--check` for the original run.
+
 ## LM1B medium transfer
 
 Run `python reproduction/medium_table.py --check` with NumPy to reproduce

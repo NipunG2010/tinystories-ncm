@@ -1,0 +1,1312 @@
+{
+  "tinystories": {
+    "budgets": {
+      "gain12_4": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.7286233707477388,
+            "mean12": 0.27137662925226125
+          },
+          "combined": {
+            "direct": 0.6248575281453552,
+            "entropy12_12": 0.3751424718546448
+          }
+        },
+        "ratios": {
+          "random": 1.0009590341568209,
+          "entropy": 0.9974892494426855,
+          "fixed": 0.9973081009211108,
+          "combined": 0.9987056124085216
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.027929658291106663,
+              0.024844782285354975,
+              0.03101141689343148
+            ],
+            "pythia": [
+              0.02466746316422874,
+              0.021484150636477847,
+              0.027722863222642263
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.010094466349050818,
+              0.007757819614258827,
+              0.012409274576053467
+            ],
+            "pythia": [
+              0.011416327416455683,
+              0.009081530293646183,
+              0.013740898836474249
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.015237705446292424,
+              0.013040570756439654,
+              0.017397022367631285
+            ],
+            "pythia": [
+              0.011913547977102864,
+              0.009725709511893721,
+              0.014047905799080808
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              0.0015003945343549491,
+              -0.0005609579550977191,
+              0.0035386119762507154
+            ],
+            "pythia": [
+              -0.0006719319089487516,
+              -0.0027529395518909767,
+              0.0013334607261430464
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": false
+      },
+      "gain12_8": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.48275482545957027,
+            "mean12": 0.5172451745404297
+          },
+          "combined": {
+            "direct": 0.28497662504455645,
+            "entropy12_12": 0.7150233749554435
+          }
+        },
+        "ratios": {
+          "random": 1.001606245657304,
+          "entropy": 1.0010722618391377,
+          "fixed": 1.001571443710437,
+          "combined": 1.0039848729318814
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.034185649006464834,
+              0.030669308636395484,
+              0.03771016678365065
+            ],
+            "pythia": [
+              0.030762952935366607,
+              0.02723403898998331,
+              0.03421255325653267
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.00957945208324588,
+              0.006954727553615848,
+              0.012211890055987265
+            ],
+            "pythia": [
+              0.012104974809931123,
+              0.009471497495994317,
+              0.014848013277664782
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.025739359593476396,
+              0.023318999959688516,
+              0.028129667892635664
+            ],
+            "pythia": [
+              0.02243833137200536,
+              0.02003336330960956,
+              0.02482945093336828
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              -0.0004440217829508201,
+              -0.0027424430239029237,
+              0.0018766390291626693
+            ],
+            "pythia": [
+              -0.0015496544699316584,
+              -0.0038777253598560406,
+              0.0007798241495466376
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": false
+      },
+      "gain12_12": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.27337566963711146,
+            "mean12": 0.7266243303628885
+          },
+          "combined": {
+            "entropy12_12": 0.988329318016149,
+            "mean12": 0.011670681983851062
+          }
+        },
+        "ratios": {
+          "random": 1.0018830286164144,
+          "entropy": 1.00136393052739,
+          "fixed": 0.9970613332277402,
+          "combined": 1.0001267608041138
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.02678632840441155,
+              0.02391573340085091,
+              0.029700451122426003
+            ],
+            "pythia": [
+              0.024636971522223113,
+              0.02177675266794438,
+              0.027484614213053687
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.006323184374996621,
+              0.004134802037455036,
+              0.008560570883524618
+            ],
+            "pythia": [
+              0.007179216291066345,
+              0.0049769832702039355,
+              0.00945966347208271
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.04100099669343465,
+              0.039090323611891055,
+              0.04291754967616526
+            ],
+            "pythia": [
+              0.038755642102479525,
+              0.03681232419344405,
+              0.04069425739368411
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              0.004809447765774087,
+              0.0026400868432727973,
+              0.007031402092044623
+            ],
+            "pythia": [
+              0.005598642599882998,
+              0.0034095737876408015,
+              0.007865449593608045
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": true
+      }
+    },
+    "fixed_advantage": {
+      "12_vs_4": {
+        "gpt2": [
+          0.025763291247142224,
+          0.023394576392289895,
+          0.028173911667427432
+        ],
+        "pythia": [
+          0.02684209412537667,
+          0.024446998756108472,
+          0.02925825049992899
+        ]
+      },
+      "12_vs_8": {
+        "gpt2": [
+          0.015261637099958241,
+          0.013243119911692544,
+          0.0173011014828407
+        ],
+        "pythia": [
+          0.01631731073047419,
+          0.01429884375169951,
+          0.018384931804941513
+        ]
+      }
+    },
+    "ordering_passed": true,
+    "passed": false,
+    "policies": {
+      "direct": {
+        "samples": 10240,
+        "scored_tokens": 1285157,
+        "unscored": 0,
+        "gen_ppl": 45.222989500324815,
+        "words_per_sample": 102.65830078125,
+        "eos_fraction": 0.00458984375,
+        "adjacent_repeat_fraction": 0.05508842140250399,
+        "unique_texts": 10240,
+        "seconds": 180.1768279639956,
+        "words_per_second": 5834.385097566838,
+        "samples_per_second": 56.833057367655734,
+        "peak_bytes": 746724864,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1040981,
+          "all_repeats": 57346,
+          "space_repeats": 51772,
+          "other_repeats": 5574,
+          "space_pct": 4.973385681390919,
+          "affected": 10141
+        },
+        "distinct3_80": 0.3988469050480769
+      },
+      "mean9": {
+        "samples": 10240,
+        "scored_tokens": 1287971,
+        "unscored": 0,
+        "gen_ppl": 32.8327422675213,
+        "words_per_sample": 103.2037109375,
+        "eos_fraction": 0.00439453125,
+        "adjacent_repeat_fraction": 0.04005576332500769,
+        "unique_texts": 10240,
+        "seconds": 230.69756233599946,
+        "words_per_second": 4580.91533043949,
+        "samples_per_second": 44.387118339317134,
+        "peak_bytes": 746724864,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1046566,
+          "all_repeats": 41921,
+          "space_repeats": 36535,
+          "other_repeats": 5386,
+          "space_pct": 3.4909408484510296,
+          "affected": 9836
+        },
+        "distinct3_80": 0.38847030248397435
+      },
+      "mean12": {
+        "samples": 10240,
+        "scored_tokens": 1292303,
+        "unscored": 0,
+        "gen_ppl": 24.812885567294025,
+        "words_per_sample": 103.56513671875,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.01760123854219927,
+        "unique_texts": 10240,
+        "seconds": 271.4693302519978,
+        "words_per_second": 3906.5444299566343,
+        "samples_per_second": 37.72065150230591,
+        "peak_bytes": 773526528,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1050267,
+          "all_repeats": 18486,
+          "space_repeats": 12097,
+          "other_repeats": 6389,
+          "space_pct": 1.1518023512116442,
+          "affected": 6873
+        },
+        "distinct3_80": 0.3875600961538462
+      },
+      "sample9": {
+        "samples": 10240,
+        "scored_tokens": 1287416,
+        "unscored": 0,
+        "gen_ppl": 35.63433169132755,
+        "words_per_sample": 103.21416015625,
+        "eos_fraction": 0.004296875,
+        "adjacent_repeat_fraction": 0.04551373733725815,
+        "unique_texts": 10240,
+        "seconds": 234.36980017699966,
+        "words_per_second": 4509.595516153545,
+        "samples_per_second": 43.69163600543498,
+        "peak_bytes": 764181504,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1046673,
+          "all_repeats": 47638,
+          "space_repeats": 42319,
+          "other_repeats": 5319,
+          "space_pct": 4.043192095334455,
+          "affected": 9993
+        },
+        "distinct3_80": 0.39329552283653846
+      },
+      "sample12": {
+        "samples": 10240,
+        "scored_tokens": 1292616,
+        "unscored": 0,
+        "gen_ppl": 19.912948723245663,
+        "words_per_sample": 103.71884765625,
+        "eos_fraction": 0.0044921875,
+        "adjacent_repeat_fraction": 0.008486073465476246,
+        "unique_texts": 10240,
+        "seconds": 461.65391596400025,
+        "words_per_second": 2300.6000020214733,
+        "samples_per_second": 22.181118032146216,
+        "peak_bytes": 820791296,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1051841,
+          "all_repeats": 8926,
+          "space_repeats": 3123,
+          "other_repeats": 5803,
+          "space_pct": 0.2969079927479534,
+          "affected": 2691
+        },
+        "distinct3_80": 0.37227188501602565
+      },
+      "mean10": {
+        "samples": 10240,
+        "scored_tokens": 1287850,
+        "unscored": 0,
+        "gen_ppl": 33.50378829218931,
+        "words_per_sample": 103.09072265625,
+        "eos_fraction": 0.00458984375,
+        "adjacent_repeat_fraction": 0.03956537584811304,
+        "unique_texts": 10240,
+        "seconds": 247.58940943898983,
+        "words_per_second": 4263.708219151957,
+        "samples_per_second": 41.358796497809436,
+        "peak_bytes": 746724864,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1045409,
+          "all_repeats": 41362,
+          "space_repeats": 35921,
+          "other_repeats": 5441,
+          "space_pct": 3.4360714323293564,
+          "affected": 9833
+        },
+        "distinct3_80": 0.38908253205128207
+      },
+      "mean11": {
+        "samples": 10240,
+        "scored_tokens": 1286774,
+        "unscored": 0,
+        "gen_ppl": 36.35043133682087,
+        "words_per_sample": 102.97587890625,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.044018911488144886,
+        "unique_texts": 10240,
+        "seconds": 257.4297764469933,
+        "words_per_second": 4096.157851487409,
+        "samples_per_second": 39.77783821798288,
+        "peak_bytes": 758846464,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1044233,
+          "all_repeats": 45966,
+          "space_repeats": 40553,
+          "other_repeats": 5413,
+          "space_pct": 3.8835202488333542,
+          "affected": 9957
+        },
+        "distinct3_80": 0.3932542067307692
+      },
+      "random12_4": {
+        "samples": 10240,
+        "scored_tokens": 1286870,
+        "unscored": 0,
+        "gen_ppl": 38.89130647352762,
+        "words_per_sample": 102.8775390625,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.045652619854183084,
+        "unique_texts": 10240,
+        "seconds": 204.20393226600538,
+        "words_per_second": 5158.891840670859,
+        "samples_per_second": 50.14594913216905,
+        "peak_bytes": 746724864,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1043226,
+          "all_repeats": 47626,
+          "space_repeats": 41795,
+          "other_repeats": 5831,
+          "space_pct": 4.006322695178226,
+          "affected": 9301
+        },
+        "distinct3_80": 0.3981720753205128
+      },
+      "entropy12_4": {
+        "samples": 10240,
+        "scored_tokens": 1287590,
+        "unscored": 0,
+        "gen_ppl": 38.243556175236535,
+        "words_per_sample": 102.99677734375,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.043454574526041054,
+        "unique_texts": 10240,
+        "seconds": 204.91425940300337,
+        "words_per_second": 5146.967336839916,
+        "samples_per_second": 49.97212019228524,
+        "peak_bytes": 746725376,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1044447,
+          "all_repeats": 45386,
+          "space_repeats": 39628,
+          "other_repeats": 5758,
+          "space_pct": 3.794160929180705,
+          "affected": 9667
+        },
+        "distinct3_80": 0.39978590745192305
+      },
+      "random12_8": {
+        "samples": 10240,
+        "scored_tokens": 1288663,
+        "unscored": 0,
+        "gen_ppl": 33.40623187930784,
+        "words_per_sample": 103.09873046875,
+        "eos_fraction": 0.00478515625,
+        "adjacent_repeat_fraction": 0.03616578239315307,
+        "unique_texts": 10240,
+        "seconds": 227.3895330620012,
+        "words_per_second": 4642.8302384179615,
+        "samples_per_second": 45.03285556775346,
+        "peak_bytes": 747313152,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1045491,
+          "all_repeats": 37811,
+          "space_repeats": 31793,
+          "other_repeats": 6018,
+          "space_pct": 3.040963528141323,
+          "affected": 8447
+        },
+        "distinct3_80": 0.3964393028846154
+      },
+      "entropy12_8": {
+        "samples": 10240,
+        "scored_tokens": 1289473,
+        "unscored": 0,
+        "gen_ppl": 32.6312409502674,
+        "words_per_sample": 103.2330078125,
+        "eos_fraction": 0.00458984375,
+        "adjacent_repeat_fraction": 0.03355921388219696,
+        "unique_texts": 10240,
+        "seconds": 227.51082533599993,
+        "words_per_second": 4646.398686474854,
+        "samples_per_second": 45.00884731474659,
+        "peak_bytes": 747313152,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1046866,
+          "all_repeats": 35132,
+          "space_repeats": 29157,
+          "other_repeats": 5975,
+          "space_pct": 2.7851702128066056,
+          "affected": 8877
+        },
+        "distinct3_80": 0.39700646033653847
+      },
+      "random12_12": {
+        "samples": 10240,
+        "scored_tokens": 1290465,
+        "unscored": 0,
+        "gen_ppl": 28.80635223760747,
+        "words_per_sample": 103.33017578125,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.026783132495626805,
+        "unique_texts": 10240,
+        "seconds": 245.3258086320069,
+        "words_per_second": 4313.043971607449,
+        "samples_per_second": 41.74041066898177,
+        "peak_bytes": 751376384,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1047861,
+          "all_repeats": 28065,
+          "space_repeats": 21892,
+          "other_repeats": 6173,
+          "space_pct": 2.0892083969152395,
+          "affected": 7649
+        },
+        "distinct3_80": 0.39329802684294873
+      },
+      "entropy12_12": {
+        "samples": 10240,
+        "scored_tokens": 1291087,
+        "unscored": 0,
+        "gen_ppl": 28.24620350060762,
+        "words_per_sample": 103.425,
+        "eos_fraction": 0.00458984375,
+        "adjacent_repeat_fraction": 0.024957285818891874,
+        "unique_texts": 10240,
+        "seconds": 245.4529833329991,
+        "words_per_second": 4314.765237801926,
+        "samples_per_second": 41.71878402515761,
+        "peak_bytes": 751376384,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1048832,
+          "all_repeats": 26176,
+          "space_repeats": 19992,
+          "other_repeats": 6184,
+          "space_pct": 1.9061203319502074,
+          "affected": 7996
+        },
+        "distinct3_80": 0.3931966145833333
+      },
+      "gain12_4": {
+        "samples": 10240,
+        "scored_tokens": 1287568,
+        "unscored": 0,
+        "gen_ppl": 37.85105419010997,
+        "words_per_sample": 102.9671875,
+        "eos_fraction": 0.00458984375,
+        "adjacent_repeat_fraction": 0.04352369021897363,
+        "unique_texts": 10240,
+        "seconds": 204.3997708120056,
+        "words_per_second": 5158.440226284587,
+        "samples_per_second": 50.09790353149723,
+        "peak_bytes": 746725376,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1044144,
+          "all_repeats": 45445,
+          "space_repeats": 39576,
+          "other_repeats": 5869,
+          "space_pct": 3.790281800211465,
+          "affected": 9537
+        },
+        "distinct3_80": 0.39901968149038464
+      },
+      "gain12_8": {
+        "samples": 10240,
+        "scored_tokens": 1289532,
+        "unscored": 0,
+        "gen_ppl": 32.315352984124466,
+        "words_per_sample": 103.22626953125,
+        "eos_fraction": 0.00478515625,
+        "adjacent_repeat_fraction": 0.033774456747583344,
+        "unique_texts": 10240,
+        "seconds": 227.75477651199844,
+        "words_per_second": 4641.118909505346,
+        "samples_per_second": 44.96063773863615,
+        "peak_bytes": 747313152,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1046797,
+          "all_repeats": 35355,
+          "space_repeats": 29303,
+          "other_repeats": 6052,
+          "space_pct": 2.799301106136147,
+          "affected": 8761
+        },
+        "distinct3_80": 0.3962577624198718
+      },
+      "gain12_12": {
+        "samples": 10240,
+        "scored_tokens": 1291028,
+        "unscored": 0,
+        "gen_ppl": 28.064861604821708,
+        "words_per_sample": 103.42119140625,
+        "eos_fraction": 0.0046875,
+        "adjacent_repeat_fraction": 0.025115537575098233,
+        "unique_texts": 10240,
+        "seconds": 245.78776415000596,
+        "words_per_second": 4308.729540147755,
+        "samples_per_second": 41.661960006074416,
+        "peak_bytes": 751376384,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 1048793,
+          "all_repeats": 26341,
+          "space_repeats": 20096,
+          "other_repeats": 6245,
+          "space_pct": 1.9161073729515739,
+          "affected": 7852
+        },
+        "distinct3_80": 0.39237780448717946
+      }
+    },
+    "eligible80": 10240
+  },
+  "lm1b-small": {
+    "budgets": {
+      "gain12_4": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.7345689585633819,
+            "mean12": 0.26543104143661816
+          },
+          "combined": {
+            "direct": 0.6251313686889468,
+            "random12_12": 0.37486863131105314
+          }
+        },
+        "ratios": {
+          "random": 1.0019220192602394,
+          "entropy": 1.000558034832533,
+          "fixed": 0.9989487536320066,
+          "combined": 0.9985423972349923
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.016133189135136512,
+              0.013394473214375096,
+              0.018852176994550916
+            ],
+            "pythia": [
+              0.01848805090042654,
+              0.015675072879476525,
+              0.02132304588414246
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.022170796262768848,
+              0.019196229735800447,
+              0.02517039906340992
+            ],
+            "pythia": [
+              0.02280615182946264,
+              0.019764131021776946,
+              0.025851942870121235
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.0107039074017635,
+              0.008715902520771299,
+              0.012703412004546052
+            ],
+            "pythia": [
+              0.011873987884427544,
+              0.009774860307078727,
+              0.013933487222673189
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              0.0034467810727819154,
+              0.0013058149888465188,
+              0.00554111935705386
+            ],
+            "pythia": [
+              0.004198259317422325,
+              0.0019459191340786182,
+              0.006427690083085122
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": true
+      },
+      "gain12_8": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.48076484771644545,
+            "mean12": 0.5192351522835545
+          },
+          "combined": {
+            "direct": 0.26668346772243945,
+            "random12_12": 0.7333165322775606
+          }
+        },
+        "ratios": {
+          "random": 1.002772120865331,
+          "entropy": 1.000116049235727,
+          "fixed": 1.0013279538848538,
+          "combined": 1.0006081645867826
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.022751995593616403,
+              0.019576207551304837,
+              0.025927966624928443
+            ],
+            "pythia": [
+              0.026239421286225452,
+              0.022794918339625905,
+              0.029680454979371558
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.0301825395711798,
+              0.026743721365314586,
+              0.03355553393003759
+            ],
+            "pythia": [
+              0.03263766532367229,
+              0.029176848564701506,
+              0.036078254591786214
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.016406892359410702,
+              0.014048239234115974,
+              0.018725200361850845
+            ],
+            "pythia": [
+              0.018843190638269124,
+              0.016378260436552536,
+              0.02126499346104268
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              0.002210530569265011,
+              -0.0005820444867354387,
+              0.004880707672655713
+            ],
+            "pythia": [
+              0.0038279608075580105,
+              0.0008581734021373633,
+              0.006719687852665261
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": false
+      },
+      "gain12_12": {
+        "mixes": {
+          "fixed": {
+            "direct": 0.29448896841764116,
+            "mean12": 0.7055110315823588
+          },
+          "combined": {
+            "direct": 0.00360578268204792,
+            "random12_12": 0.9963942173179521
+          }
+        },
+        "ratios": {
+          "random": 1.0033066583921775,
+          "entropy": 1.000428667293258,
+          "fixed": 1.0051342675663475,
+          "combined": 1.0042175664539177
+        },
+        "effects": {
+          "random": {
+            "gpt2": [
+              0.021942279760891057,
+              0.01902132881027994,
+              0.0247605879747984
+            ],
+            "pythia": [
+              0.025938842989718602,
+              0.022877427644310923,
+              0.028979861992519756
+            ]
+          },
+          "entropy": {
+            "gpt2": [
+              0.024339461459369195,
+              0.021601271078348517,
+              0.027030876177546164
+            ],
+            "pythia": [
+              0.02767925918734787,
+              0.024834618770084384,
+              0.03045663207694813
+            ]
+          },
+          "fixed": {
+            "gpt2": [
+              0.04239719501444861,
+              0.040371204802438186,
+              0.04447575709232642
+            ],
+            "pythia": [
+              0.047596096610290684,
+              0.045439169272510245,
+              0.04975200920679509
+            ]
+          },
+          "combined": {
+            "gpt2": [
+              0.02310788109332069,
+              0.020191171343437096,
+              0.025919624261080413
+            ],
+            "pythia": [
+              0.027194145315733165,
+              0.024140249250389226,
+              0.03022914036987637
+            ]
+          }
+        },
+        "dominant": {
+          "gpt2": [],
+          "pythia": []
+        },
+        "passed": true
+      }
+    },
+    "fixed_advantage": {
+      "12_vs_4": {
+        "gpt2": [
+          0.03169328761268505,
+          0.029400724594555668,
+          0.033929145589730966
+        ],
+        "pythia": [
+          0.0357221087258631,
+          0.033418173991275626,
+          0.03802520728631069
+        ]
+      },
+      "12_vs_8": {
+        "gpt2": [
+          0.025990302655037916,
+          0.02415588773763629,
+          0.027857882602007323
+        ],
+        "pythia": [
+          0.028752905972021552,
+          0.02687901351201267,
+          0.030651114492943485
+        ]
+      }
+    },
+    "ordering_passed": true,
+    "passed": false,
+    "policies": {
+      "direct": {
+        "samples": 10240,
+        "scored_tokens": 1226824,
+        "unscored": 0,
+        "gen_ppl": 459.3914864929801,
+        "words_per_sample": 94.3744140625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.004716813400351827,
+        "unique_texts": 10240,
+        "seconds": 229.4301376739894,
+        "words_per_second": 4212.149327013024,
+        "samples_per_second": 44.63232295379873,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 956154,
+          "all_repeats": 4510,
+          "space_repeats": 320,
+          "other_repeats": 4190,
+          "space_pct": 0.03346741215327238,
+          "affected": 318
+        },
+        "distinct3_80": 0.6892865598204819
+      },
+      "mean9": {
+        "samples": 10240,
+        "scored_tokens": 1230236,
+        "unscored": 0,
+        "gen_ppl": 396.54344991083383,
+        "words_per_sample": 94.490625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.003154560951967109,
+        "unique_texts": 10240,
+        "seconds": 295.11158732499575,
+        "words_per_second": 3278.705552603174,
+        "samples_per_second": 34.69873918818056,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 957344,
+          "all_repeats": 3020,
+          "space_repeats": 472,
+          "other_repeats": 2548,
+          "space_pct": 0.04930307183206872,
+          "affected": 469
+        },
+        "distinct3_80": 0.6771351223378521
+      },
+      "mean12": {
+        "samples": 10240,
+        "scored_tokens": 1242654,
+        "unscored": 0,
+        "gen_ppl": 298.8959624572977,
+        "words_per_sample": 93.6166015625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0015331180922696684,
+        "unique_texts": 10240,
+        "seconds": 337.9447679759976,
+        "words_per_second": 2836.658800020501,
+        "samples_per_second": 30.300809393584967,
+        "peak_bytes": 1262524928,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 948394,
+          "all_repeats": 1454,
+          "space_repeats": 607,
+          "other_repeats": 847,
+          "space_pct": 0.06400293548883691,
+          "affected": 597
+        },
+        "distinct3_80": 0.6959181257655765
+      },
+      "sample9": {
+        "samples": 10240,
+        "scored_tokens": 1231759,
+        "unscored": 0,
+        "gen_ppl": 403.83411702114165,
+        "words_per_sample": 94.82958984375,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002538469944786457,
+        "unique_texts": 10240,
+        "seconds": 290.6707088649997,
+        "words_per_second": 3340.7390919839836,
+        "samples_per_second": 35.22886788278315,
+        "peak_bytes": 1262534656,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 960815,
+          "all_repeats": 2439,
+          "space_repeats": 500,
+          "other_repeats": 1939,
+          "space_pct": 0.052039154259664974,
+          "affected": 498
+        },
+        "distinct3_80": 0.694960833359067
+      },
+      "sample12": {
+        "samples": 10240,
+        "scored_tokens": 1248545,
+        "unscored": 0,
+        "gen_ppl": 219.01688431271003,
+        "words_per_sample": 96.3765625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0009215117707770187,
+        "unique_texts": 10240,
+        "seconds": 547.5708976139996,
+        "words_per_second": 1802.3163836871674,
+        "samples_per_second": 18.700774720899258,
+        "peak_bytes": 1288326656,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 976656,
+          "all_repeats": 900,
+          "space_repeats": 538,
+          "other_repeats": 362,
+          "space_pct": 0.05508592585311512,
+          "affected": 529
+        },
+        "distinct3_80": 0.6590404944981421
+      },
+      "mean10": {
+        "samples": 10240,
+        "scored_tokens": 1230817,
+        "unscored": 0,
+        "gen_ppl": 380.7870569535964,
+        "words_per_sample": 94.48984375,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002982234032774282,
+        "unique_texts": 10240,
+        "seconds": 311.629612011997,
+        "words_per_second": 3104.89107165705,
+        "samples_per_second": 32.85952170554891,
+        "peak_bytes": 1263278592,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 957336,
+          "all_repeats": 2855,
+          "space_repeats": 589,
+          "other_repeats": 2266,
+          "space_pct": 0.061524898259336325,
+          "affected": 586
+        },
+        "distinct3_80": 0.6760671751639235
+      },
+      "mean11": {
+        "samples": 10240,
+        "scored_tokens": 1230619,
+        "unscored": 0,
+        "gen_ppl": 385.6977104457755,
+        "words_per_sample": 94.39150390625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.003160000376439489,
+        "unique_texts": 10240,
+        "seconds": 322.03950538999015,
+        "words_per_second": 3001.3988464846384,
+        "samples_per_second": 31.79734109825858,
+        "peak_bytes": 1262885376,
+        "mismatches": null,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 956329,
+          "all_repeats": 3022,
+          "space_repeats": 597,
+          "other_repeats": 2425,
+          "space_pct": 0.062426215246008436,
+          "affected": 593
+        },
+        "distinct3_80": 0.6792066825186054
+      },
+      "random12_4": {
+        "samples": 10240,
+        "scored_tokens": 1230761,
+        "unscored": 0,
+        "gen_ppl": 411.6482456030553,
+        "words_per_sample": 94.19345703125,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.003935865099166825,
+        "unique_texts": 10240,
+        "seconds": 257.4669657319861,
+        "words_per_second": 3746.270894434095,
+        "samples_per_second": 39.7720925901596,
+        "peak_bytes": 1264098816,
+        "mismatches": 2,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 954301,
+          "all_repeats": 3756,
+          "space_repeats": 383,
+          "other_repeats": 3373,
+          "space_pct": 0.04013408767254776,
+          "affected": 380
+        },
+        "distinct3_80": 0.6953262514282185
+      },
+      "entropy12_4": {
+        "samples": 10240,
+        "scored_tokens": 1230664,
+        "unscored": 0,
+        "gen_ppl": 414.33065421497855,
+        "words_per_sample": 94.31328125,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0037884813422526605,
+        "unique_texts": 10240,
+        "seconds": 257.81795080199856,
+        "words_per_second": 3745.930013778209,
+        "samples_per_second": 39.717948141881756,
+        "peak_bytes": 1264098816,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 955528,
+          "all_repeats": 3620,
+          "space_repeats": 428,
+          "other_repeats": 3192,
+          "space_pct": 0.04479198935039057,
+          "affected": 426
+        },
+        "distinct3_80": 0.6968664113886915
+      },
+      "random12_8": {
+        "samples": 10240,
+        "scored_tokens": 1234705,
+        "unscored": 0,
+        "gen_ppl": 369.33323651983517,
+        "words_per_sample": 93.99775390625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0031450272341506905,
+        "unique_texts": 10240,
+        "seconds": 285.36318271798655,
+        "words_per_second": 3373.0244765010148,
+        "samples_per_second": 35.88409654836166,
+        "peak_bytes": 1266720256,
+        "mismatches": 2,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 952297,
+          "all_repeats": 2995,
+          "space_repeats": 480,
+          "other_repeats": 2515,
+          "space_pct": 0.05040444315166382,
+          "affected": 473
+        },
+        "distinct3_80": 0.6982135688478522
+      },
+      "entropy12_8": {
+        "samples": 10240,
+        "scored_tokens": 1234386,
+        "unscored": 0,
+        "gen_ppl": 372.27845906479575,
+        "words_per_sample": 94.16953125,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.003010305474731043,
+        "unique_texts": 10240,
+        "seconds": 286.1210398229995,
+        "words_per_second": 3370.237996466579,
+        "samples_per_second": 35.789049300025894,
+        "peak_bytes": 1266720256,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 954056,
+          "all_repeats": 2872,
+          "space_repeats": 505,
+          "other_repeats": 2367,
+          "space_pct": 0.05293190336835574,
+          "affected": 501
+        },
+        "distinct3_80": 0.7007856488486758
+      },
+      "random12_12": {
+        "samples": 10240,
+        "scored_tokens": 1238658,
+        "unscored": 0,
+        "gen_ppl": 331.9986613892938,
+        "words_per_sample": 93.81123046875,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0023095854636058784,
+        "unique_texts": 10240,
+        "seconds": 306.5457905799934,
+        "words_per_second": 3133.7145363583895,
+        "samples_per_second": 33.40447109264044,
+        "peak_bytes": 1267244544,
+        "mismatches": 3,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 950387,
+          "all_repeats": 2195,
+          "space_repeats": 537,
+          "other_repeats": 1658,
+          "space_pct": 0.05650329813013015,
+          "affected": 529
+        },
+        "distinct3_80": 0.6989379715694449
+      },
+      "entropy12_12": {
+        "samples": 10240,
+        "scored_tokens": 1238277,
+        "unscored": 0,
+        "gen_ppl": 332.93534837745455,
+        "words_per_sample": 93.94814453125,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002277815776395819,
+        "unique_texts": 10240,
+        "seconds": 307.4276486129978,
+        "words_per_second": 3129.2858802398755,
+        "samples_per_second": 33.308650169232244,
+        "peak_bytes": 1267244544,
+        "mismatches": 4,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 951789,
+          "all_repeats": 2168,
+          "space_repeats": 558,
+          "other_repeats": 1610,
+          "space_pct": 0.05862643926332412,
+          "affected": 553
+        },
+        "distinct3_80": 0.7003275895788943
+      },
+      "gain12_4": {
+        "samples": 10240,
+        "scored_tokens": 1231753,
+        "unscored": 0,
+        "gen_ppl": 404.6572620555046,
+        "words_per_sample": 94.31787109375,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.00398712816890354,
+        "unique_texts": 10240,
+        "seconds": 257.96182219899833,
+        "words_per_second": 3744.023017696571,
+        "samples_per_second": 39.69579650472698,
+        "peak_bytes": 1264098816,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 955575,
+          "all_repeats": 3810,
+          "space_repeats": 388,
+          "other_repeats": 3422,
+          "space_pct": 0.040603824922167284,
+          "affected": 383
+        },
+        "distinct3_80": 0.6945040607726276
+      },
+      "gain12_8": {
+        "samples": 10240,
+        "scored_tokens": 1236096,
+        "unscored": 0,
+        "gen_ppl": 360.63172965834093,
+        "words_per_sample": 94.195703125,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0031781659059187447,
+        "unique_texts": 10240,
+        "seconds": 286.1542439509964,
+        "words_per_second": 3370.7834861438596,
+        "samples_per_second": 35.78489649013764,
+        "peak_bytes": 1266720256,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 954324,
+          "all_repeats": 3033,
+          "space_repeats": 442,
+          "other_repeats": 2591,
+          "space_pct": 0.04631550710240966,
+          "affected": 435
+        },
+        "distinct3_80": 0.6976834553109141
+      },
+      "gain12_12": {
+        "samples": 10240,
+        "scored_tokens": 1239821,
+        "unscored": 0,
+        "gen_ppl": 324.5621097520951,
+        "words_per_sample": 93.98994140625,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0023881111133281594,
+        "unique_texts": 10240,
+        "seconds": 307.5594327910014,
+        "words_per_second": 3129.3366334630578,
+        "samples_per_second": 33.29437795835213,
+        "peak_bytes": 1267244544,
+        "mismatches": 4,
+        "repeats": {
+          "samples": 10240,
+          "word_pairs": 952217,
+          "all_repeats": 2274,
+          "space_repeats": 531,
+          "other_repeats": 1743,
+          "space_pct": 0.05576459987586863,
+          "affected": 522
+        },
+        "distinct3_80": 0.6979871125796457
+      }
+    },
+    "eligible80": 9964
+  },
+  "passed": false,
+  "ordering_passed": true
+}

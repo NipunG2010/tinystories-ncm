@@ -103,12 +103,13 @@ python -I reproduction/main_table.py --check
 python reproduction/break_even.py --check
 python reproduction/xsum_table.py --check
 python reproduction/scale_table.py --check
+python reproduction/budget_table.py --check
 ```
 
 The first check recalculates the two fixed schedules, 12 loss differences
 with intervals and six timing ratios. The second checks the break-even
-estimates below. The last two reproduce the XSum and LM1B medium
-training-size comparisons. To generate new passages and measure latency on two T4s,
+estimates below. The remaining checks reproduce the XSum, LM1B medium
+training-size and three-budget comparisons. To generate new passages and measure latency on two T4s,
 follow the [GPU reproduction guide](reproduction/README.md#regenerating-measurements-on-gpus).
 
 ## When does selection pay for itself?
@@ -137,9 +138,11 @@ just 48–51% of batches.
   increasing selector training from 4,096 to 16,384 pairs lowered loss
   by 0.00294 nats/token under GPT-2 and 0.00347 under Pythia. Training
   pairs cost extra GPU time. Generation time changed by less than 0.1%.
-- **Different budgets.** The [next experiment](TINYSTORIES.md#refinement-budget-protocol)
-  tests whether the same frozen selectors help when 4, 8 or 12 of 16
-  drafts receive another pass.
+- **Different budgets.** On [20,480 fresh drafts](TINYSTORIES.md#refinement-budget-results),
+  the same selectors beat the three original controls at 4, 8 and 12
+  refinements per 16 drafts. A stronger control could mix those budgets
+  across batches. Only **12 of 16** beat that control on both checkpoints
+  under both scorers. The test across all budgets missed its joint criterion.
 - **Human preference.** The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot)
   tested entropy. The [main study](TINYSTORIES.md#reader-study-results)
   tested the learned rule on 560 fresh pairs. Both comparisons with

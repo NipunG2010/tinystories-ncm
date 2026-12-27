@@ -50,8 +50,15 @@ found no clear continuity advantage over random refinement. The primary
 95% interval included parity and excluded the target gain of 2.50 points.
 Keep the claim to predictability and summary overlap at matched time.
 
-**Open questions.** Test whether the loss advantage survives a change
-in compute budget. Factual accuracy, speedups at matched quality and
+**Budget result.** On [20,480 fresh drafts](TINYSTORIES.md#refinement-budget-results),
+the largest advantage over fixed schedules occurred at 12 of 16 rows
+as predicted. Five of 48 comparisons were inconclusive, all against
+the control that could mix refinement budgets across batches.
+Only 12 of 16 cleared every comparison on both checkpoints.
+
+**Open questions.** Can concentrating refinement in fewer batches
+improve loss at the same mean time without introducing unacceptable
+latency variation? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
@@ -63,7 +70,7 @@ failed its repeat criterion and will stay out of the main comparison.
 
 | Priority | Work | Estimated duration | Deliverable |
 |---|---|---|---|
-| 1 | Explain when selection helps and why transfer can fail | Three-budget study submitted December 26 | Test the [break-even analysis](TINYSTORIES.md#when-does-selection-pay-for-itself) on [fresh drafts](TINYSTORIES.md#refinement-budget-protocol) |
+| 1 | Explain when selection helps and why transfer can fail | Audited December 27 | [Budget ordering passed, joint test failed](TINYSTORIES.md#refinement-budget-results) |
 | 2 | Test conditional summarization on XSum | Audited December 26 | [Seven policies](TINYSTORIES.md#xsum-results) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | Audited December 27 | [49.33%, 95% interval 47.16–51.50%](TINYSTORIES.md#reader-study-results) against random selection |
 | 4 | Test a larger generator | Audited December 25–26 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) and [nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) |
@@ -247,6 +254,7 @@ govern our assessment of significance and scope.
 | Finding | Evidence and alternative tested | Limit on the claim |
 |---|---|---|
 | Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
+| The benefit depends on which batch sizes the control can use. | The [three-budget study](TINYSTORIES.md#refinement-budget-results) passed all eight contrasts predicting the largest advantage over fixed schedules at 12 of 16. | Five comparisons at 4 or 8 were inconclusive against the expanded menu of controls. The timing pattern may depend on hardware. |
 | A useful ranking can still lose at the available budget. | In the [LM1B small replay](TINYSTORIES.md#why-does-transfer-fail), the transferred 4,096-pair fit gained 0.00303 GPT-2 nats/token over expected random. The fixed schedule's extra passes were worth 0.01289. In the reverse direction the ranking itself failed. | The replay uses the local selector's time budget. Corpus and checkpoint changed together. |
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
 | More local training helps on one larger generator. | [Two nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) gave small, positive differences under both scorers. | One budget and two data sizes leave the shape of a learning curve unresolved. |
@@ -643,9 +651,10 @@ on December 26. Recheck available free quota before any new submission.
 **December 26.** XSum and medium-scale completed. Kaggle reported
 25.736 free hours remaining before the [three-budget run](TINYSTORIES.md#refinement-budget-protocol).
 Submitted one private two-T4 job capped at four hours, with paid scaling
-off. Audit both the comparisons at each budget and the prediction that
-the largest advantage over the corresponding fixed schedule occurs at
-12 refinements. This additional study does not change the checklist.
+off. The log reached 8,863 seconds. The [December 27 audit](TINYSTORIES.md#refinement-budget-results)
+verified both workers and independently reproduced the comparisons.
+The separate ordering prediction passed. This additional study does
+not change the checklist.
 
 **Clean checkout verified December 23.** A local Git clone of
 `9179d1f` and a new Python 3.13.0 environment with only NumPy 2.5.5
