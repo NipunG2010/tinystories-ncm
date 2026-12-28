@@ -6,10 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 28 [two-T4 training protocol](#two-t4-training-protocol).**
-We will test whether two T4s can train dense 1B and 2B generators on
-the same TinyStories windows. These short runs measure training cost
-and early learning. The frozen-checkpoint studies remain separate.
+**December 29 [two-T4 training results](#two-t4-training-results).**
+Both dense generators completed 512 updates on identical windows.
+The 2B generator used 76% more update time and finished 0.046 nats
+per concept target below 1B. The smaller model led at a similar
+elapsed time. Neither run measured generated story quality.
 
 **December 28 [selector and decoder results](#selector-and-decoder-results).**
 On 30,720 fresh drafts, penalizing unlikely neighbors recovered 38% of
@@ -2179,6 +2180,74 @@ or superiority to an autoregressive Transformer.
 Run `python tests/check_scale.py` with the public codec and validation
 split available, then `python kaggle/package_tinystories.py --scale`.
 Use one process with both GPUs visible.
+
+### Two T4 training results
+
+**December 29, Scale v1.** Kaggle completed the private run. Its
+uploaded source matched the [training script](kaggle/scale.py) and
+runtime packaged from `4c4ed4e`. Both generators trained from random
+initialization using the same frozen codec. Each consumed 4,096 first
+windows of 128 text tokens, or 524,288 tokens and 2,621,440 concept
+targets. The 128 validation windows were the same at every evaluation.
+Cross-entropy here measures prediction of concept indices given the
+ground-truth coarser codes. It cannot be compared with external text
+losses, reader preferences or generation speed.
+
+| Training measurement | 1B | 2B |
+|---|---:|---:|
+| Trainable parameters | 998,707,083 | 2,023,801,867 |
+| Completed updates / skipped attempts | 512 / 0 | 512 / 0 |
+| Validation loss at initialization | 8.08389 | 8.08289 |
+| Validation loss after 128 updates | 6.36852 | 6.50385 |
+| Validation loss after 256 updates | 4.93159 | 4.86738 |
+| Validation loss after 512 updates | 3.48991 | 3.44408 |
+| Cumulative update seconds | 1,978.16 | 3,482.07 |
+| Text tokens/s after warmup | 264.88 | 150.56 |
+| Concept targets/s after warmup | 1,324.41 | 752.79 |
+| Peak allocated GiB on T4 0 / 1 | 4.52 / 4.29 | 8.65 / 8.17 |
+| Peak reserved GiB on T4 0 / 1 | 4.79 / 4.60 | 9.01 / 8.53 |
+| Optimizer state across devices, MB | 6.37 | 9.67 |
+
+At step 192 and every recorded step thereafter, 2B had lower validation
+loss at the same update count. The final difference was 0.04582 nats
+per target. For a descriptive comparison at similar elapsed times, 1B
+reached 3.73253 after 1,729.79 seconds (448 updates) and 2B reached
+4.86738 after 1,735.31 seconds (256 updates). We chose these nearby
+measurements after seeing the logs. Rates exclude the first eight
+updates. Cumulative times include them. Both omit evaluation, setup and
+file writes. Memory peaks reflect the PyTorch allocator on each card.
+
+The fused normalization passed the numerical check on each card at
+each width. The median kernel timings were 0.369–0.575 ms versus
+1.308–2.258 ms in eager mode. There was no whole-run eager control.
+Sequential execution across cards, activation recomputation and the
+factored optimizer all affect the cost. The one run per size gives
+no estimate of variation across initializations or a scaling law.
+
+**Verification.** The [audit script](tests/audit_scale.py) checks the
+reports, recomputes throughput from all timed steps after warmup,
+and verifies the two window hashes agree across runs. The validation
+hash also matched a fresh reconstruction from the pinned public data.
+The CPU test of the reduced model passed teacher forcing, gradient
+agreement and optimizer state reload.
+
+A separate offline CPU job read both full checkpoints from Kaggle.
+It verified the configuration, tensor names, shapes, dtypes, parameter
+counts per device, finite values, nonnegative optimizer moments, loss
+scaler, presence of RNG states and update index 512. All 517 parameter
+tensors for 1B and 587 for 2B passed. A second local check of the 1B
+file matched the checksum and loaded the parameter and optimizer state
+dicts. We did not resume GPU training or independently rescore the full
+validation set from the checkpoints.
+
+The [1B log](results/tinystories/scale-v1/1b/metrics.json),
+[2B log](results/tinystories/scale-v1/2b/metrics.json) and
+[checkpoint audit](results/tinystories/scale-v1/audit.json) are
+included. To check the reported rates, step sequences and matching
+window hashes from the repository root, run
+`python -I tests/audit_scale.py results/tinystories/scale-v1 --reports-only`.
+The full audit requires PyTorch and the two private checkpoint files
+beside their corresponding logs. Omit `--reports-only` to rerun it.
 
 ### Selector and decoder protocol
 

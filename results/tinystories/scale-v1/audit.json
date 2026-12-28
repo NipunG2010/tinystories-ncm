@@ -1,0 +1,28 @@
+{
+  "1b": {
+    "metrics_sha256": "aceb9b2e5885353221ee4827377b132547b4f7f23d1699e888f526cb231aa282",
+    "update_seconds": 1978.164929823,
+    "checkpoint_sha256": "a6210daaf30ba9e7bf4817bf240bbeafe662b61b3a37cfd4017436a28993be16",
+    "tensors": 517,
+    "parameters": 998707083,
+    "updates": 512,
+    "optimizer_bytes": [
+      3154520,
+      3216384
+    ],
+    "layout_sha256": "6dc081504d4f5aac31827b277eba4e167d87199ce33c119b8295c6c54493a9b2"
+  },
+  "2b": {
+    "metrics_sha256": "1cc49b07f01fc6a9e7aacb17f73ba98188cd4f4289dadd3c9cb01782116cbaef",
+    "update_seconds": 3482.0681662899997,
+    "checkpoint_sha256": "3d20878548f872fd474107fa1bb0ea70443616e89c67c5765967583acd3651f5",
+    "tensors": 587,
+    "parameters": 2023801867,
+    "updates": 512,
+    "optimizer_bytes": [
+      4911192,
+      4761600
+    ],
+    "layout_sha256": "f19cd4d73acdba853d8b1840c0daf93aa8d7804d762b6d5cf15edc4ed40168b4"
+  }
+}

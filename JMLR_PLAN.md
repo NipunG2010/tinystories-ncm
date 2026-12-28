@@ -1,6 +1,6 @@
-# When can a model predict which drafts will benefit from more computation?
+# Extending Next-Concept Models for Efficient Text Generation
 
-Research plan, December 28, 2026. These are proposed experiments and
+Research plan, December 29, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -24,9 +24,18 @@ completed work and may narrow the paper's claim.
 
 ## Claim to test
 
-At a fixed generation time, can a next-concept model predict the value
-of further refinement before decoding? When does that decision improve what
-people read?
+Which computations in a next-concept model can we shorten, replace or
+allocate selectively, and what do the changes cost in text quality?
+The paper follows the hierarchy from code selection to token decoding.
+A separate training study asks what it costs to fit larger generators
+with the same codec.
+
+**Execution and early exit.** [Graph replay](TINYSTORIES.md#replay-results-december-20)
+preserved the measured outputs. Skipping late levels and adding an
+editor changed them. In the [calibration comparison](TINYSTORIES.md#calibration-results)
+the uncalibrated direct system generated 2.11 times as many words per
+second as the original graph sampler, with lower word-triple diversity.
+No human study compared those two systems.
 
 **Established so far.** A selector fitted separately on 4,096 paired
 drafts per checkpoint reduced average passage loss against random
@@ -67,6 +76,12 @@ penalty-only decoding passed the diversity, repeat, loss retention and
 timing criteria. Both the selector comparison and the joint control test
 fell short under Pythia. Keep the issued full-context reader study unchanged.
 
+**Training scale.** The [two-T4 pilot](TINYSTORIES.md#two-t4-training-results)
+passed the checkpoint and training audit for both sizes. At equal
+update counts, 2B finished 0.04582 nats per concept target below 1B
+and took 76% longer. At similar elapsed times 1B had lower loss.
+This feasibility study adds no evidence about generated text.
+
 **Open questions.** How does the [contextual decoder](TINYSTORIES.md#contextual-decoder-gpu-results)
 affect story continuity and wording? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.
@@ -84,7 +99,7 @@ failed its repeat criterion and will stay out of the main comparison.
 | 2 | Test conditional summarization on XSum | Audited December 26 | [Seven policies](TINYSTORIES.md#xsum-results) on overlap, time and source support |
 | 3 | Complete blinded TinyStories evaluation | Audited December 27 | [49.33%, 95% interval 47.16–51.50%](TINYSTORIES.md#reader-study-results) against random selection |
 | 4 | Test a larger generator | Audited December 25–26 | [LM1B small versus medium](TINYSTORIES.md#lm1b-medium-results) and [nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) |
-| 5 | Write and verify the paper | 5–7 days | JMLR manuscript, reproducible tables and submission materials |
+| 5 | Write and verify the paper | First draft, December 29 | Final author review, reproducibility checks and submission materials remain open |
 
 ### Explain when selection helps
 
@@ -255,12 +270,20 @@ failure open.
 
 ### Manuscript and submission
 
-**When does choosing the right drafts beat spending the same time on
-more drafts?** A fixed schedule can afford extra passes by avoiding
-selection and regrouping. Our empirical question is whether a partial
-draft reveals enough about the value of the next pass to offset that
-advantage. [Prior work](#1-establish-what-is-new-and-close-the-memory-study)
-already predicts the value of extra computation.
+The first draft starts from the released NCM and a cached next-token
+baseline. It traces the effects of early exits, mean residuals, coupled
+sampling, token editing and CUDA graph replay before introducing
+selection. [Prior work](#1-establish-what-is-new-and-close-the-memory-study)
+already predicts the value of extra computation. The allocation study
+measures how much of that value survives the cost of grouping drafts.
+The final experiments separate reader judgments, contextual decoding
+and the cost of training larger generators.
+
+The local review PDF built with the official style. The source archive
+compiled independently with identical extracted text. Four figures and
+two generated tables reproduced byte for byte from an isolated copy of
+the recorded inputs. The final milestone remains open for author and
+study documentation, final evidence checks and submission materials.
 
 Use the [Manusights guide](https://manusights.com/blog/journal-of-machine-learning-research-submission-guide)
 to check each claim against the evidence. The journal's [review criteria](https://jmlr.org/reviewer-guide.html)
@@ -268,6 +291,8 @@ govern our assessment of significance and scope.
 
 | Finding | Evidence and alternative tested | Limit on the claim |
 |---|---|---|
+| A shorter path can save time while losing variety. | The [direct decoding comparison](TINYSTORIES.md#direct-decoding-results) includes SNCM and cached GPT-Neo. The calibration experiment includes the original graph sampler. | Training, size and sampling differ. Neither session measures speed at equal reader quality. |
+| Penalties for unlikely neighbors remove many immediate repeats. | [Fixed allocation](TINYSTORIES.md#selector-and-decoder-results) on 30,720 drafts reduced the repeat rate by 62.3%. | Diversity fell. This decoder has no audited reader comparison. |
 | Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
 | The benefit depends on which batch sizes the control can use. | The [three-budget study](TINYSTORIES.md#refinement-budget-results) passed all eight contrasts predicting the largest advantage over fixed schedules at 12 of 16. | Five comparisons at 4 or 8 were inconclusive against the expanded menu of controls. The timing pattern may depend on hardware. |
 | Concentrating refinement can lower loss at the same mean time. | The [executed schedules](TINYSTORIES.md#scheduled-refinement-results) beat always refining eight on both checkpoints under both scorers. | Tail latency rose about 7%. Two of 12 comparisons were inconclusive against the expanded TinyStories control. |
@@ -282,14 +307,12 @@ favored predicting gain by 0.430 ROUGE-L points over predicted hardest
 and 0.094 over easiest. Both paired intervals excluded zero. The second
 lower bound was only 0.009. The replay cannot establish a latency advantage.
 
-Draft the methods and main table now. Include failures, fitting costs and
-limitations. Report reader judgments, summary metrics and language-model
-scores separately. Before submission, reproduce every headline table and figure from a
+Before submission, reproduce every headline table and figure from a
 clean checkout. Release permitted inputs and aggregate results, keeping
-reader keys and individual responses private. Review the [submission
-requirements](#compute-and-submission) and narrow any claim that lacks
-support. If the only finding remains a small loss reduction on two
-checkpoints, reassess the paper's broader contribution before submitting.
+reader keys and individual responses private. Verify the study records,
+author list, contact information, funding and conflicts. Review the
+[submission requirements](#compute-and-submission), finalize the separate
+cover letter and reconcile all public descriptions with the final text.
 
 ## Study record and protocols
 
@@ -694,9 +717,7 @@ for consistent claims, including which results are exploratory.
 * Use the [official LaTeX style](https://jmlr.org/format/authors-guide.html)
   unchanged. Inspect the PDF for corresponding author name, postal and
   email addresses, running title of at most 50 characters, five keywords
-  and abstract of at most 200 words. Keep the upload below 5 MB. Include
-  appendices in page counts. Review may slow above 35 pages and the cover
-  letter must justify more than 50.
+  and abstract of at most 200 words. Keep the upload below 5 MB.
 * Confirm author order and consent. Check for earlier author publications
   with substantial overlap. Where applicable, cite and attach the earlier
   paper and explain the new contribution. Avoid simultaneous submission.

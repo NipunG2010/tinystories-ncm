@@ -1,18 +1,22 @@
 # TinyStories NCM
 
-We study **adaptive refinement for text generation**. If a model has
-time to refine only eight of sixteen drafts, which eight should it choose?
+We study **how to make next-concept text generation faster and what
+changes in the stories it produces**. Which stages can we skip? Can
+we repair the resulting text? If there is time to refine only eight
+of sixteen drafts, which eight should we choose?
 
 [Next Concept Models (NCMs)](https://github.com/HazyResearch/ncm) start
 with a rough representation of a whole passage and add detail in stages
 before decoding it into text. Each stage costs time, and some drafts
 benefit much more than others.
 
-Our **selector** predicts how much an extra pass will help each draft
+We test early exits, parallel editing, CUDA graph replay and contextual
+token choices. Our **selector** predicts how much an extra pass will help each draft
 and sends the most promising ones through that pass. We train only the
 selector in these comparisons, keeping the [released NCM weights](https://huggingface.co/hazyresearch/ncm-checkpoints)
-fixed. A separate [training pilot](TINYSTORIES.md#two-t4-training-protocol)
-tests how much memory and time dense 1B and 2B generators need on two T4s.
+fixed. A separate [training pilot](TINYSTORIES.md#two-t4-training-results)
+measures the memory and time needed for the first 512 updates of dense
+1B and 2B generators on two T4s.
 This repository contains the PyTorch implementation, benchmark
 scripts and measurements from TinyStories, the One Billion Word Benchmark
 (LM1B) and XSum news summarization.
@@ -20,6 +24,21 @@ scripts and measurements from TinyStories, the One Billion Word Benchmark
 [Main results](#main-results) · [Reproduce on CPU](#reproduce-on-cpu) · [Code](#code-guide) · [Research log](TINYSTORIES.md) · [Research plan](JMLR_PLAN.md)
 
 ## Main results
+
+**Generation speed.** With warmed batches of 16 on an NVIDIA T4, a
+shortened, edited system generated 13,083 words/s versus 6,207 for the
+original NCM with graph replay. It also produced less varied phrasing.
+The [comparison](TINYSTORIES.md#calibration-results) changed several
+sampling and decoding choices together. It does not establish a speedup
+at equal story quality.
+
+**Training larger models.** The [1B and 2B runs](TINYSTORIES.md#two-t4-training-results)
+both passed the checkpoint audit. Peak allocated memory on the busier
+card was 4.52 GiB and 8.65 GiB, respectively. At 512 updates, 2B
+achieved slightly lower validation loss on concept targets and took
+76% more update time. We have yet to test their generated text.
+
+**Refinement allocation.** The experiments below use unedited drafts.
 
 Across **16,640 held-out drafts**, the selector reduced average passage
 loss at nearly the same generation time as three alternatives. We compared
