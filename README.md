@@ -10,8 +10,10 @@ benefit much more than others.
 
 Our **selector** predicts how much an extra pass will help each draft
 and sends the most promising ones through that pass. We train only the
-selector, keeping the [released NCM weights](https://huggingface.co/hazyresearch/ncm-checkpoints)
-fixed. This repository contains the PyTorch implementation, benchmark
+selector in these comparisons, keeping the [released NCM weights](https://huggingface.co/hazyresearch/ncm-checkpoints)
+fixed. A separate [training pilot](TINYSTORIES.md#two-t4-training-protocol)
+tests how much memory and time dense 1B and 2B generators need on two T4s.
+This repository contains the PyTorch implementation, benchmark
 scripts and measurements from TinyStories, the One Billion Word Benchmark
 (LM1B) and XSum news summarization.
 

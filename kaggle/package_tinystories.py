@@ -39,6 +39,7 @@ study.add_argument("--medium-scale", action="store_true", help="Compare nested 4
 study.add_argument("--budgets", action="store_true", help="Time frozen selectors at 4, 8 and 12 refinements")
 study.add_argument("--schedules", action="store_true", help="Execute calibrated schedules and test contextual decoding")
 study.add_argument("--retarget", action="store_true", help="Learn refinement gains under contextual decoding")
+study.add_argument("--scale", action="store_true", help="Train 1B and 2B generators across both T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
@@ -60,7 +61,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.xsum:
+if args.scale:
+    runner = "scale"
+elif args.xsum:
     runner = "xsum"
 elif args.rescore:
     runner = "rescore"
@@ -98,6 +101,8 @@ out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
+    if args.scale:
+        files.extend(["kaggle/residual.py", "kaggle/refinement.py"])
     if args.xsum:
         files.extend(["kaggle/xsum_timing.py", "kaggle/transfer.py", "kaggle/transfer_timing.py",
                       "kaggle/gain.py", "tests/check_xsum.py", "runtime/config/eval/xsum.yaml",
@@ -187,8 +192,15 @@ run([['xsum_timing.py', '/tmp', '--prepare', str(i)] for i in range(2)])
 for i in range(2):
     shutil.copyfile(f'/tmp/preflight{i}.json', f'/tmp/worker{i}/preflight.json')
 """
-script += "run(COMMANDS)\n"
-if runner != "grok":
+if args.scale:
+    title = "TinyStories NCM Scale"
+    commands = []
+    script += """subprocess.check_call([sys.executable, '-u', '/tmp/study/kaggle/scale.py'],
+    env=dict(os.environ, HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='120', OMP_NUM_THREADS='2'))
+"""
+else:
+    script += "run(COMMANDS)\n"
+if runner not in ("grok", "scale"):
     title = "TinyStories NCM " + name.replace("-", " ").title()
     extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
                                              or args.edits_pilot))]
@@ -238,7 +250,7 @@ if runner != "grok":
     if args.gain_repeat:
         # Both generation processes must exit and release their T4 memory first.
         script += "run([['judge.py', f'/tmp/worker{i}', str(i)] for i in range(2)])\n"
-else:
+elif runner == "grok":
     title = "TinyStories NCM Long Training"
     commands = [["grok.py", "train"+count, "0.5", count, "100000", "19800"]
                 for count in ("512", "4096")]

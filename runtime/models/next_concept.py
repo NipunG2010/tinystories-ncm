@@ -439,6 +439,16 @@ class NextConceptTransformer(Transformer):
         pos = (last[:, None] - offs[None, :]).clamp(min=0, max=P - 1)
         return x.gather(1, pos[:, :, None].expand(-1, -1, x.shape[-1]))
 
+    def _run_blocks(self, x, attn_mask, rope):
+        if self.use_flex_attention:
+            block_mask = self._get_flex_block_mask(x.device)
+            for block in self.transformer.blocks:
+                x = block(x, rope_cos_sin=rope, block_mask=block_mask)
+        else:
+            for block in self.transformer.blocks:
+                x = block(x, attn_mask=attn_mask, rope_cos_sin=rope)
+        return x
+
     def _run_stack(self, prefix_emb, x, prefix_pad_mask=None):
         x = torch.cat([prefix_emb, x], dim=1)
 
@@ -448,14 +458,7 @@ class NextConceptTransformer(Transformer):
                 prefix_pad_mask, x.shape[1], attn_mask.dtype, x.device)
 
         rope = (self.rope_cos, self.rope_sin) if self.use_rope else None
-        if self.use_flex_attention:
-            block_mask = self._get_flex_block_mask(x.device)
-            for block in self.transformer.blocks:
-                x = block(x, rope_cos_sin=rope, block_mask=block_mask)
-        else:
-            for block in self.transformer.blocks:
-                x = block(x, attn_mask=attn_mask, rope_cos_sin=rope)
-        x = self.transformer.ln_f(x)
+        x = self.transformer.ln_f(self._run_blocks(x, attn_mask, rope))
 
         x_target = x[:, self.prefix_len:, :]
         logits_list = []

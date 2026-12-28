@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 28 [two-T4 training protocol](#two-t4-training-protocol).**
+We will test whether two T4s can train dense 1B and 2B generators on
+the same TinyStories windows. These short runs measure training cost
+and early learning. The frozen-checkpoint studies remain separate.
+
 **December 28 [selector and decoder results](#selector-and-decoder-results).**
 On 30,720 fresh drafts, penalizing unlikely neighbors recovered 38% of
 the phrase diversity lost under full context and cut the repeat rate
@@ -2114,6 +2119,66 @@ The [aggregate audit](results/tinystories/schedules-v1/analysis.json)
 includes the descriptive endpoints and word throughput. Run
 `python reproduction/schedule_table.py --check` to reproduce both
 decisions from [batch measurements](reproduction/README.md#scheduled-refinement-and-contextual-decoding).
+
+### Two T4 training protocol
+
+**December 28, before training.** [Scale v1](kaggle/scale.py) tests
+memory feasibility, throughput and early validation loss. Train both
+generators from random initialization, one at a time, across two T4s.
+Keep the same frozen 36.43M-parameter TinyStories codec, raw EOS prefix,
+12 levels and tied codebook heads. Predict levels 2 through 12 from
+the coarser ground-truth codes. Each 128-token window supplies 640
+targets. Average cross-entropy in nats per target, without text scorers
+or adaptive routing.
+
+| Generator | Layers | Width | Heads | Trainable parameters | FP32 weights and gradients on T4 0 / 1 |
+|---|---:|---:|---:|---:|---:|
+| 1B | 35 | 1,536 | 24 | 998,707,083 | 3.91 / 4.08 GB |
+| 2B | 40 | 2,048 | 32 | 2,023,801,867 | 8.13 / 8.06 GB |
+
+The last column excludes the codec, moments, live activations, caches
+and workspace. The first 18 or 20 blocks run on T4 1 and the remaining
+blocks on T4 0, which also holds the input and output layers. Recompute
+block activations on backward. These stages execute in sequence. Use
+FP16 autocast, dynamic loss scaling and FP32 parameter updates.
+
+Use [deduplicated training starts](kaggle/residual.py) in the existing
+39551 permutation after reserving 512 development windows and excluding
+validation matches. Use the first 4,096 training windows and sample 128
+full first windows from validation without replacement (seed 151000).
+Use the same order and record both window hashes for each size. Reset
+the model seed to 151002 after the kernel benchmark (151001).
+
+Train for up to 512 updates of eight windows, two microbatches of four.
+Use row and column second moments for matrices, dense moments for
+vectors and scalars, mixing weight `t^(-0.8)`, unit RMS clipping per
+tensor and a linear 32-step warmup to an absolute 0.0001 learning rate.
+Check a reduced FP32 split model against the unsplit model on both
+devices, including all gradients. Compare a fused CUDA C++ normalization
+kernel against the eager tensor expression on each device. Require
+agreement within 0.00002 relative and 0.000001 absolute tolerance.
+Time six alternating groups of 20 calls on one representative matrix.
+Use the fused version only if its median is lower. This comparison
+measures one operation, not end-to-end acceleration.
+
+Record validation loss at initialization, steps 1, 8, 32, every 64 steps
+and the last completed step. Time synchronized updates including encoding
+and retries. Exclude the first eight, evaluation and file writes from
+throughput. Report text tokens and concept targets separately, peak
+allocated and reserved bytes per GPU and skipped updates. The first
+stage stops by 5,400 seconds and the second by 12,300 seconds from
+script start, checked between updates. Cap the private Kaggle session
+at four hours. Save each final model and optimizer state if disk permits.
+
+Count feasibility at each size only after all 512 updates, finite losses,
+matching data and an audited checkpoint. Compare early loss at identical
+update counts. A loss decrease is an early learning signal. These short
+runs cannot establish converged quality, reader preference, a scaling law
+or superiority to an autoregressive Transformer.
+
+Run `python tests/check_scale.py` with the public codec and validation
+split available, then `python kaggle/package_tinystories.py --scale`.
+Use one process with both GPUs visible.
 
 ### Selector and decoder protocol
 
