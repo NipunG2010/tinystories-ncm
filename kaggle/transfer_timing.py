@@ -165,25 +165,33 @@ def draft_hash(codes):
     return hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
 
 
-def training_pairs(runtime, worker, seeds, reference=None):
-    """Generate both targets on disjoint fit seeds, outside the timing session."""
-    direct, refined, features, hashes = [], [], [], []
+def training_pairs(runtime, worker, seeds, reference=None, *, alternate_picker=None):
+    """Label direct and refined branches, optionally decoding the same logits twice."""
+    pickers = {"": runtime.pick_tokens}
+    if alternate_picker is not None:
+        pickers["alternate_"] = alternate_picker
+    pairs = {prefix+branch: [] for prefix in pickers for branch in ("direct", "refined")}
+    features, hashes = [], []
     for i, seed in enumerate(seeds):
         torch.manual_seed(seed)
         codes, z, entropy = draft(runtime, initial_codes(runtime), 8, "entropy")
         hashes.append(draft_hash(codes))
         features.append(g.features(z, entropy).cpu().numpy())
         full = refine(runtime.model, runtime.tokenizer.vqvae, runtime.eos, z, 11, "mean")
-        for rows, latent in ((direct, z), (refined, full)):
-            ids = runtime.pick_tokens(runtime.decoder(latent)).tolist()
-            rows.extend(dict(seed=seed, index=j, text=runtime.decode(row)) for j, row in enumerate(ids))
+        for branch, latent in (("direct", z), ("refined", full)):
+            logits = runtime.decoder(latent)
+            for prefix, pick in pickers.items():
+                rows = pairs[prefix+branch]
+                rows.extend(dict(seed=seed, index=j, text=runtime.decode(row))
+                            for j, row in enumerate(pick(logits).tolist()))
+            del logits
         if (i+1) % 128 == 0:
             print(worker, "training batches", i+1, flush=True)
     if reference is None:
         reference = ts.load_transformer("openai-community/gpt2", "cuda")
-    for rows in (direct, refined):
+    for rows in pairs.values():
         ts.score_rows(rows, "cuda", reference)
-    return np.concatenate(features), dict(seeds=seeds, hashes=hashes, direct=direct, refined=refined)
+    return np.concatenate(features), dict(seeds=seeds, hashes=hashes, **pairs)
 
 
 def train(runtime, worker, out, seeds):

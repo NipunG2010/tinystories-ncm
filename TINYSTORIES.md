@@ -6,6 +6,12 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 28 [selector and decoder protocol](#selector-and-decoder-protocol).**
+If a decoder can repair weak drafts cheaply, the best drafts to refine
+may change. We will train two selectors on the same drafts to test this
+and separately check whether a smaller change to decoding preserves
+more phrase variety.
+
 **December 28 [decoder test](#contextual-decoder-gpu-results).**
 On 26,880 TinyStories drafts, contextual decoding cut the rate of
 immediate word repeats by 71.7% at 0.49% extra generation time.
@@ -2108,6 +2114,82 @@ The [aggregate audit](results/tinystories/schedules-v1/analysis.json)
 includes the descriptive endpoints and word throughput. Run
 `python reproduction/schedule_table.py --check` to reproduce both
 decisions from [batch measurements](reproduction/README.md#scheduled-refinement-and-contextual-decoding).
+
+### Selector and decoder protocol
+
+**December 28, before generation.** The [contextual decoder](#contextual-decoder-gpu-results)
+improved predictability but reduced the fraction of distinct word
+triples. On the earlier CPU test it helped skipped drafts more than
+refined drafts. That comparison confounds draft selection and refinement.
+In [this experiment](kaggle/retarget.py) we observe both paths for
+every training draft and compute both decoders' labels from the same
+logits. We keep the released TinyStories generator frozen in FP32.
+
+| Stage | T4 0 seeds | T4 1 seeds | Batches of 16 per T4 |
+|---|---|---|---:|
+| Fit | 140000–141023 | 142000–143023 | 1,024 |
+| Calibration | 144000–144119 | 145000–145119 | 120 |
+| Test | 146000–146959 | 148000–148959 | 960 |
+| Verification and warmups | 150000, 150002, 150006 | 150001, 150003, 150007 | Separate |
+
+**Selector test.** On each T4 fit two ridge regressions on the same
+16,384 feature rows. The target is direct minus refined GPT-2 passage
+loss, computed with either ordinary decoding (`plainfit`) or the full
+contextual decoder (`gain12_8`). Use the same 1,153 features, scaling
+and penalties as in the [original fit](kaggle/gain.py). At test time
+both choose eight rows for a level-12 mean pass and both use full
+contextual decoding. Also run the previous 4,096-pair selector
+(`frozen`), random eight, entropy eight, direct and full refinement.
+Use the [15-policy calibration and execution rules](#scheduled-refinement-protocol)
+with the new contextual fit and decoder for the fixed, expanded and
+variable schedules. The permutations use seeds 150004 and 150005.
+All three schedules execute on the new batches. No test loss enters
+training, calibration or branch choice.
+
+The primary comparison is against the ordinary-label fit. Require
+positive lower 95% bounds on the decrease in mean passage loss under
+both GPT-2 and Pythia-410M and a mean generation time ratio in
+[0.98, 1.02] on each T4. Separately apply that rule jointly against
+the frozen, random, entropy, fixed and expanded controls. Report
+the variable schedule and both whole-batch endpoints descriptively.
+Report how often the two fitted selectors disagree.
+
+**Decoder test.** The other two arms use the contextual fit's routing
+with either ordinary decoding or a table that sets every positive
+compatibility score to zero (`penalty`). This penalizes unlikely
+neighbors without rewarding common ones. Keep the same training
+prefix, weight, eight candidates and even/odd sweep. On the 64 CPU
+development drafts, ordinary, full and penalty decoding produced
+178, 49 and 60 immediate repeats and 4,074, 4,020 and 4,032 distinct
+word triples respectively. This exploratory choice also considered
+weights 0.5 and 0.75 and positive score caps of 1 and 2.
+
+Require higher pooled Distinct-3 than full context on the first 80
+words of the same eligible passages across the three arms, at least
+60% lower pooled space-separated repeat rate than ordinary and at most
+5% extra mean time versus ordinary per T4. Require positive lower 95%
+bounds under both scorers for ordinary minus full loss and for
+`0.2 × ordinary + 0.8 × full − penalty` loss. The latter tests retention
+of at least 80% of the predictability gain. Report the full diversity
+gap even if these criteria pass.
+
+**Analysis.** Rotate all 12 arms equally in each position, reversing
+the order on T4 1. Include sampling through text conversion in timing.
+Exclude fitting, verification and scoring. Verify hashes, fitted
+coefficients, branch choices, protected positions and the ordinary
+outputs of the decoder arms. Use actual timed texts, report branch
+mismatches and require complete scores on 30,720 test drafts. Pool
+devices equally and resample paired batches within device and joint
+schedule branches, retaining counts. Use 10,000 draws with NumPy seed
+150008 and marginal percentile intervals conditional on both fits
+and calibrations. GPT-2 uses the 128-token limit and Pythia scores
+full passages. These are automatic comparisons. The separate reader
+study keeps its original decoder, selector and assignments.
+
+Run `python tests/check_retarget.py` before packaging with
+`python kaggle/package_tinystories.py --retarget`. Extract each private
+archive into `RUN/worker0` or `RUN/worker1` and run
+`python tests/check_retarget.py RUN` to audit and summarize the results.
 
 ### LM1B medium training size protocol
 

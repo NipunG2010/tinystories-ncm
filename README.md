@@ -59,6 +59,11 @@ GPT-2 and Pythia loss fell by 0.244 and 0.243 nats/token. The share of
 distinct word triples fell from 31.84% to 30.05%. The generator and
 refinement choices stayed fixed.
 
+The [next experiment](TINYSTORIES.md#selector-and-decoder-protocol)
+asks whether the selector should learn from passages scored after
+contextual decoding. It also tests whether penalizing unlikely token
+pairs without rewarding common ones preserves more phrase variety.
+
 Whether readers find the stories easier to follow remains open. The
 [12-reader pilot](READER_PILOT_V2.md) checks that readers can rate story
 continuity and wording separately. Recruitment for the [360-reader

@@ -45,10 +45,10 @@ def calibrate(groups):
     return mixes
 
 
-def assignments(worker, mixes):
+def assignments(worker, mixes, *, plan=None, permutation=PERMUTATION):
     """Share a permutation so similar mixtures pay for extra work on similar batches."""
-    seeds = TEST[worker].seeds(worker)
-    order = np.random.default_rng(PERMUTATION+worker).permutation(len(seeds))
+    seeds = (plan or TEST[worker]).seeds(worker)
+    order = np.random.default_rng(permutation+worker).permutation(len(seeds))
     result = {}
     for label in MIXES:
         mix = mixes[label]
