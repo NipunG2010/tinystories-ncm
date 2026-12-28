@@ -10,6 +10,8 @@ import torch
 from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kaggle"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import analyze_level_balance as analysis
 import level_balance as b
 from level_balance import s, ts
 
@@ -25,6 +27,23 @@ def losses():
                    for z, t in zip(x.split(widths, 1), y.split(widths, 1), strict=True)) / 3
     torch.testing.assert_close(parts.mean(), expected)
     torch.testing.assert_close(torch.autograd.grad(expected, x)[0], torch.autograd.grad(parts.mean(), x)[0])
+
+
+def screening():
+    def arm(nll, repeated=False):
+        rows = [dict(text="a a a a" if repeated else f"a b c {chr(100+i)}",
+                     nll=nll, words=4, adjacent_repeats=3 if repeated else 0,
+                     scored_tokens=3) for i in range(16)] * 2
+        table = analysis.batches(rows)
+        return dict(**analysis.text_metrics(table.mean(0)), coverage=1., batches=table,
+                    early=np.array([nll, nll+1]))
+
+    control = arm(9.)
+    assert not analysis.contrast(control, control)["passes_screen"]
+    assert analysis.contrast(control, arm(8.))["passes_screen"]
+    bad = analysis.contrast(control, arm(7., repeated=True))
+    assert bad["criteria"]["gpt2"] and not bad["criteria"]["repetition"]
+    assert not bad["criteria"]["diversity"] and not bad["passes_screen"]
 
 
 def fork():
@@ -87,4 +106,5 @@ if __name__ == "__main__":
     torch.manual_seed(592)
     torch.set_num_threads(3)
     losses()
+    screening()
     fork()

@@ -2319,6 +2319,16 @@ script attaches the Scale v1 output. Stop training after 11,700 seconds
 from script start and allow up to 13,500 seconds for the session.
 An incomplete branch leaves the comparison open.
 
+With both worker folders under the same output directory, run
+`python -I tests/analyze_level_balance.py OUTPUT_DIRECTORY`. The script
+checks the input hashes recorded by the workers, sample order, paired
+roots and the number of completed updates. It recomputes lexical counts
+from the text, including repeats across punctuation for this test,
+and uses the recorded GPT-2 scores and per-level losses for the paired
+intervals. Distinct-3 is the mean of the 64 within-batch fractions.
+The output describes the statistical criteria only. It leaves
+verification of the checkpoint tensors to a separate audit.
+
 ### Selector and decoder protocol
 
 **December 28, before generation.** The [contextual decoder](#contextual-decoder-gpu-results)
