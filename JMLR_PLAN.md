@@ -82,6 +82,12 @@ update counts, 2B finished 0.04582 nats per concept target below 1B
 and took 76% longer. At similar elapsed times 1B had lower loss.
 This feasibility study adds no evidence about generated text.
 
+**Training objective.** The [next test](TINYSTORIES.md#weighting-the-hierarchy)
+uses two copies of the same 1B checkpoint to isolate how much weight
+the early levels receive. Evaluate both held-out code prediction and
+free generation. Require paired training records, saved states and text
+checks before drawing conclusions.
+
 **Open questions.** How does the [contextual decoder](TINYSTORIES.md#contextual-decoder-gpu-results)
 affect story continuity and wording? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.

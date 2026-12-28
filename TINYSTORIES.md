@@ -6,6 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 29 [training objective protocol](#weighting-the-hierarchy).**
+The last four levels supply 404 of 640 targets. We will test whether
+giving each predicted level the same weight improves the early decisions
+and the text sampled from the 1B generator.
+
 **December 29 [two-T4 training results](#two-t4-training-results).**
 Both dense generators completed 512 updates on identical windows.
 The 2B generator used 76% more update time and finished 0.046 nats
@@ -2248,6 +2253,71 @@ window hashes from the repository root, run
 `python -I tests/audit_scale.py results/tinystories/scale-v1 --reports-only`.
 The full audit requires PyTorch and the two private checkpoint files
 beside their corresponding logs. Omit `--reports-only` to rerun it.
+
+### Weighting the hierarchy
+
+**December 29, before the paired run.** A TinyStories window has one
+supplied root code followed by 11 predicted levels. Treating every code
+equally assigns the first four predicted levels only 80/640 of the loss
+and the last four 404/640. Earlier decisions also affect the inputs to
+every later level at generation time. Does shifting training weight toward
+them help when the model must generate its own inputs?
+
+A local inspection of the 1B pilot motivated this test. On six of the
+original validation windows the first predicted level scored 7.418 nats
+per code against the correct targets and 7.419 after rotating the targets
+by one story. Three sampled texts contained repeated words or broken
+sentences. These observations motivated the design and are excluded
+from the comparison below.
+
+**One controlled change.** Fork the audited 1B weights, optimizer moments,
+update index and loss scaler at step 512. Use one T4 per branch. For level
+widths $m_j$ and mean cross-entropies $L_j$, minimize either
+$\sum_j m_j L_j / 640$ (control) or $\sum_j L_j / 11$ (equal levels).
+Both branches see the same 16,384 additional distinct windows in the same
+order, eight per update, ending at 2,560 updates and 2,621,440 total text
+tokens per branch. Recheck the training prefix, codec revision, checkpoint
+hashes and validation losses before continuing. Moving from two devices
+to one changes the dropout streams. Reseed both branches by absolute
+update and report any numerical retries. Do not claim exact continuation
+of the two-device random sequence.
+
+**Prediction test.** Draw 1,024 distinct complete first windows from the
+validation file with seed 152100, excluding all training windows and the
+original validation panel. The primary mechanism check is mean cross-entropy
+over the first 80 predicted codes, weighted by width. Report the other
+levels, the original per-code loss and the loss when rotating target
+stories within groups of four. The latter checks sensitivity to which
+story provided the coarser codes. It cannot measure free generation.
+
+**Generation test.** Sample 64 batches of 16 with seeds 152101 through
+152164. Pair root codes across NCM models. Use all levels, unfiltered
+sampling at temperature one, a fixed codec and greedy token decoding.
+No edits or routing. Measure aggregate GPT-2 negative log likelihood
+per scored token, truncated at 128 GPT-2 tokens per story. Track unscored
+texts, mean word count, immediate repeats per adjacent word pair and
+the fraction of distinct word triples within each batch. Triples never
+cross story boundaries. Also sample the two original pilot checkpoints,
+released NCM and GPT-Neo and score the held-out stories. Their training
+histories differ. Only the two continued 1B models isolate weighting.
+
+**Decision.** Compare equal levels minus control. Use 10,000 paired
+bootstrap draws (seed 152099), resampling groups of four validation
+windows for prediction and whole batches for generation. Report central
+95% intervals. Advance this objective only if both primary loss intervals
+lie below zero, the lower bound for distinct triples exceeds −1 percentage
+point, the upper bound for repeats is below +0.5 point, at least 99% of
+texts are scoreable in each arm and the mean word count ratio is between
+0.95 and 1.05. These are screening tolerances, not human quality
+thresholds. Check both complete logs, matched inputs and saved states
+before interpreting results. One training pair cannot measure variation
+across initializations.
+
+Run `python tests/check_level_balance.py` and
+`python kaggle/package_tinystories.py --level-balance`. The private
+script attaches the Scale v1 output. Stop training after 11,700 seconds
+from script start and allow up to 13,500 seconds for the session.
+An incomplete branch leaves the comparison open.
 
 ### Selector and decoder protocol
 

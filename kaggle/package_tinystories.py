@@ -40,6 +40,7 @@ study.add_argument("--budgets", action="store_true", help="Time frozen selectors
 study.add_argument("--schedules", action="store_true", help="Execute calibrated schedules and test contextual decoding")
 study.add_argument("--retarget", action="store_true", help="Learn refinement gains under contextual decoding")
 study.add_argument("--scale", action="store_true", help="Train 1B and 2B generators across both T4s")
+study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
 study.add_argument("--preference", action="store_true", help="Fit a preference selector on saved gain-repeat drafts")
@@ -61,7 +62,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.scale:
+if args.level_balance:
+    runner = "level_balance"
+elif args.scale:
     runner = "scale"
 elif args.xsum:
     runner = "xsum"
@@ -101,8 +104,10 @@ out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
-    if args.scale:
+    if args.scale or args.level_balance:
         files.extend(["kaggle/residual.py", "kaggle/refinement.py"])
+    if args.level_balance:
+        files.extend(["kaggle/scale.py", "results/tinystories/scale-v1/audit.json"])
     if args.xsum:
         files.extend(["kaggle/xsum_timing.py", "kaggle/transfer.py", "kaggle/transfer_timing.py",
                       "kaggle/gain.py", "tests/check_xsum.py", "runtime/config/eval/xsum.yaml",
@@ -192,7 +197,12 @@ run([['xsum_timing.py', '/tmp', '--prepare', str(i)] for i in range(2)])
 for i in range(2):
     shutil.copyfile(f'/tmp/preflight{i}.json', f'/tmp/worker{i}/preflight.json')
 """
-if args.scale:
+if args.level_balance:
+    title = "TinyStories NCM Level Balance"
+    commands = [["level_balance.py", str(i)] for i in range(2)]
+    script = "import os, time\nos.environ['NCM_DEADLINE'] = str(time.monotonic() + 11700)\n" + script
+    script += "run(COMMANDS)\n"
+elif args.scale:
     title = "TinyStories NCM Scale"
     commands = []
     script += """subprocess.check_call([sys.executable, '-u', '/tmp/study/kaggle/scale.py'],
@@ -200,7 +210,7 @@ if args.scale:
 """
 else:
     script += "run(COMMANDS)\n"
-if runner not in ("grok", "scale"):
+if runner not in ("grok", "scale", "level_balance"):
     title = "TinyStories NCM " + name.replace("-", " ").title()
     extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
                                              or args.edits_pilot))]
@@ -268,4 +278,6 @@ if args.rescore:
     metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-transfer-gain"]
 if args.preference:
     metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-gain-repeat"]
+if args.level_balance:
+    metadata["kernel_sources"] = ["nipung2010/tinystories-ncm-scale"]
 (out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))

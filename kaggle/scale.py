@@ -148,23 +148,44 @@ def encode(codec, tokens):
     return torch.cat((prefix, x), 1), y
 
 
-def get_windows():
+def get_windows(steps=STEPS):
     train, _, order = training_data(0)
     path = ts.fetch("hazyresearch/ncm-datasets", "tinystories/valid_bpe_8192.bin")
     valid = np.memmap(path, mode="r", dtype="<u2")
     val = np.random.default_rng(SEED).choice(story_starts(valid, 0), 128, replace=False)
     def take(data, ids):
         return data[ids[:, None] + np.arange(ts.LENGTH)].copy()
-    a, b = take(train, order[:STEPS*BATCH]), take(valid, val)
-    if max(a.max(), b.max()) >= 8192 or set(map(bytes, a)) & set(map(bytes, b)):
+    a, b = take(train, order[:steps*BATCH]), take(valid, val)
+    if len(a) != steps*BATCH or max(a.max(), b.max()) >= 8192 or set(map(bytes, a)) & set(map(bytes, b)):
         raise ValueError("Invalid vocabulary or split collision")
     return a, b
 
 
-def objective(model, x, y):
+def predict(model, x):
     with torch.autocast("cuda", enabled=x.is_cuda, cache_enabled=False):
-        logits = model(x)
-    return F.cross_entropy(logits.float().flatten(0, 1), y.flatten())
+        return model(x).float()
+
+
+def objective(model, x, y):
+    return F.cross_entropy(predict(model, x).flatten(0, 1), y.flatten())
+
+
+def update_batch(model, codec, opt, scaler, ids, loss_fn=objective):
+    if len(ids) != BATCH:
+        raise ValueError("Expected one full training batch")
+    for attempt in range(9):
+        opt.zero_grad(set_to_none=True)
+        losses = []
+        for v in ids.split(MICRO):
+            loss = loss_fn(model, *encode(codec, v))
+            scaler.scale(loss * (MICRO/BATCH)).backward()
+            losses.append(loss.detach())
+        updated = scaler.step(opt)
+        scaler.update()
+        if updated:
+            opt.zero_grad(set_to_none=True)
+            return torch.stack(losses).mean(), attempt
+    raise ArithmeticError("Repeated nonfinite gradients")
 
 
 def check_partition(codec, ids, first, last):
@@ -206,6 +227,16 @@ def write_report(out, report):
     tmp = out / "metrics.tmp"
     tmp.write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
     tmp.replace(out / "metrics.json")
+
+
+def save_checkpoint(out, model, opt, scaler, done, report):
+    tmp = out / "checkpoint.tmp"
+    torch.save(dict(model=model.state_dict(), config=OmegaConf.to_container(model.config),
+                    optimizer=opt.state_dict(), scaler=scaler.state_dict(), updates=done,
+                    rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state_all(),
+                    windows_sha256=report["windows_sha256"]), tmp)
+    tmp.replace(out / "checkpoint.pt")
+    report["checkpoint_bytes"] = (out / "checkpoint.pt").stat().st_size
 
 
 def train(size, out, codec, windows, deadline):
@@ -257,24 +288,11 @@ def train(size, out, codec, windows, deadline):
             break
         sync()
         start = time.monotonic()
-        for attempt in range(9):
-            opt.zero_grad(set_to_none=True)
-            losses = []
-            for v in ids.split(MICRO):
-                loss = objective(model, *encode(codec, v))
-                scaler.scale(loss * (MICRO/BATCH)).backward()
-                losses.append(loss.detach())
-            updated = scaler.step(opt)
-            scaler.update()
-            if updated:
-                break
-            report["skipped"] += 1
-        else:
-            raise ArithmeticError("Repeated nonfinite gradients")
-        opt.zero_grad(set_to_none=True)
+        loss, skipped = update_batch(model, codec, opt, scaler, ids)
+        report["skipped"] += skipped
         sync()
         seconds = time.monotonic()-start
-        ce = torch.stack(losses).mean().item()
+        ce = loss.item()
         if not math.isfinite(ce):
             raise ArithmeticError("Nonfinite training loss")
         report["updates"].append([step, ce, seconds, scaler.get_scale()])
@@ -291,13 +309,7 @@ def train(size, out, codec, windows, deadline):
         report["concept_targets_per_second"] = len(times)*BATCH*640 / sum(times)
     # The on-disk state keeps FP32 weights, optimizer, RNG and the next batch index.
     if shutil.disk_usage(out).free >= count*4 + 512*1024**2:
-        tmp = out / "checkpoint.tmp"
-        torch.save(dict(model=model.state_dict(), config=OmegaConf.to_container(cfg),
-                        optimizer=opt.state_dict(), scaler=scaler.state_dict(), updates=done,
-                        rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state_all(),
-                        windows_sha256=report["windows_sha256"]), tmp)
-        tmp.replace(out / "checkpoint.pt")
-        report["checkpoint_bytes"] = (out / "checkpoint.pt").stat().st_size
+        save_checkpoint(out, model, opt, scaler, done, report)
     report["status"] = "complete" if done == STEPS else "time_limit"
     write_report(out, report)
     print(size, done, report["status"], "text tokens/s", report.get("text_tokens_per_second"), flush=True)

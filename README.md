@@ -36,7 +36,9 @@ at equal story quality.
 both passed the checkpoint audit. Peak allocated memory on the busier
 card was 4.52 GiB and 8.65 GiB, respectively. At 512 updates, 2B
 achieved slightly lower validation loss on concept targets and took
-76% more update time. We have yet to test their generated text.
+76% more update time. The [follow-up experiment](TINYSTORIES.md#weighting-the-hierarchy)
+compares two ways to train the 1B generator and measures the text it
+produces when it has to predict its own coarse codes.
 
 **Refinement allocation.** The experiments below use unedited drafts.
 
