@@ -6,11 +6,11 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 28 [selector and decoder protocol](#selector-and-decoder-protocol).**
-If a decoder can repair weak drafts cheaply, the best drafts to refine
-may change. We will train two selectors on the same drafts to test this
-and separately check whether a smaller change to decoding preserves
-more phrase variety.
+**December 28 [selector and decoder results](#selector-and-decoder-results).**
+On 30,720 fresh drafts, penalizing unlikely neighbors recovered 38% of
+the phrase diversity lost under full context and cut the repeat rate
+by 62.3% versus ordinary decoding. The decoder passed. The advantage of
+retraining the selector remained inconclusive under Pythia.
 
 **December 28 [decoder test](#contextual-decoder-gpu-results).**
 On 26,880 TinyStories drafts, contextual decoding cut the rate of
@@ -2190,6 +2190,63 @@ Run `python tests/check_retarget.py` before packaging with
 `python kaggle/package_tinystories.py --retarget`. Extract each private
 archive into `RUN/worker0` or `RUN/worker1` and run
 `python tests/check_retarget.py RUN` to audit and summarize the results.
+
+### Selector and decoder results
+
+**December 28.** [Retarget v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-retarget)
+ran on two T4s in FP32. The [protocol](#selector-and-decoder-protocol)
+was fixed in `e135612`. Each device supplied 16,384 paired training
+drafts, 1,920 calibration drafts and 15,360 test drafts. The two fits
+disagreed on 3,574 of 30,720 decisions (11.63%). The table gives
+control minus contextual-fit loss in nats per token with 95% intervals.
+All 12 device-level timing ratios were within 2% of parity.
+
+| Control, all with full context | GPT-2 | Pythia-410M |
+|---|---:|---:|
+| Ordinary-label fit | 0.00084 [0.00010, 0.00156] | 0.00070 [−0.00003, 0.00143] |
+| Frozen selector | 0.00208 [0.00112, 0.00302] | 0.00218 [0.00125, 0.00315] |
+| Random eight | 0.02548 [0.02389, 0.02710] | 0.02392 [0.02232, 0.02556] |
+| Entropy eight | 0.00559 [0.00451, 0.00674] | 0.00667 [0.00556, 0.00783] |
+| Fixed schedule | 0.01343 [0.01158, 0.01529] | 0.01909 [0.01724, 0.02095] |
+| Expanded schedule | 0.00180 [0.00047, 0.00314] | 0.00080 [−0.00051, 0.00217] |
+
+**Both selector tests failed.** Pythia intervals crossed zero against
+the ordinary-label fit and expanded schedule. The latter mixed direct
+decoding with entropy at twelve refinements. The variable schedule
+produced GPT-2/Pythia losses of 3.22257/2.94889 in 377.37 ms per batch.
+The endpoints were 3.41455/3.15069 for direct (299.69 ms) and
+3.08366/2.79987 for refining all sixteen (453.17 ms).
+
+**The decoder passed.** These three arms used the same contextual-fit
+allocation. Distinct-3 counts unique word triples in matched 80-word
+excerpts from 30,717 eligible drafts. Repeat rates use all passages.
+
+| Decoder | GPT-2 | Pythia | Immediate repeats | Repeat rate | Distinct-3 | ms per 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Ordinary | 3.46629 | 3.19301 | 88,008 | 2.7986% | 30.805% | 377.48 |
+| Full context | 3.22323 | 2.95094 | 25,291 | 0.8016% | 29.009% | 379.55 |
+| Penalties only | 3.25180 | 2.98003 | 33,234 | 1.0551% | 29.699% | 379.83 |
+
+Penalties alone recovered 0.690 of the 1.796 percentage points of
+lost diversity, leaving a 1.106-point gap. They reduced repetition
+by 62.3% versus ordinary at 1.10% and 0.15% extra time on each T4.
+The full-context loss gains were 0.24306 [0.24116, 0.24498] and
+0.24207 [0.24020, 0.24396]. Penalties retained 88.25% and 87.98%
+of those gains. The excess above the 80% threshold was 0.02004
+[0.01912, 0.02095] and 0.01932 [0.01842, 0.02022]. Full context
+still gave the lowest repeat rate and losses of the three. Reader
+preferences remain open. The issued reader packets use full context.
+
+**Audit.** The remote script matched the packaged source. The
+[audit](tests/check_retarget.py) checked the four fitted regressions,
+4,208 distinct fit/calibration/test batch hashes, schedule assignments,
+routes, ordinary outputs and score alignment. Eight of 197,696 checked
+route outputs differed from their corresponding whole-batch texts.
+We kept the timed outputs. A separate calculation from the two worker
+archives reproduced all 16 loss contrasts and bootstrap intervals,
+repeat counts and diversity. The [aggregate report](results/tinystories/retarget-v1/analysis.json)
+omits individual passages. Both scorers measure predictability. GPT-2
+also supplied the training labels.
 
 ### LM1B medium training size protocol
 

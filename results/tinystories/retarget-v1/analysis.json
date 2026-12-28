@@ -1,0 +1,658 @@
+{
+  "comparisons": {
+    "plainfit": {
+      "gpt2": [
+        0.0008366698502936464,
+        9.540032525429533e-05,
+        0.001562957643379146
+      ],
+      "pythia": [
+        0.0006998274876512722,
+        -2.996399272222807e-05,
+        0.0014313513586127896
+      ],
+      "positive": false,
+      "time_ratios": [
+        1.0033093872829741,
+        0.999313803405568
+      ],
+      "matched": true
+    },
+    "frozen": {
+      "gpt2": [
+        0.002078823051544599,
+        0.001124223668972884,
+        0.003023187209929217
+      ],
+      "pythia": [
+        0.0021844449505363786,
+        0.0012452656409065398,
+        0.0031529907474053087
+      ],
+      "positive": true,
+      "time_ratios": [
+        0.9976182220039347,
+        0.9952038390865842
+      ],
+      "matched": true
+    },
+    "random12_8": {
+      "gpt2": [
+        0.025483780718848423,
+        0.023888613702348398,
+        0.02710355050603206
+      ],
+      "pythia": [
+        0.023915128362586004,
+        0.02231699065798277,
+        0.025560004002227108
+      ],
+      "positive": true,
+      "time_ratios": [
+        1.0000731301096346,
+        1.0029267647683402
+      ],
+      "matched": true
+    },
+    "entropy12_8": {
+      "gpt2": [
+        0.005593328588980017,
+        0.004506821939258095,
+        0.006736877219224397
+      ],
+      "pythia": [
+        0.006668619457653322,
+        0.00556202916058,
+        0.007826245781206267
+      ],
+      "positive": true,
+      "time_ratios": [
+        0.9967561492878432,
+        1.004590446517213
+      ],
+      "matched": true
+    },
+    "fixed": {
+      "gpt2": [
+        0.013425861323141372,
+        0.01157833902051266,
+        0.015293650011134106
+      ],
+      "pythia": [
+        0.019092338773085485,
+        0.01724365405997323,
+        0.02095395555621266
+      ],
+      "positive": true,
+      "time_ratios": [
+        1.0042314840873832,
+        1.0135998923287155
+      ],
+      "matched": true
+    },
+    "expanded": {
+      "gpt2": [
+        0.0018018376993383066,
+        0.0004676623980685298,
+        0.0031445932177632525
+      ],
+      "pythia": [
+        0.0007959616765456322,
+        -0.0005126942393136856,
+        0.002165939160332992
+      ],
+      "positive": false,
+      "time_ratios": [
+        1.0067481077042013,
+        1.0050787141243218
+      ],
+      "matched": true
+    },
+    "ordinary_minus_full": {
+      "gpt2": [
+        0.24305957517841598,
+        0.24116341249175513,
+        0.24497786815636774
+      ],
+      "pythia": [
+        0.24207250123970325,
+        0.24019981404341428,
+        0.24396357381579614
+      ],
+      "positive": true,
+      "time_ratios": [
+        1.0035384062958796,
+        1.0074077160793122
+      ],
+      "matched": true
+    },
+    "retention": {
+      "gpt2": [
+        0.020041895588759483,
+        0.019117327073870028,
+        0.02094883652355315
+      ],
+      "pythia": [
+        0.01931792321566419,
+        0.018416800672781317,
+        0.020218870295463914
+      ],
+      "positive": true,
+      "time_ratios": [
+        1.010983098362083,
+        1.0015096598221687
+      ],
+      "matched": true
+    }
+  },
+  "selector_passed": false,
+  "controls_passed": false,
+  "decoder_passed": true,
+  "eligible80": 30717,
+  "distinct3": {
+    "ordinary": 0.3080495808301258,
+    "penalty": 0.2969920606896874,
+    "gain12_8": 0.2900907624025116
+  },
+  "space_pct": {
+    "ordinary": 2.7986437987372903,
+    "penalty": 1.055095182068525,
+    "gain12_8": 0.8016169899315309
+  },
+  "workers": [
+    {
+      "mixes": {
+        "variable": {
+          "direct": 0.2842428430537529,
+          "gain12_12": 0.7157571569462471
+        },
+        "fixed": {
+          "direct": 0.07584622732988278,
+          "mean9": 0.9241537726701172
+        },
+        "expanded": {
+          "direct": 0.276900203273575,
+          "entropy12_12": 0.723099796726425
+        }
+      },
+      "policies": {
+        "direct": {
+          "seconds_gpt2_pythia": [
+            0.2993089997541688,
+            3.4158174370707712,
+            3.151406431973734
+          ],
+          "p95": 0.302373709199901,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1576622,
+            "all_repeats": 25711,
+            "space_repeats": 17319,
+            "other_repeats": 8392,
+            "space_pct": 1.098487779569231,
+            "affected": 10258
+          }
+        },
+        "mean12": {
+          "seconds_gpt2_pythia": [
+            0.45161317343645163,
+            3.0840146468487832,
+            2.799890523584255
+          ],
+          "p95": 0.4558483402998263,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1578070,
+            "all_repeats": 17460,
+            "space_repeats": 8150,
+            "other_repeats": 9310,
+            "space_pct": 0.5164536427408163,
+            "affected": 6228
+          }
+        },
+        "gain12_8": {
+          "seconds_gpt2_pythia": [
+            0.37817131593644004,
+            3.2247757650131947,
+            2.951834642973339
+          ],
+          "p95": 0.3825849899000332,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577649,
+            "all_repeats": 21437,
+            "space_repeats": 12505,
+            "other_repeats": 8932,
+            "space_pct": 0.7926351171901989,
+            "affected": 8315
+          }
+        },
+        "random12_8": {
+          "seconds_gpt2_pythia": [
+            0.3781436622489622,
+            3.2496535594394476,
+            2.975063791814742
+          ],
+          "p95": 0.381747082649872,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577514,
+            "all_repeats": 21638,
+            "space_repeats": 12767,
+            "other_repeats": 8871,
+            "space_pct": 0.8093113595188378,
+            "affected": 8251
+          }
+        },
+        "entropy12_8": {
+          "seconds_gpt2_pythia": [
+            0.37940203951250645,
+            3.2301143816886126,
+            2.958362040470243
+          ],
+          "p95": 0.38230396765000024,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577779,
+            "all_repeats": 21322,
+            "space_repeats": 12454,
+            "other_repeats": 8868,
+            "space_pct": 0.7893374167104519,
+            "affected": 8380
+          }
+        },
+        "variable": {
+          "seconds_gpt2_pythia": [
+            0.3781655098322934,
+            3.2242316010202057,
+            2.950287857230023
+          ],
+          "p95": 0.41198923475049015,
+          "mismatches": 1,
+          "checked": 10992,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577500,
+            "all_repeats": 21104,
+            "space_repeats": 12212,
+            "other_repeats": 8892,
+            "space_pct": 0.7741362916006339,
+            "affected": 8104
+          }
+        },
+        "fixed": {
+          "seconds_gpt2_pythia": [
+            0.3765778328291622,
+            3.235929860406528,
+            2.969394573884689
+          ],
+          "p95": 0.38741833065005266,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577989,
+            "all_repeats": 22740,
+            "space_repeats": 14424,
+            "other_repeats": 8316,
+            "space_pct": 0.9140748129422955,
+            "affected": 9226
+          }
+        },
+        "expanded": {
+          "seconds_gpt2_pythia": [
+            0.37563648050834264,
+            3.2252653670490052,
+            2.951383839505082
+          ],
+          "p95": 0.4094766310500063,
+          "mismatches": 1,
+          "checked": 11104,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577539,
+            "all_repeats": 21030,
+            "space_repeats": 12188,
+            "other_repeats": 8842,
+            "space_pct": 0.77259579636383,
+            "affected": 8166
+          }
+        },
+        "plainfit": {
+          "seconds_gpt2_pythia": [
+            0.37692392868021707,
+            3.225288460321997,
+            2.9523943017525722
+          ],
+          "p95": 0.3814709610498994,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577565,
+            "all_repeats": 21413,
+            "space_repeats": 12453,
+            "other_repeats": 8960,
+            "space_pct": 0.7893811031558129,
+            "affected": 8283
+          }
+        },
+        "frozen": {
+          "seconds_gpt2_pythia": [
+            0.37907418649270475,
+            3.2266577818024316,
+            2.9541595677125243
+          ],
+          "p95": 0.38216360370013264,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577521,
+            "all_repeats": 21411,
+            "space_repeats": 12491,
+            "other_repeats": 8920,
+            "space_pct": 0.7918119632004899,
+            "affected": 8282
+          }
+        },
+        "ordinary": {
+          "seconds_gpt2_pythia": [
+            0.37683791030210095,
+            3.4667671961352555,
+            3.193590954480487
+          ],
+          "p95": 0.37933180924997034,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1572437,
+            "all_repeats": 53041,
+            "space_repeats": 43973,
+            "other_repeats": 9068,
+            "space_pct": 2.7964872360546082,
+            "affected": 13074
+          }
+        },
+        "penalty": {
+          "seconds_gpt2_pythia": [
+            0.38097675813751075,
+            3.253003820414686,
+            2.980920653163941
+          ],
+          "p95": 0.38454574199927266,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1575024,
+            "all_repeats": 25691,
+            "space_repeats": 16557,
+            "other_repeats": 9134,
+            "space_pct": 1.0512220766159754,
+            "affected": 9700
+          }
+        }
+      },
+      "changed_routes": 1804
+    },
+    {
+      "mixes": {
+        "variable": {
+          "direct": 0.28280501429854676,
+          "gain12_12": 0.7171949857014532
+        },
+        "fixed": {
+          "direct": 0.09716840172831676,
+          "mean9": 0.9028315982716832
+        },
+        "expanded": {
+          "direct": 0.2855787188483315,
+          "entropy12_12": 0.7144212811516685
+        }
+      },
+      "policies": {
+        "direct": {
+          "seconds_gpt2_pythia": [
+            0.30006733990208073,
+            3.413291418819012,
+            3.1499696029933664
+          ],
+          "p95": 0.30368549584973153,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1576095,
+            "all_repeats": 26172,
+            "space_repeats": 17697,
+            "other_repeats": 8475,
+            "space_pct": 1.1228384075832993,
+            "affected": 10458
+          }
+        },
+        "mean12": {
+          "seconds_gpt2_pythia": [
+            0.4547199573906359,
+            3.083296230754195,
+            2.7998415945650987
+          ],
+          "p95": 0.457565328849887,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1578203,
+            "all_repeats": 17755,
+            "space_repeats": 8404,
+            "other_repeats": 9351,
+            "space_pct": 0.5325043736452155,
+            "affected": 6363
+          }
+        },
+        "gain12_8": {
+          "seconds_gpt2_pythia": [
+            0.380921276636469,
+            3.221689384149751,
+            2.9500358947167507
+          ],
+          "p95": 0.3837116108001283,
+          "mismatches": 1,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577349,
+            "all_repeats": 21814,
+            "space_repeats": 12786,
+            "other_repeats": 9028,
+            "space_pct": 0.8106005709579808,
+            "affected": 8472
+          }
+        },
+        "random12_8": {
+          "seconds_gpt2_pythia": [
+            0.37980966309584496,
+            3.2477791511612057,
+            2.974637002600524
+          ],
+          "p95": 0.38301169325011414,
+          "mismatches": 0,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577065,
+            "all_repeats": 22188,
+            "space_repeats": 13238,
+            "other_repeats": 8950,
+            "space_pct": 0.8394073801650535,
+            "affected": 8433
+          }
+        },
+        "entropy12_8": {
+          "seconds_gpt2_pythia": [
+            0.3791806680593813,
+            3.227537424652303,
+            2.956845736135151
+          ],
+          "p95": 0.38385375374957675,
+          "mismatches": 1,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577494,
+            "all_repeats": 21839,
+            "space_repeats": 12925,
+            "other_repeats": 8914,
+            "space_pct": 0.819337506196537,
+            "affected": 8596
+          }
+        },
+        "variable": {
+          "seconds_gpt2_pythia": [
+            0.3765721402177036,
+            3.2209107444842813,
+            2.9474925047696177
+          ],
+          "p95": 0.4124742070499451,
+          "mismatches": 1,
+          "checked": 11024,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577356,
+            "all_repeats": 21528,
+            "space_repeats": 12583,
+            "other_repeats": 8945,
+            "space_pct": 0.797727336124502,
+            "affected": 8309
+          }
+        },
+        "fixed": {
+          "seconds_gpt2_pythia": [
+            0.3758102970604246,
+            3.237387011402703,
+            2.9706606413515697
+          ],
+          "p95": 0.38875233725002545,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577767,
+            "all_repeats": 23063,
+            "space_repeats": 14764,
+            "other_repeats": 8299,
+            "space_pct": 0.9357528709879216,
+            "affected": 9374
+          }
+        },
+        "expanded": {
+          "seconds_gpt2_pythia": [
+            0.378996461952085,
+            3.2248034575126203,
+            2.952078621538099
+          ],
+          "p95": 0.41310576294993095,
+          "mismatches": 1,
+          "checked": 10976,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577438,
+            "all_repeats": 21492,
+            "space_repeats": 12573,
+            "other_repeats": 8919,
+            "space_pct": 0.7970519285068574,
+            "affected": 8348
+          }
+        },
+        "plainfit": {
+          "seconds_gpt2_pythia": [
+            0.3811828430051951,
+            3.2228500285415422,
+            2.9508758909128194
+          ],
+          "p95": 0.38399947964958303,
+          "mismatches": 1,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577400,
+            "all_repeats": 21956,
+            "space_repeats": 12937,
+            "other_repeats": 9019,
+            "space_pct": 0.8201470774692532,
+            "affected": 8528
+          }
+        },
+        "frozen": {
+          "seconds_gpt2_pythia": [
+            0.3827570409958279,
+            3.223965013463611,
+            2.9520798598786366
+          ],
+          "p95": 0.3859028284503211,
+          "mismatches": 1,
+          "checked": 15360,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1577339,
+            "all_repeats": 21860,
+            "space_repeats": 12884,
+            "other_repeats": 8976,
+            "space_pct": 0.8168187054273051,
+            "affected": 8519
+          }
+        },
+        "ordinary": {
+          "seconds_gpt2_pythia": [
+            0.37812026903959056,
+            3.4658171033845306,
+            3.192424585689015
+          ],
+          "p95": 0.3820566194499861,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1572229,
+            "all_repeats": 53188,
+            "space_repeats": 44035,
+            "other_repeats": 9153,
+            "space_pct": 2.8008006467251274,
+            "affected": 13081
+          }
+        },
+        "penalty": {
+          "seconds_gpt2_pythia": [
+            0.3786911020177072,
+            3.2506013676421066,
+            2.9791430385906996
+          ],
+          "p95": 0.38345973015025264,
+          "mismatches": 0,
+          "checked": 0,
+          "repeats": {
+            "samples": 15360,
+            "word_pairs": 1574834,
+            "all_repeats": 25949,
+            "space_repeats": 16677,
+            "other_repeats": 9272,
+            "space_pct": 1.0589687548020934,
+            "affected": 9759
+          }
+        }
+      },
+      "changed_routes": 1770
+    }
+  ]
+}

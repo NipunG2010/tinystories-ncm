@@ -62,6 +62,11 @@ Both tail latency checks passed. The comparison with the expanded
 TinyStories control was inconclusive under both scorers, so the joint
 test failed.
 
+**Decoder result.** On [30,720 new drafts](TINYSTORIES.md#selector-and-decoder-results),
+penalty-only decoding passed the diversity, repeat, loss retention and
+timing criteria. Both the selector comparison and the joint control test
+fell short under Pythia. Keep the issued full-context reader study unchanged.
+
 **Open questions.** How does the [contextual decoder](TINYSTORIES.md#contextual-decoder-gpu-results)
 affect story continuity and wording? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.

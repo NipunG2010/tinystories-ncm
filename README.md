@@ -59,10 +59,13 @@ GPT-2 and Pythia loss fell by 0.244 and 0.243 nats/token. The share of
 distinct word triples fell from 31.84% to 30.05%. The generator and
 refinement choices stayed fixed.
 
-The [next experiment](TINYSTORIES.md#selector-and-decoder-protocol)
-asks whether the selector should learn from passages scored after
-contextual decoding. It also tests whether penalizing unlikely token
-pairs without rewarding common ones preserves more phrase variety.
+On [30,720 fresh drafts](TINYSTORIES.md#selector-and-decoder-results),
+penalizing unlikely neighbors without rewarding common ones cut the
+repeat rate by **62.3%** versus ordinary decoding. It recovered 38% of
+the phrase diversity lost under full contextual decoding and kept about
+88% of its loss improvement under both scorers. Retraining the selector
+on contextual outputs gave a small gain under GPT-2. The Pythia interval
+included zero, so the selector missed its joint criterion.
 
 Whether readers find the stories easier to follow remains open. The
 [12-reader pilot](READER_PILOT_V2.md) checks that readers can rate story
