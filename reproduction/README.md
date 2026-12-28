@@ -122,6 +122,35 @@ rankings, branches, diversity and scores and export the batch arrays.
 Use `python reproduction/budget_table.py --input RUN/batches.npz`
 on new measurements. Reserve `--check` for the original run.
 
+## Scheduled refinement and contextual decoding
+
+Run `python reproduction/schedule_table.py --check` with NumPy for the
+[schedule](../TINYSTORIES.md#scheduled-refinement-results) and
+[decoder](../TINYSTORIES.md#contextual-decoder-gpu-results) comparisons.
+Expect `schedules pass False decoder pass True`. The script verifies the
+[digest](schedules.sha256), recalibrates the three schedules, recovers
+the realized branches from seeds 139000 and 139001, and compares gains,
+intervals, time ratios, repeat counts and decisions with the
+[audit](../results/tinystories/schedules-v1/analysis.json).
+
+The [archive](schedules.npz) stores one row per batch of 16 in seed order.
+Each checkpoint has 15 calibration arrays with 120 rows of generation
+seconds and mean GPT-2 loss. Each timed test policy has 1,680 rows with a
+third column for Pythia loss. The three columns of `actions` give the
+variable, fixed and expanded branches. Resample batches 10,000 times
+within joint branch combinations using seeds 139002 and 139003. Keep
+policies and scorers paired. TinyStories also has `decoder_counts` with
+five columns giving word pairs and space-separated repeats for ordinary
+decoding, the same counts for contextual decoding, and changed passages.
+Rechecking original texts, routing and word triples requires the private
+worker files or a new run.
+
+To repeat generation use `python kaggle/package_tinystories.py --schedules`
+with the [two-T4 setup](#regenerating-measurements-on-gpus). Extract
+each archive into `RUN/worker0` or `RUN/worker1`, keeping the calibration
+subdirectories. Run `python tests/check_schedules.py RUN`, then
+`python reproduction/schedule_table.py --input RUN/batches.npz`.
+
 ## LM1B medium transfer
 
 Run `python reproduction/medium_table.py --check` with NumPy to reproduce

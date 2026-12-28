@@ -50,19 +50,20 @@ time-matched random allocation (95% interval 47.16–51.50%, parity 50%).
 The loss improvement did not translate into a demonstrated reader advantage.
 The 35 panels came from one public event and agreement was unusually high.
 
-In a [separate CPU experiment](TINYSTORIES.md#contextual-decoding)
-we kept the selector fixed and changed how the decoder chooses neighboring
-tokens. On 256 drafts, immediate word repeats fell from 745 to 211 and
-GPT-2 loss fell by 0.233 nats/token. Token selection took longer and
-word-triple diversity fell. The [12-reader pilot](READER_PILOT_V2.md)
-is pending. The [full study protocol](DECODER_STUDY.md) specifies 360
-new adults, with [power estimates](DECODER_STUDY_PLAN.md) under several
-assumptions about agreement. Recruitment is on hold.
+### Can the decoder reduce repeated words?
 
-The [next GPU experiment](TINYSTORIES.md#scheduled-refinement-protocol)
-tests whether refining twelve drafts in some batches and none in others
-can beat refining eight every time. We measure average and tail latency
-and run a separate comparison of both decoders on TinyStories.
+On [26,880 TinyStories drafts](TINYSTORIES.md#contextual-decoder-gpu-results),
+letting neighboring tokens influence each other cut the rate of consecutive
+repeated words by **71.7%**. Mean generation time rose **0.49%** on a T4.
+GPT-2 and Pythia loss fell by 0.244 and 0.243 nats/token. The share of
+distinct word triples fell from 31.84% to 30.05%. The generator and
+refinement choices stayed fixed.
+
+Whether readers find the stories easier to follow remains open. The
+[12-reader pilot](READER_PILOT_V2.md) checks that readers can rate story
+continuity and wording separately. Recruitment for the [360-reader
+study](DECODER_STUDY.md) is on hold pending that review and the local
+ethics and consent arrangements.
 
 ### Does it work for summarization?
 
@@ -112,12 +113,14 @@ python reproduction/break_even.py --check
 python reproduction/xsum_table.py --check
 python reproduction/scale_table.py --check
 python reproduction/budget_table.py --check
+python reproduction/schedule_table.py --check
 ```
 
 The first check recalculates the two fixed schedules, 12 loss differences
 with intervals and six timing ratios. The second checks the break-even
 estimates below. The remaining checks reproduce the XSum, LM1B medium
-training-size and three-budget comparisons. To generate new passages and measure latency on two T4s,
+training-size, three-budget, scheduling and decoder comparisons.
+To generate new passages and measure latency on two T4s,
 follow the [GPU reproduction guide](reproduction/README.md#regenerating-measurements-on-gpus).
 
 ## When does selection pay for itself?
@@ -151,6 +154,13 @@ just 48–51% of batches.
   refinements per 16 drafts. A stronger control could mix those budgets
   across batches. Only **12 of 16** beat that control on both checkpoints
   under both scorers. The test across all budgets missed its joint criterion.
+- **Scheduling across batches.** On [53,760 fresh drafts](TINYSTORIES.md#scheduled-refinement-results),
+  alternating between zero and twelve refinements lowered loss against
+  always refining eight on both checkpoints. Mean times differed by
+  less than 0.7%, while 95th-percentile latency rose about 7%. The
+  two comparisons against the strongest TinyStories control were
+  inconclusive. Ten of twelve loss comparisons passed, short of the
+  required twelve.
 - **Human preference.** The [blinded pilot](TINYSTORIES.md#blinded-reader-pilot)
   tested entropy. The [main study](TINYSTORIES.md#reader-study-results)
   tested the learned rule on 560 fresh pairs. Both comparisons with

@@ -1,0 +1,815 @@
+{
+  "tinystories": {
+    "comparisons": {
+      "variable_vs_gain12_8": {
+        "mean_ratio": 0.9936619823847725,
+        "p95_ratio": 1.073178116791398,
+        "gains": {
+          "gpt2": [
+            0.005151679376407762,
+            0.0034987494419024484,
+            0.006818438930021939
+          ],
+          "pythia": [
+            0.006731146671649302,
+            0.005115694319555307,
+            0.008373036373739304
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      },
+      "variable_vs_fixed": {
+        "mean_ratio": 0.9969359993226447,
+        "p95_ratio": 0.9045206436195232,
+        "gains": {
+          "gpt2": [
+            0.028130613103675352,
+            0.026607575977391447,
+            0.029665818575002462
+          ],
+          "pythia": [
+            0.02629860742017849,
+            0.024790258399473845,
+            0.02781608573715227
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      },
+      "variable_vs_expanded": {
+        "mean_ratio": 0.9962806029615361,
+        "p95_ratio": 0.997178891552456,
+        "gains": {
+          "gpt2": [
+            -0.00011807386910816007,
+            -0.001335777891815395,
+            0.001118725122911086
+          ],
+          "pythia": [
+            0.000353711977749056,
+            -0.0008721463594629663,
+            0.0015814244813246586
+          ]
+        },
+        "both_positive": false,
+        "matched": true
+      },
+      "variable_vs_direct": {
+        "mean_ratio": 1.2638396866407364,
+        "p95_ratio": 1.364140860818317,
+        "gains": {
+          "gpt2": [
+            0.33990109188030776,
+            0.33764145314308047,
+            0.34221807141128247
+          ],
+          "pythia": [
+            0.3427568715468573,
+            0.3405509021470659,
+            0.34497886792532145
+          ]
+        },
+        "both_positive": true,
+        "matched": false
+      },
+      "variable_vs_gain12_12": {
+        "mean_ratio": 0.919760273688661,
+        "p95_ratio": 0.9963704855209989,
+        "gains": {
+          "gpt2": [
+            -0.1373641570946683,
+            -0.13889251552495313,
+            -0.13588646163280205
+          ],
+          "pythia": [
+            -0.13864696680179722,
+            -0.14015459494130944,
+            -0.13718272240237553
+          ]
+        },
+        "both_positive": false,
+        "matched": false
+      },
+      "context_vs_gain12_8": {
+        "mean_ratio": 1.0048539946552728,
+        "p95_ratio": 1.0040048163455857,
+        "gains": {
+          "gpt2": [
+            0.24414122092485588,
+            0.24209989817245153,
+            0.24614988738834653
+          ],
+          "pythia": [
+            0.24275094424830745,
+            0.2408113882072809,
+            0.24464862349968974
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      }
+    },
+    "passed": false,
+    "mixes": {
+      "variable": {
+        "direct": 0.28752228565198,
+        "gain12_12": 0.71247771434802
+      },
+      "fixed": {
+        "direct": 0.48119604358953827,
+        "mean12": 0.5188039564104617
+      },
+      "expanded": {
+        "direct": 0.27837723500592537,
+        "entropy12_12": 0.7216227649940746
+      }
+    },
+    "eligible80": 26879,
+    "policies": {
+      "direct": {
+        "samples": 26880,
+        "scored_tokens": 3374818,
+        "unscored": 0,
+        "gen_ppl": 44.75984435085268,
+        "words_per_sample": 102.82931547619047,
+        "eos_fraction": 0.003869047619047619,
+        "adjacent_repeat_fraction": 0.05495818311746577,
+        "unique_texts": 26880,
+        "seconds": 476.9399329689875,
+        "words_per_second": 5795.38807495855,
+        "samples_per_second": 56.359298397745704,
+        "peak_bytes": 813833728,
+        "latency_ms": [
+          283.62394849978045,
+          288.09488755020993,
+          290.33846806039264
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.28389281724344495,
+          3.8027358457668017,
+          3.5311041969730557
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2737172,
+          "all_repeats": 150430,
+          "space_repeats": 135750,
+          "other_repeats": 14680,
+          "space_pct": 4.95949834354582,
+          "affected": 26597
+        },
+        "distinct3_80": 0.32077324686796765
+      },
+      "mean12": {
+        "samples": 26880,
+        "scored_tokens": 3392917,
+        "unscored": 0,
+        "gen_ppl": 24.56840865964283,
+        "words_per_sample": 103.67087053571429,
+        "eos_fraction": 0.003794642857142857,
+        "adjacent_repeat_fraction": 0.01745420761629586,
+        "unique_texts": 26880,
+        "seconds": 720.4607467969843,
+        "words_per_second": 3867.903993921886,
+        "samples_per_second": 37.309458037100256,
+        "peak_bytes": 840635392,
+        "latency_ms": [
+          428.59759949988074,
+          433.53369514996984,
+          437.6402836801276
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.42884568261725253,
+          3.201880283971143,
+          2.9208701457095576
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2759793,
+          "all_repeats": 48170,
+          "space_repeats": 31502,
+          "other_repeats": 16668,
+          "space_pct": 1.1414624212757987,
+          "affected": 17913
+        },
+        "distinct3_80": 0.3109056636531617
+      },
+      "gain12_8": {
+        "samples": 26880,
+        "scored_tokens": 3385469,
+        "unscored": 0,
+        "gen_ppl": 32.043976194177084,
+        "words_per_sample": 103.34401041666666,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.03376908891907582,
+        "unique_texts": 26880,
+        "seconds": 606.6203861229826,
+        "words_per_second": 4579.2839534357945,
+        "samples_per_second": 44.31107264923093,
+        "peak_bytes": 814422016,
+        "latency_ms": [
+          360.5514380000159,
+          366.2038963998839,
+          369.2899030897024
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.36108356316844203,
+          3.467986433262903,
+          3.195078472097849
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2751007,
+          "all_repeats": 92899,
+          "space_repeats": 77101,
+          "other_repeats": 15798,
+          "space_pct": 2.802646449100275,
+          "affected": 22854
+        },
+        "distinct3_80": 0.31841843933067565
+      },
+      "gain12_12": {
+        "samples": 26880,
+        "scored_tokens": 3389612,
+        "unscored": 0,
+        "gen_ppl": 27.793700787169385,
+        "words_per_sample": 103.53787202380953,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.02510831871789532,
+        "unique_texts": 26880,
+        "seconds": 655.361655284993,
+        "words_per_second": 4246.659806164173,
+        "samples_per_second": 41.01552140445394,
+        "peak_bytes": 818485248,
+        "latency_ms": [
+          390.02296100011336,
+          394.4336104000513,
+          398.4846443800234
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.3900962233839244,
+          3.3254705967918214,
+          3.049700358624395
+        ],
+        "checked": 26880,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2756218,
+          "all_repeats": 69204,
+          "space_repeats": 52912,
+          "other_repeats": 16292,
+          "space_pct": 1.9197320386123304,
+          "affected": 20554
+        },
+        "distinct3_80": 0.3153071552379562
+      },
+      "variable": {
+        "samples": 26880,
+        "scored_tokens": 3385239,
+        "unscored": 0,
+        "gen_ppl": 31.865183842174865,
+        "words_per_sample": 103.33764880952381,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.0336479528405183,
+        "unique_texts": 26880,
+        "seconds": 602.7756154299791,
+        "words_per_second": 4608.208973447883,
+        "samples_per_second": 44.59370835833437,
+        "peak_bytes": 818485248,
+        "latency_ms": [
+          387.2059024997725,
+          393.00200790009967,
+          397.36958718001915
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.35879500918451135,
+          3.4628347538864914,
+          3.188347325426192
+        ],
+        "checked": 26880,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2750836,
+          "all_repeats": 92560,
+          "space_repeats": 76741,
+          "other_repeats": 15819,
+          "space_pct": 2.7897337391251242,
+          "affected": 22282
+        },
+        "distinct3_80": 0.3182729630700165
+      },
+      "fixed": {
+        "samples": 26880,
+        "scored_tokens": 3384066,
+        "unscored": 0,
+        "gen_ppl": 32.76122991401427,
+        "words_per_sample": 103.26923363095239,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.03545729587918794,
+        "unique_texts": 26880,
+        "seconds": 604.6281966340139,
+        "words_per_second": 4591.047879429711,
+        "samples_per_second": 44.45707320571864,
+        "peak_bytes": 840635392,
+        "latency_ms": [
+          425.6557359999533,
+          434.48649919969284,
+          436.3116657899559
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.3598977360916749,
+          3.490965366990169,
+          3.2146459328463823
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2748997,
+          "all_repeats": 97472,
+          "space_repeats": 81799,
+          "other_repeats": 15673,
+          "space_pct": 2.975594371328888,
+          "affected": 22122
+        },
+        "distinct3_80": 0.3181289177233967
+      },
+      "expanded": {
+        "samples": 26880,
+        "scored_tokens": 3385285,
+        "unscored": 0,
+        "gen_ppl": 31.864458486097334,
+        "words_per_sample": 103.33541666666666,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.033202630821266434,
+        "unique_texts": 26880,
+        "seconds": 605.0259471459876,
+        "words_per_second": 4590.970045338858,
+        "samples_per_second": 44.427846651532256,
+        "peak_bytes": 818485248,
+        "latency_ms": [
+          388.0969995000214,
+          394.1138457997795,
+          396.6945933500824
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.3601344923488022,
+          3.462716680017378,
+          3.1887010374039493
+        ],
+        "checked": 26880,
+        "mismatches": 1,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2750776,
+          "all_repeats": 91333,
+          "space_repeats": 75585,
+          "other_repeats": 15748,
+          "space_pct": 2.747770083787266,
+          "affected": 22521
+        },
+        "distinct3_80": 0.3183807585943082
+      },
+      "context": {
+        "samples": 26880,
+        "scored_tokens": 3394092,
+        "unscored": 0,
+        "gen_ppl": 25.117250497256215,
+        "words_per_sample": 103.68619791666667,
+        "eos_fraction": 0.003831845238095238,
+        "adjacent_repeat_fraction": 0.01358232450125987,
+        "unique_texts": 26880,
+        "seconds": 609.564918235003,
+        "words_per_second": 4572.252957191193,
+        "samples_per_second": 44.09702592109651,
+        "peak_bytes": 814677504,
+        "latency_ms": [
+          362.4961235000228,
+          367.67047575000333,
+          370.9094959197773
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.3628362608541685,
+          3.2238452123380448,
+          2.9523275278495382
+        ],
+        "checked": 0,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2760205,
+          "all_repeats": 37490,
+          "space_repeats": 21881,
+          "other_repeats": 15609,
+          "space_pct": 0.7927309746920972,
+          "affected": 14595
+        },
+        "distinct3_80": 0.30052724412633636
+      }
+    },
+    "counts": {
+      "variable": {
+        "gain12_12": 1197,
+        "direct": 483
+      },
+      "fixed": {
+        "mean12": 872,
+        "direct": 808
+      },
+      "expanded": {
+        "entropy12_12": 1212,
+        "direct": 468
+      }
+    },
+    "context_passed": true,
+    "changed_texts": 26148
+  },
+  "lm1b-small": {
+    "comparisons": {
+      "variable_vs_gain12_8": {
+        "mean_ratio": 1.000331078230483,
+        "p95_ratio": 1.0721720244553243,
+        "gains": {
+          "gpt2": [
+            0.015840794067717778,
+            0.014307350471019506,
+            0.017384781335291567
+          ],
+          "pythia": [
+            0.016943655277638355,
+            0.015367937453181654,
+            0.018551656979252523
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      },
+      "variable_vs_fixed": {
+        "mean_ratio": 0.9988366022669121,
+        "p95_ratio": 0.912858901114834,
+        "gains": {
+          "gpt2": [
+            0.029170765759975095,
+            0.02756862228251627,
+            0.030795911749559327
+          ],
+          "pythia": [
+            0.0315095406018194,
+            0.029833629108691615,
+            0.03317872442358295
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      },
+      "variable_vs_expanded": {
+        "mean_ratio": 0.9971262047245616,
+        "p95_ratio": 1.0037636594372579,
+        "gains": {
+          "gpt2": [
+            0.012481795074977767,
+            0.010911711144171873,
+            0.014045374622558171
+          ],
+          "pythia": [
+            0.013662513655748026,
+            0.012035732437726836,
+            0.015298036096678652
+          ]
+        },
+        "both_positive": true,
+        "matched": true
+      },
+      "variable_vs_direct": {
+        "mean_ratio": 1.2502090628175382,
+        "p95_ratio": 1.3334603590129024,
+        "gains": {
+          "gpt2": [
+            0.2591638793611517,
+            0.2571257049734354,
+            0.26120988710132753
+          ],
+          "pythia": [
+            0.2792110477121994,
+            0.27712009686983086,
+            0.2812971038396323
+          ]
+        },
+        "both_positive": true,
+        "matched": false
+      },
+      "variable_vs_gain12_12": {
+        "mean_ratio": 0.936367949513856,
+        "p95_ratio": 1.0015636398826138,
+        "gains": {
+          "gpt2": [
+            -0.09102101363524441,
+            -0.09219210140672374,
+            -0.08981908085817727
+          ],
+          "pythia": [
+            -0.09776682927792349,
+            -0.09901027373012693,
+            -0.09651830050805685
+          ]
+        },
+        "both_positive": false,
+        "matched": false
+      }
+    },
+    "passed": true,
+    "mixes": {
+      "variable": {
+        "direct": 0.2600121804263944,
+        "gain12_12": 0.7399878195736056
+      },
+      "fixed": {
+        "direct": 0.4676766270972138,
+        "mean12": 0.5323233729027862
+      },
+      "expanded": {
+        "direct": 0.24460567321457805,
+        "random12_12": 0.755394326785422
+      }
+    },
+    "eligible80": 26254,
+    "policies": {
+      "direct": {
+        "samples": 26880,
+        "scored_tokens": 3220293,
+        "unscored": 0,
+        "gen_ppl": 458.8218815651294,
+        "words_per_sample": 94.34601934523809,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.004694435266890143,
+        "unique_texts": 26880,
+        "seconds": 562.4303566199787,
+        "words_per_second": 4509.040044069902,
+        "samples_per_second": 47.792583888145636,
+        "peak_bytes": 1262524928,
+        "latency_ms": [
+          334.1953864999141,
+          339.5179642497851,
+          342.5640529700104
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.33477997417855876,
+          6.128975044905554,
+          5.888253388883986
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2509141,
+          "all_repeats": 11779,
+          "space_repeats": 801,
+          "other_repeats": 10978,
+          "space_pct": 0.031923275734604,
+          "affected": 798
+        },
+        "distinct3_80": 0.6037707562998947
+      },
+      "mean12": {
+        "samples": 26880,
+        "scored_tokens": 3262593,
+        "unscored": 0,
+        "gen_ppl": 297.11223696695487,
+        "words_per_sample": 93.63790922619047,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0015525437260326565,
+        "unique_texts": 26880,
+        "seconds": 828.2024349160092,
+        "words_per_second": 3039.0963536049685,
+        "samples_per_second": 32.455833099218054,
+        "peak_bytes": 1262524928,
+        "latency_ms": [
+          493.32276749987614,
+          497.80949684973166,
+          499.75199810989125
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.4929776398309579,
+          5.695057020065015,
+          5.421958196818641
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2490107,
+          "all_repeats": 3866,
+          "space_repeats": 1709,
+          "other_repeats": 2157,
+          "space_pct": 0.06863158892368883,
+          "affected": 1680
+        },
+        "distinct3_80": 0.6088049098257067
+      },
+      "gain12_8": {
+        "samples": 26880,
+        "scored_tokens": 3244674,
+        "unscored": 0,
+        "gen_ppl": 358.7432411572234,
+        "words_per_sample": 94.18616071428572,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0031970054821777324,
+        "unique_texts": 26880,
+        "seconds": 702.9228066110184,
+        "words_per_second": 3601.7098551775957,
+        "samples_per_second": 38.240329872914174,
+        "peak_bytes": 1266720256,
+        "latency_ms": [
+          418.3029465000345,
+          422.25849600006313,
+          424.2448362301957
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.41840643250655857,
+          5.885651959612129,
+          5.625985996449424
+        ],
+        "checked": 26880,
+        "mismatches": 2,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2504844,
+          "all_repeats": 8008,
+          "space_repeats": 1221,
+          "other_repeats": 6787,
+          "space_pct": 0.048745550621116525,
+          "affected": 1201
+        },
+        "distinct3_80": 0.6104749850083895
+      },
+      "gain12_12": {
+        "samples": 26880,
+        "scored_tokens": 3254747,
+        "unscored": 0,
+        "gen_ppl": 322.55831393775446,
+        "words_per_sample": 94.00003720238095,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002394952318967486,
+        "unique_texts": 26880,
+        "seconds": 750.9393389800045,
+        "words_per_second": 3364.7471491266215,
+        "samples_per_second": 35.795168270863144,
+        "peak_bytes": 1267244544,
+        "latency_ms": [
+          446.7962754997643,
+          452.0269391497777,
+          453.6922650901215
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.44698770177381225,
+          5.778790151909165,
+          5.5112755118938495
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2499841,
+          "all_repeats": 5987,
+          "space_repeats": 1491,
+          "other_repeats": 4496,
+          "space_pct": 0.05964379334525676,
+          "affected": 1464
+        },
+        "distinct3_80": 0.611101019038857
+      },
+      "variable": {
+        "samples": 26880,
+        "scored_tokens": 3245918,
+        "unscored": 0,
+        "gen_ppl": 353.2339054457976,
+        "words_per_sample": 94.09456845238095,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.00298875231679256,
+        "unique_texts": 26880,
+        "seconds": 703.1555290499973,
+        "words_per_second": 3597.0164430295745,
+        "samples_per_second": 38.22767352240889,
+        "peak_bytes": 1267244544,
+        "latency_ms": [
+          445.5081475002771,
+          452.73374649984817,
+          456.6212796799846
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.41854495776785555,
+          5.8698111655444025,
+          5.609042341171779
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2502382,
+          "all_repeats": 7479,
+          "space_repeats": 1298,
+          "other_repeats": 6181,
+          "space_pct": 0.05187057771355452,
+          "affected": 1276
+        },
+        "distinct3_80": 0.6114994931175323
+      },
+      "fixed": {
+        "samples": 26880,
+        "scored_tokens": 3243169,
+        "unscored": 0,
+        "gen_ppl": 363.9013035718376,
+        "words_per_sample": 93.98151041666667,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.0030211939697752568,
+        "unique_texts": 26880,
+        "seconds": 703.9745314240076,
+        "words_per_second": 3588.514764717308,
+        "samples_per_second": 38.1831995336917,
+        "peak_bytes": 1262524928,
+        "latency_ms": [
+          487.3565494999639,
+          495.9515057003273,
+          498.8795813899151
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.41903245918095694,
+          5.89898193130438,
+          5.640551881773603
+        ],
+        "checked": 26880,
+        "mismatches": 0,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2499343,
+          "all_repeats": 7551,
+          "space_repeats": 1245,
+          "other_repeats": 6306,
+          "space_pct": 0.04981309088028334,
+          "affected": 1226
+        },
+        "distinct3_80": 0.612930776848656
+      },
+      "expanded": {
+        "samples": 26880,
+        "scored_tokens": 3244362,
+        "unscored": 0,
+        "gen_ppl": 357.870665485955,
+        "words_per_sample": 93.9459449404762,
+        "eos_fraction": 1.0,
+        "adjacent_repeat_fraction": 0.002900271255013735,
+        "unique_texts": 26880,
+        "seconds": 705.1820779740028,
+        "words_per_second": 3581.014150636279,
+        "samples_per_second": 38.11781501484919,
+        "peak_bytes": 1267244544,
+        "latency_ms": [
+          445.8934749998207,
+          451.03619984973875,
+          452.3949411003741
+        ],
+        "mean_seconds_gpt2_pythia": [
+          0.4197512368892874,
+          5.882292960619372,
+          5.622704854827533
+        ],
+        "checked": 26880,
+        "mismatches": 2,
+        "repeats": {
+          "samples": 26880,
+          "word_pairs": 2498387,
+          "all_repeats": 7246,
+          "space_repeats": 1321,
+          "other_repeats": 5925,
+          "space_pct": 0.05287411437859707,
+          "affected": 1303
+        },
+        "distinct3_80": 0.6122905813619609
+      }
+    },
+    "counts": {
+      "variable": {
+        "gain12_12": 1243,
+        "direct": 437
+      },
+      "fixed": {
+        "mean12": 894,
+        "direct": 786
+      },
+      "expanded": {
+        "random12_12": 1269,
+        "direct": 411
+      }
+    }
+  },
+  "passed": false
+}

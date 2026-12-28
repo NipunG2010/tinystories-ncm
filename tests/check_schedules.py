@@ -97,6 +97,7 @@ def verify(folder, worker, plan, schedules):
             if name == "context":
                 original = groups[s.EIGHT]["rows"][sl]
                 assert m["original"] == [p["text"] for p in original]
+                assert [p["refined"] for p in original] == flags.tolist()
                 assert len(m["edits"]) == t.BATCH
                 for old, new, n in zip(original, rows, m["edits"], strict=True):
                     assert type(n) is int and 0 <= n <= ts.LENGTH
@@ -150,7 +151,7 @@ def audit(folder, worker):
     assert hashes.isdisjoint(m["draft_sha256"] for m in groups["direct"]["timings"])
     other = pythia_groups(groups, read(folder/"pythia.json"), worker, 0)
     strata = list(zip(*(d.values() for d in schedules.values()), strict=True))
-    data, stats = {}, {}
+    data, stats, repeat_counts = {}, {}, {}
     common = [i for i, rows in enumerate(zip(*(d["rows"] for d in groups.values()), strict=True))
               if all(p["words"] >= 80 for p in rows)]
     for k, d in groups.items():
@@ -159,10 +160,13 @@ def audit(folder, worker):
         data[k] = np.column_stack([seconds, *(losses(v).reshape(-1, t.BATCH).mean(1)
                                               for v in (d, other[k]))])
         checked = [p["mismatch"] for p in rows if "mismatch" in p]
+        repeat_summary, counts = repeats(rows)
+        if "context" in groups and k in (s.EIGHT, "context"):
+            repeat_counts[k] = counts[:, :2].reshape(-1, t.BATCH, 2).sum(1)
         stats[k] = dict(**ts.summarize(rows, times), peak_bytes=max(m["peak_bytes"] for m in times),
                         latency_ms=np.quantile(seconds*1000, [.5, .95, .99]).tolist(),
                         mean_seconds_gpt2_pythia=data[k].mean(0).tolist(), checked=len(checked),
-                        mismatches=sum(checked), repeats=repeats(rows)[0],
+                        mismatches=sum(checked), repeats=repeat_summary,
                         distinct3_80=trigrams(ts.words_in(rows[i]["text"])[:80] for i in common
                                               )["distinct3"] if common else None)
     result = dict(**compare(data, strata, worker), mixes=mixes, eligible80=len(common), policies=stats,
@@ -172,8 +176,14 @@ def audit(folder, worker):
         old, new = stats[s.EIGHT], stats["context"]
         result["context_passed"] = (r["both_positive"] and r["mean_ratio"] <= 1.05
             and new["repeats"]["space_pct"] < old["repeats"]["space_pct"])
-        result["changed_texts"] = sum(a["text"] != b["text"] for a, b in
-            zip(groups[s.EIGHT]["rows"], groups["context"]["rows"], strict=True))
+        changed = np.array([a["text"] != b["text"] for a, b in
+            zip(groups[s.EIGHT]["rows"], groups["context"]["rows"], strict=True)])
+        result["changed_texts"] = int(changed.sum())
+        data["decoder_counts"] = np.column_stack((repeat_counts[s.EIGHT], repeat_counts["context"],
+                                                  changed.reshape(-1, t.BATCH).sum(1)))
+    for name, group in cal.items():
+        data["calibration/"+name] = np.column_stack((
+            [m["seconds"] for m in group["timings"]], losses(group).reshape(-1, t.BATCH).mean(1)))
     data["actions"] = np.array(strata)
     return result, data
 

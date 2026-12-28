@@ -6,10 +6,17 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 27 [prospective schedules and decoder test](#scheduled-refinement-protocol).**
-We will measure real batch scheduling at the eight-row time budget.
-On TinyStories a separate comparison will time the decoder from the
-[12-reader pilot](READER_PILOT_V2.md). The two tests have separate decisions.
+**December 28 [decoder test](#contextual-decoder-gpu-results).**
+On 26,880 TinyStories drafts, contextual decoding cut the rate of
+immediate word repeats by 71.7% at 0.49% extra generation time.
+Both scorers favored it. Word-triple diversity fell. Reader preferences
+remain unmeasured for this decoder.
+
+**December 28 [scheduled refinement](#scheduled-refinement-results).**
+On 53,760 drafts, concentrating refinement in fewer batches beat always
+refining eight under both scorers on both checkpoints. The strongest
+TinyStories control left both comparisons inconclusive. Ten of twelve
+loss comparisons passed and all timing checks passed. The joint test failed.
 
 **December 27 [refinement budgets](#refinement-budget-results).**
 On 20,480 fresh drafts, refining 12 of 16 gave the largest loss
@@ -1985,7 +1992,122 @@ disabled and the job queued with an 18,000-second limit. Verified the
 T4 configuration and normalized source SHA-256
 `6693f611d77ec75f96de08fdd9e1808a18aa4f5fcbe41c987fc9955d17335fc4`.
 Both reduced CPU models passed generation and audit rehearsals with
-simulated timings and scorers. GPU results remain pending.
+simulated timings and scorers.
+
+### Scheduled refinement results
+
+**December 28, schedules v1.** The [joint criterion](#scheduled-refinement-protocol)
+failed. The variable schedule beat learned eight and the fixed mixture
+under both scorers on both checkpoints. It also beat the expanded
+mixture on LM1B small. On TinyStories the expanded mixture used entropy
+to select twelve rows in almost the same fraction of batches as the
+learned schedule. Neither scorer distinguished those two schedules.
+
+Each worker calibrated on 120 batches, then ran each policy on the
+same 1,680 fresh batches of 16. The counts below give the batches
+receiving extra computation. All remaining batches decoded directly.
+
+| Checkpoint | Variable, learned 12 | Fixed, full mean 12 | Expanded, 12 rows |
+|---|---:|---:|---:|
+| TinyStories | 1,197 | 872 | 1,212 by entropy |
+| LM1B small | 1,243 | 894 | 1,269 at random |
+
+Positive values favor the variable schedule. Entries are control minus
+variable mean passage loss in nats/token with paired 95% intervals.
+Times are variable divided by control. All six mean ratios fell within
+0.98–1.02. The p95 ratios against learned eight were below 1.12.
+
+| Checkpoint | Control | GPT-2 gain (95% CI) | Pythia-410M gain (95% CI) | Mean time | p95 |
+|---|---|---:|---:|---:|---:|
+| TinyStories | Learned eight | 0.00515 (0.00350, 0.00682) | 0.00673 (0.00512, 0.00837) | 0.99366 | 1.07318 |
+| TinyStories | Fixed | 0.02813 (0.02661, 0.02967) | 0.02630 (0.02479, 0.02782) | 0.99694 | 0.90452 |
+| TinyStories | Expanded | −0.00012 (−0.00134, 0.00112) | 0.00035 (−0.00087, 0.00158) | 0.99628 | 0.99718 |
+| LM1B small | Learned eight | 0.01584 (0.01431, 0.01738) | 0.01694 (0.01537, 0.01855) | 1.00033 | 1.07217 |
+| LM1B small | Fixed | 0.02917 (0.02757, 0.03080) | 0.03151 (0.02983, 0.03318) | 0.99884 | 0.91286 |
+| LM1B small | Expanded | 0.01248 (0.01091, 0.01405) | 0.01366 (0.01204, 0.01530) | 0.99713 | 1.00376 |
+
+**Cost and diversity.** Refining twelve rows in some batches let the
+selector refine 8.55 drafts on average on TinyStories and 8.88 on LM1B
+small for roughly the time of eight. The median and p95 both rose
+against always refining eight. The result concerns average cost across
+batches. It provides no per-request speedup guarantee.
+
+Timings are milliseconds per batch. Peak is the maximum PyTorch
+allocation during generation on one T4. Repeats count adjacent identical
+words separated by spaces or tabs per adjacent word pair. Distinct-3
+uses the first 80 words on the 26,879 TinyStories and 26,254 LM1B
+drafts long enough under every policy for that checkpoint.
+
+| Checkpoint | Policy | Mean | Median | p95 | p99 | Drafts/s | Peak GiB | Repeats | Distinct-3 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| TinyStories | Direct | 283.89 | 283.62 | 288.09 | 290.34 | 56.36 | 0.758 | 4.9595% | 32.0773% |
+| TinyStories | Full mean 12 | 428.85 | 428.60 | 433.53 | 437.64 | 37.31 | 0.783 | 1.1415% | 31.0906% |
+| TinyStories | Learned eight | 361.08 | 360.55 | 366.20 | 369.29 | 44.31 | 0.758 | 2.8026% | 31.8418% |
+| TinyStories | Learned twelve | 390.10 | 390.02 | 394.43 | 398.48 | 41.02 | 0.762 | 1.9197% | 31.5307% |
+| TinyStories | Variable | 358.80 | 387.21 | 393.00 | 397.37 | 44.59 | 0.762 | 2.7897% | 31.8273% |
+| TinyStories | Fixed | 359.90 | 425.66 | 434.49 | 436.31 | 44.46 | 0.783 | 2.9756% | 31.8129% |
+| TinyStories | Expanded | 360.13 | 388.10 | 394.11 | 396.69 | 44.43 | 0.762 | 2.7478% | 31.8381% |
+| TinyStories | Eight with context | 362.84 | 362.50 | 367.67 | 370.91 | 44.10 | 0.759 | 0.7927% | 30.0527% |
+| LM1B small | Direct | 334.78 | 334.20 | 339.52 | 342.56 | 47.79 | 1.176 | 0.0319% | 60.3771% |
+| LM1B small | Full mean 12 | 492.98 | 493.32 | 497.81 | 499.75 | 32.46 | 1.176 | 0.0686% | 60.8805% |
+| LM1B small | Learned eight | 418.41 | 418.30 | 422.26 | 424.24 | 38.24 | 1.180 | 0.0487% | 61.0475% |
+| LM1B small | Learned twelve | 446.99 | 446.80 | 452.03 | 453.69 | 35.80 | 1.180 | 0.0596% | 61.1101% |
+| LM1B small | Variable | 418.54 | 445.51 | 452.73 | 456.62 | 38.23 | 1.180 | 0.0519% | 61.1499% |
+| LM1B small | Fixed | 419.03 | 487.36 | 495.95 | 498.88 | 38.18 | 1.176 | 0.0498% | 61.2931% |
+| LM1B small | Expanded | 419.75 | 445.89 | 451.04 | 452.39 | 38.12 | 1.180 | 0.0529% | 61.2291% |
+
+**Integrity.** The private version and source hash matched the submission.
+The two archive SHA-256 values in worker order were
+`c85e55bcb51f5621a9682e85baa065e9307dbd47a2f24917b5d3753a74a05380` and
+`7359d15562231822846b36aecd1a18b1f74b94a4eaa6924580d36834833c845d`.
+The 3,600 calibration and test batch hashes were distinct and disjoint
+from the budget study, the smaller-fit replication and the corresponding
+selector training batches. The [audit](tests/check_schedules.py)
+verified the frozen fits, rankings, masks, shared drafts, order and
+actual dispatch. Independent extraction matched every recorded batch
+time and both losses for all 15 test arms to within 1e−13.
+
+Relative to direct and full mean-12 reference outputs, three TinyStories
+texts differed on one draft across learned twelve, variable and expanded.
+LM1B had two differences under learned eight and two under expanded on
+four drafts, plus six calibration differences on two other drafts.
+We retained the actual timed texts. Replacing the differences with
+reference outputs in a sensitivity check preserved calibration choices,
+branch counts and decisions. Every primary gain moved by less than
+0.000003 nats/token.
+
+### Contextual decoder GPU results
+
+**December 28, separate decision.** The [contextual decoder](#contextual-decoding)
+passed all three automatic requirements. This comparison holds learned
+eight fixed. It uses the same 26,880 TinyStories drafts as the scheduling
+test. Both arms agreed on all routing decisions and on the ordinary text
+decoded from the logits. The GPU worker checked special tokens and the
+suffix after the end token. The decoder made 176,371 token edits and
+changed 26,148 passages. No calibration or test batch hash overlapped
+the 1,000 batches used to prepare the [reader packets](#full-decoder-study).
+
+| Measure | Ordinary | Contextual | Change |
+|---|---:|---:|---:|
+| GPT-2 loss | 3.46799 | 3.22385 | 0.24414 lower (95% CI 0.24210–0.24615) |
+| Pythia-410M loss | 3.19508 | 2.95233 | 0.24275 lower (95% CI 0.24081–0.24465) |
+| Immediate repeats / adjacent pairs | 77,101 / 2,751,007 | 21,881 / 2,760,205 | 71.7% lower rate |
+| Passages with an immediate repeat | 22,854 | 14,595 | 8,259 fewer |
+| Mean generation time per batch | 361.08 ms | 362.84 ms | 0.49% longer |
+| Distinct-3 at 80 words | 31.84% | 30.05% | 1.79 percentage points lower |
+
+Generation includes the top-eight search and both halves of the
+neighbor sweep. Fitting and loading the 64 MiB table took 0.277 seconds
+once, outside the timing window. The table stayed resident for the
+TinyStories test arms. These figures describe one T4 session. The
+losses measure predictability. More common phrases can score well even
+if a name or event changes. The [pilot](READER_PILOT_V2.md) will check
+whether readers can judge wording and continuity separately.
+
+The [aggregate audit](results/tinystories/schedules-v1/analysis.json)
+includes the descriptive endpoints and word throughput. Run
+`python reproduction/schedule_table.py --check` to reproduce both
+decisions from [batch measurements](reproduction/README.md#scheduled-refinement-and-contextual-decoding).
 
 ### LM1B medium training size protocol
 
@@ -3589,8 +3711,9 @@ issuing account. Keep the original set intact.
 specifies a separate 360-person study. The [power calculation](DECODER_STUDY_PLAN.md)
 targets a five-point difference from parity among differing texts.
 Continuity is primary. Wording and instruction checks are separate.
-Recruitment awaits the usability review, GPU comparison audit and
-local consent and ethics arrangements.
+The [GPU comparison audit](#contextual-decoder-gpu-results) is complete.
+Recruitment awaits the usability review and local consent and ethics
+arrangements.
 
 The [passage generator](kaggle/passages.py) uses the same TinyStories
 checkpoint on both GPUs. Package it with

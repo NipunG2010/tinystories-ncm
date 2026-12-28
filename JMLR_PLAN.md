@@ -1,6 +1,6 @@
 # When can a model predict which drafts will benefit from more computation?
 
-Research plan, December 27, 2026. These are proposed experiments and
+Research plan, December 28, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -56,9 +56,14 @@ as predicted. Five of 48 comparisons were inconclusive, all against
 the control that could mix refinement budgets across batches.
 Only 12 of 16 cleared every comparison on both checkpoints.
 
-**Open questions.** Can [concentrating refinement in fewer batches](TINYSTORIES.md#scheduled-refinement-protocol)
-improve loss at the same mean time without introducing unacceptable
-latency variation? Factual accuracy, speedups at matched quality and
+**Scheduling result.** [Alternating between zero and twelve refinements](TINYSTORIES.md#scheduled-refinement-results)
+reduced loss relative to always refining eight at matched mean time.
+Both tail latency checks passed. The comparison with the expanded
+TinyStories control was inconclusive under both scorers, so the joint
+test failed.
+
+**Open questions.** How does the [contextual decoder](TINYSTORIES.md#contextual-decoder-gpu-results)
+affect story continuity and wording? Factual accuracy, speedups at matched quality and
 architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
@@ -183,16 +188,17 @@ and limits of the collection records in the paper. Verify the ethics
 and consent documentation, compensation terms and retention policy
 against the coordinator's records before submission.
 
-**Separate decoder pilot.** [Contextual decoding](TINYSTORIES.md#contextual-decoding)
-reduced GPT-2 loss and repeated words on fresh CPU drafts while reducing
-word-triple diversity and increasing the cost of token selection. The
-[12-reader pilot](READER_PILOT_V2.md) tests wording and continuity
+**Separate decoder pilot.** The [December 28 GPU audit](TINYSTORIES.md#contextual-decoder-gpu-results)
+confirmed lower loss under both scorers and a 71.7% reduction in the
+immediate repeat rate at 0.49% extra mean generation time. Word-triple
+diversity fell. The [12-reader pilot](READER_PILOT_V2.md) tests wording and continuity
 separately. Its packets are ready. It cannot replace the original
 allocation result or support a claim about GPU speed.
 The [full study protocol](DECODER_STUDY.md) specifies the continuity
 test and separate wording analysis for 360 new adults. See the
 [power calculation](DECODER_STUDY_PLAN.md) for sensitivity to agreement.
-Review the pilot and GPU comparison before recruitment.
+Review the pilot and resolve ethics, consent and collection arrangements
+before full recruitment. Keep the original allocation result separate.
 
 ### Test a larger generator
 
@@ -259,6 +265,7 @@ govern our assessment of significance and scope.
 |---|---|---|
 | Local selection lowers loss at matched generation time on two checkpoints. | [All 12 loss comparisons](TINYSTORIES.md#smaller-fit-results) favored the selector on fresh drafts against random, entropy and calibrated fixed schedules. Pythia was independent of the GPT-2 training labels. | Timing excludes fitting. Diversity fell slightly. Neither scorer measures reader preference. |
 | The benefit depends on which batch sizes the control can use. | The [three-budget study](TINYSTORIES.md#refinement-budget-results) passed all eight contrasts predicting the largest advantage over fixed schedules at 12 of 16. | Five comparisons at 4 or 8 were inconclusive against the expanded menu of controls. The timing pattern may depend on hardware. |
+| Concentrating refinement can lower loss at the same mean time. | The [executed schedules](TINYSTORIES.md#scheduled-refinement-results) beat always refining eight on both checkpoints under both scorers. | Tail latency rose about 7%. Two of 12 comparisons were inconclusive against the expanded TinyStories control. |
 | A useful ranking can still lose at the available budget. | In the [LM1B small replay](TINYSTORIES.md#why-does-transfer-fail), the transferred 4,096-pair fit gained 0.00303 GPT-2 nats/token over expected random. The fixed schedule's extra passes were worth 0.01289. In the reverse direction the ranking itself failed. | The replay uses the local selector's time budget. Corpus and checkpoint changed together. |
 | Some transfer survives a change in generator size. | On [LM1B medium](TINYSTORIES.md#lm1b-medium-results), the frozen small fit beat expected random on both scorers. Its advantage over its own fixed mixture was secondary. | The joint prediction failed on GPT-2 refitting. Two sizes with a shared tokenizer cannot establish a scaling law. |
 | More local training helps on one larger generator. | [Two nested fits](TINYSTORIES.md#lm1b-medium-training-size-results) gave small, positive differences under both scorers. | One budget and two data sizes leave the shape of a learning curve unresolved. |
