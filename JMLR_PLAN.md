@@ -110,6 +110,42 @@ architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
 
+### Next experiments
+
+Can an NCM decide when to spend more computation and still deliver
+coherent text at least 3.5 times as fast as cached GPT-Neo? Separate
+the cost of the hierarchy from editing, runtime optimizations and the
+choice of reference model. These studies extend the evidence behind
+the paper. Queue status does not advance the submission checklist.
+
+| Order | Test | What would change the conclusion |
+|---|---|---|
+| 1 | [Same-session comparison](TINYSTORIES.md#same-session-systems-test) on two T4s | Test the 3.5× throughput floor and quality margins together. Compare the revised nine-level decoder with its unchanged counterpart, twelve levels, the original NCM, SNCM and cached GPT-Neo. |
+| 2 | Two 4B training experiments on separate eight-chip TPU sessions | First compare [recomputed versus original targets](TINYSTORIES.md#can-six-predictions-replace-eleven) on a fixed short path. Then test whether one generator can support two exits from the same prefix. Compare training arms only within each session at equal updates. |
+| 3 | Predict which stories benefit from extra levels | Estimate the benefit from prefix features alone. Lock the budget and prediction before scoring held-out generations. Compare against random allocation, entropy and the best calibrated fixed mixture. Include routing and batching costs in any speed claim. |
+| 4 | Test what readers notice | Finish the [independent rating pilot](READER_RATINGS.md). Use its variance and missingness to plan a separate blinded test of the actual fast system versus GPT-Neo. Freeze the acceptable loss in reader scores before collecting those ratings. |
+| 5 | Test transfer and explain failures | Predict the best budget from calibration costs and expected gains on a new checkpoint before the test. Report frozen transfer separately from refitting. Test speaker, object and role retention on held-out exchanges before adding persistent entity state. For XSum, check factual support separately from overlap. |
+
+Report both words per second and single-request latency. A useful
+system should clear the speed floor without trading away coverage,
+variety or continuity. Track GPT-2 perplexity ≤14.5 and pooled
+Distinct-3 ≥55% on the fixed 8,192-story panel as stretch goals.
+Report scorer disagreement and affected passages alongside repeated
+pair counts. Even a pass on every automatic measure leaves reader
+quality open. Do not infer an architecture advantage from differently
+trained checkpoints.
+
+**Compute allocation.** Budget 45 minutes on two T4s for the six systems.
+Use one v5e-8 session at a time, up to 11¼ hours for Six Step and
+8¼ hours for [Dual Exit](TINYSTORIES.md#two-exits-from-a-shared-prefix).
+These are runtime caps. Recheck free quota before the second job.
+Use [Colab](https://colab.research.google.com/github/NipunG2010/tinystories-ncm/blob/main/colab/dual_exit.ipynb)
+for a 90-minute training budget per available single T4 or v5e-1.
+Evaluate both exits at matched updates within each run. Compare
+devices only at a common recorded update.
+
+### Completed work and submission
+
 The remaining submission work is the manuscript and supporting materials.
 Keep the reader result separate from the budget experiment. The
 [weighted student](TINYSTORIES.md#repeat-weighted-distillation-results)

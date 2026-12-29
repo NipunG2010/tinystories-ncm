@@ -6,6 +6,44 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+### Same-session systems test
+
+**December 29, before the run.** Compare the nine-level editor with
+long-run cleanup to the unchanged nine- and twelve-level editors, the
+original full-depth NCM at temperature one, default K=6 SNCM and cached
+TinyStories-33M GPT-Neo. Retain the fixed early 1.00 schedule, conditioning,
+two edits and graph replay for the three edited arms. In the new arm
+collapse any contiguous run of identical eligible space-prefixed word
+tokens to one. Require a visible boundary after the last token and keep
+the existing protected words and EOS rules. This tests a surface change.
+
+Use 8,192 excerpts per arm and 512 single requests, split equally across
+T4s. On each card select GPT-Neo precision by throughput alone over 16
+calibration batches (FP32, autocast, native FP16). Rotate order by block
+and reverse between cards. First seeds on card zero are 8960000 for
+calibration, 8970000 for throughput and 8980000 for latency. Add 1000
+on card one. Time generation through decoded text, excluding setup,
+warmup and scoring. Use 128 native tokens per system. The tokenizers,
+parameter counts and runtime optimizations differ.
+
+Require the lower 95% bound on words/s relative to cached GPT-Neo
+to exceed 3.5. Separately require the revised nine-level arm to pass
+the [depth margins](#eight-versus-twelve-levels) versus the edited
+twelve-level reference, including the 0.05 percentage point repetition
+limit. Test whether it reduces repetition versus unchanged nine levels.
+Use the same paired bootstrap over 16 blocks per card, 10,000 draws.
+Report all six arms, pooled Distinct-3, passages affected and long-run
+counts. Reserve matched reader quality for a direct blinded comparison.
+Package with `python kaggle/package_tinystories.py --systems`.
+
+Kaggle accepted private [Systems v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-systems)
+on two T4s with a 45-minute cap. Normalized script SHA-256
+`9d18db563389305f88e8281fcfbf698231e56c83af98bfadcb511e2f51c8cc6c`.
+Audit the extracted worker folders with
+`python tests/check_depth.py --systems results/tinystories/systems-v1`.
+
+### Depth studies
+
 **December 29 [three-depth results](#three-depth-results).** Nine levels
 gave 1.789× the throughput of twelve. Only repetition missed its limit.
 Runs of three or more identical words accounted for 558 of 678 repeated
@@ -2720,6 +2758,58 @@ Use `python kaggle/package_tinystories.py --six-step` to build the
 package. With eight simulated CPU devices, `python tests/check_six_step.py`
 checks the released full path, short-path inputs and reconstruction,
 loss weighting, paired updates and generation. Full TPU fit is unverified.
+
+### Two exits from a shared prefix
+
+**Protocol frozen before results.** Does teaching the last prediction
+to accept two different amounts of context make a shorter route viable?
+Both routes take the same root and first seven predictions through width
+64. The short route goes directly to width 128. The long route first
+predicts widths 76, 92 and 108. This is a different intervention from
+alternating levels in Six Step v1.
+
+Train two 4.077B generators at equal updates. Keep the full inputs and
+targets at the first 512 prediction positions in both arms. For half
+of each batch in the mixed arm, replace only the final 128 inputs and
+labels with the reconstruction and residual codes from the shorter
+context. Alternate the affected rows each step. Block-diagonal attention
+keeps omitted levels out of the last prediction. Keep the original
+optimizer, story order, 1,024-window evaluation panel and memory checks.
+Cap training including setup at 6.5 hours and the full job at 8.25 hours.
+The paired 4B trials share data and are separate experiments.
+
+Use the last paired update. On identical eight-prediction targets,
+require the upper 95% paired window interval for mixed minus control
+loss to be below zero. On the full path require the corresponding
+upper bound to be at most +0.01 nats per code. Report both estimates.
+Generate 1,024 stories per arm and path, starting at seed 165012 in
+increments of 12. Check identical batch prefix hashes across exits
+within each arm. Use the same scoring and bootstrap as Six Step v1.
+
+For an offline routing test, rank the eight stories in each mixed-arm
+batch by the mean squared change to the latent at prediction seven.
+Give the largest four changes the long suffix. Compare mean passage
+loss with the exact expectation of uniformly choosing four, under
+GPT-2 and Pythia separately. Bootstrap batches and report how many have
+scorable text on both branches for every row. Require positive lower
+bounds on both gains and ≥99% complete batches for evidence to pursue
+this signal. Both suffixes are executed here. Realized adaptive speed
+requires a later timed run with actual dispatch.
+
+Build with `python kaggle/package_tinystories.py --dual-exit`. The
+prepared v5e-8 script has normalized SHA-256
+`4e2068eadeae605c66ca04b7894d7db4fa16f5a226c38f4bf4dced86852386e0`.
+Kaggle declined concurrent TPU submission while Six Step occupied the
+single batch slot. Audit after completion with
+`python tests/analyze_six_step.py results/tinystories/dual-exit-v1 --score cpu`.
+
+The [Colab probe](colab/dual_exit.ipynb) isolates the final prediction
+on the released 88.6M generator with one accelerator. Train both arms
+for up to 2,048 four-story updates or 90 minutes before final assessment.
+Compare final-level loss on the same 128 validation windows for each
+path separately. A T4 and a v5e-1 replay the same data. These are
+hardware checks and a small-model diagnostic. They cannot count as
+independent data replications or establish a speedup in generation.
 
 ### Weighting the hierarchy
 
