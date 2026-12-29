@@ -44,6 +44,7 @@ study.add_argument("--scale", action="store_true", help="Train 1B and 2B generat
 study.add_argument("--specialists", action="store_true", help="Train matched shared and level-specific branches on v5e-8")
 study.add_argument("--specialists-repeat", action="store_true", help="Train six matched pairs on one v5e-8")
 study.add_argument("--dense-growth", action="store_true", help="Grow dense 1B and 4B NCMs on one v5e-8")
+study.add_argument("--six-step", action="store_true", help="Train matched 4B generators on full and shortened hierarchies")
 study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
@@ -56,7 +57,7 @@ study.add_argument("--weighted", action="store_true", help="Compare token and re
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
 args.specialists = args.specialists or args.specialists_repeat
-tpu = args.specialists or args.dense_growth
+tpu = args.specialists or args.dense_growth or args.six_step
 medium_study = args.medium or args.medium_scale
 strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
@@ -68,7 +69,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if tpu:
+if args.six_step:
+    runner = "six_step"
+elif tpu:
     runner = "dense_growth" if args.dense_growth else "specialists"
 elif args.level_balance:
     runner = "level_balance"
@@ -111,12 +114,16 @@ if args.specialists_repeat:
     name = "specialists-repeat"
 if args.dense_growth:
     name = "dense-growth"
+if args.six_step:
+    name = "six-step"
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
 out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
-    if args.dense_growth:
+    if args.six_step:
+        files.append("kaggle/dense_growth.py")
+    if args.dense_growth or args.six_step:
         files.append("kaggle/specialists.py")
     if tpu:
         files.extend(["kaggle/scale.py", "kaggle/level_balance.py"])
@@ -224,6 +231,9 @@ if tpu:
     if args.dense_growth:
         title = "TinyStories NCM Dense Growth"
     seconds = 25200 if args.specialists_repeat or args.dense_growth else 28800
+    if args.six_step:
+        title = "TinyStories NCM Six Step"
+        seconds = 34200
     commands = []
     script = """import base64, io, os, subprocess, sys, time, zipfile, importlib.util
 os.environ.update(NCM_DEADLINE=str(time.monotonic()+STUDY_SECONDS), HF_HUB_DISABLE_XET="1",

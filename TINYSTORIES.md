@@ -2519,13 +2519,85 @@ separately under GPT-2 and Pythia, with repeat rate, distinct triples,
 length and coverage. Bootstrap by paired seed batches. Lower concept
 loss alone cannot establish improved stories or reader preference.
 
-Kaggle queued private Dense Growth v1 on a v5e-8. The normalized
+Kaggle acknowledged cancellation of Dense Growth v1 before any results.
+The six-step study below replaces that comparison. The normalized
 script SHA-256 is `3764551026c637460c23ae313fd9e5f5d25e311a81b00bd106afa5384715f76c`.
 Build with `python kaggle/package_tinystories.py --dense-growth`.
 Run `python tests/check_dense_growth.py` with eight simulated CPU devices
 as above. The reduced test checks both expansions, gradient scaling,
 Adam updates, exported shards and crossover generation. It does not
 test full-size TPU compilation or memory use.
+
+### Can six predictions replace eleven?
+
+**December 29, before training results.** Skipping a residual changes
+the error left for the next level. Training against the original
+next code would teach the model to correct a different error. We test
+whether recomputing the targets along a shorter path makes generation
+more reliable at the same number of calls as naive skipping.
+
+After the supplied root, keep levels 1, 3, 5, 7, 9 and 11 (widths
+8, 24, 40, 64, 92 and 128). Starting from the encoded story, subtract
+each retained quantized contribution in sequence. Recompute each
+next nearest code from that residual. Each prediction sees only the
+accumulated coarser reconstruction. Omitted levels still receive
+auxiliary labels during training but never update that reconstruction.
+At generation they require no calls. This removes five of eleven
+sequential predictions. The actual time saving must be measured.
+
+In an exploratory CPU check of six schedules on the first 32 development
+windows from `scale.get_windows`, the alternating path reconstructed
+4,091 of 4,096 input tokens, versus 4,096 for the full codec. This used
+the source text to choose codes. Unconditional generation has no such
+access. The 1,024-window evaluation panel is separate from development
+and was also used in earlier work.
+
+Both arms start from the same 36-layer, width-3,072 expansion above
+with 4,076,863,488 trainable weights each. Both use the same optimizer,
+peak learning rate of 5e-7, story order, batch size and number of
+updates. Only the input and target construction differs. Keep the
+last paired step, up to 262,144 windows per arm or 9.5 hours including
+setup. Allow another 105 minutes for scoring, generation and exports.
+
+| Training | Eleven predictions | Six predictions |
+|---|---|---|
+| Original targets | Standard control | Naive skipping |
+| Recomputed targets | Check for regression | Proposed short path |
+
+The primary contrast is recomputed minus standard training on the
+**same six-step held-out targets**, measured in nats per retained code.
+Weight by the 356 retained positions and bootstrap paired windows.
+Report the corresponding full-path contrast separately. Losses on
+different target sequences are not directly comparable. Also save the
+released generator's scores on both paths and codec reconstruction
+errors by window.
+
+Generate 1,024 texts per cell using shared roots and per-level seeds.
+Rotate cell order across batches, exclude warmup and time from supplied
+roots through token IDs, including the CPU codec. Compare the proposed
+short path with both naive skipping and the full standard control.
+Report paired batch intervals for time, GPT-2 and Pythia losses,
+repetition, diversity, coverage and length. External scoring follows
+retrieval of the texts. One initialization and automatic scores cannot
+establish reader preference.
+
+Both training states take 75.94 GiB across eight chips. One FP32
+gradient adds 15.19 GiB and the saved layer inputs at batch eight add
+16.90 GiB. The 108.03 GiB sum is a planning estimate. Allocation
+lifetimes, padding, compiler workspaces and communication affect the
+peak. The runner probes batches 8, 4 and 2 with both optimizers resident,
+accepting a projected peak up to 94% per chip when counters are available.
+It defaults to four when estimates are unavailable. Report actual device
+counters and paired updates. The full exposure ceiling corresponds to
+about 10.96 exaFLOPs for the dense matrices including recomputation.
+
+Kaggle queued private [Six Step v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-six-step)
+on one v5e-8. Normalized script SHA-256
+`6ab1a8a724fa5310fe38044124ee5ac818634cd1ea42d9b8a4d39dd8eaf0cbe6`.
+Use `python kaggle/package_tinystories.py --six-step` to build the
+package. With eight simulated CPU devices, `python tests/check_six_step.py`
+checks the released full path, short-path inputs and reconstruction,
+loss weighting, paired updates and generation. Full TPU fit is unverified.
 
 ### Weighting the hierarchy
 
