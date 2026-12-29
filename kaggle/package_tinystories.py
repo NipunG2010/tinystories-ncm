@@ -43,6 +43,7 @@ study.add_argument("--retarget", action="store_true", help="Learn refinement gai
 study.add_argument("--scale", action="store_true", help="Train 1B and 2B generators across both T4s")
 study.add_argument("--specialists", action="store_true", help="Train matched shared and level-specific branches on v5e-8")
 study.add_argument("--specialists-repeat", action="store_true", help="Train six matched pairs on one v5e-8")
+study.add_argument("--dense-growth", action="store_true", help="Grow dense 1B and 4B NCMs on one v5e-8")
 study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
@@ -55,6 +56,7 @@ study.add_argument("--weighted", action="store_true", help="Compare token and re
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
 args.specialists = args.specialists or args.specialists_repeat
+tpu = args.specialists or args.dense_growth
 medium_study = args.medium or args.medium_scale
 strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
@@ -66,8 +68,8 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.specialists:
-    runner = "specialists"
+if tpu:
+    runner = "dense_growth" if args.dense_growth else "specialists"
 elif args.level_balance:
     runner = "level_balance"
 elif args.scale:
@@ -107,14 +109,18 @@ name = next((label for flag, label in [(args.retarget, "retarget"), (args.passag
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
 if args.specialists_repeat:
     name = "specialists-repeat"
+if args.dense_growth:
+    name = "dense-growth"
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
 out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
-    if args.specialists:
+    if args.dense_growth:
+        files.append("kaggle/specialists.py")
+    if tpu:
         files.extend(["kaggle/scale.py", "kaggle/level_balance.py"])
-    if args.scale or args.level_balance or args.specialists:
+    if args.scale or args.level_balance or tpu:
         files.extend(["kaggle/residual.py", "kaggle/refinement.py"])
     if args.level_balance:
         files.extend(["kaggle/scale.py", "results/tinystories/scale-v1/audit.json"])
@@ -213,13 +219,16 @@ if args.depth:
     script += """run([['depth.py', '/tmp', str(i), 'calibrate'] for i in range(2)])
 subprocess.check_call([sys.executable, '/tmp/study/kaggle/depth.py', '/tmp', 'freeze'])
 """
-if args.specialists:
+if tpu:
     title = "TinyStories NCM Specialists" + (" Repeat" if args.specialists_repeat else "")
+    if args.dense_growth:
+        title = "TinyStories NCM Dense Growth"
+    seconds = 25200 if args.specialists_repeat or args.dense_growth else 28800
     commands = []
     script = """import base64, io, os, subprocess, sys, time, zipfile, importlib.util
 os.environ.update(NCM_DEADLINE=str(time.monotonic()+STUDY_SECONDS), HF_HUB_DISABLE_XET="1",
                   HF_HUB_DOWNLOAD_TIMEOUT="120", JAX_PLATFORMS="tpu", OMP_NUM_THREADS="8")
-packages = ["hydra-core", "einops", "huggingface-hub"]
+packages = ["hydra-core", "einops", "huggingface-hub", "regex"]
 if importlib.util.find_spec("jax") is None or importlib.util.find_spec("libtpu") is None:
     packages.append("jax[tpu]")
 if importlib.util.find_spec("torch") is None:
@@ -228,8 +237,8 @@ if importlib.util.find_spec("torch") is None:
 subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *packages])
 with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
     bundle.extractall("/tmp/study")
-subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/specialists.py", *STUDY_ARGS])
-""".replace("STUDY_SECONDS", "25200" if args.specialists_repeat else "28800").replace(
+subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/RUNNER.py", *STUDY_ARGS])
+""".replace("RUNNER", runner).replace("STUDY_SECONDS", str(seconds)).replace(
         "STUDY_ARGS", repr(["--repeat"] if args.specialists_repeat else []))
 elif args.level_balance:
     title = "TinyStories NCM Level Balance"
@@ -244,7 +253,7 @@ elif args.scale:
 """
 else:
     script += "run(COMMANDS)\n"
-if runner not in ("grok", "scale", "level_balance", "specialists"):
+if not tpu and runner not in ("grok", "scale", "level_balance"):
     title = "TinyStories NCM " + name.replace("-", " ").title()
     extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
                                              or args.edits_pilot))]
@@ -306,7 +315,7 @@ metadata = dict(id="nipung2010/" + title.lower().replace(" ", "-"), title=title,
                 code_file="study.py", language="python", kernel_type="script",
                 is_private=True, enable_gpu=True, enable_internet=True,
                 dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])
-if args.specialists:
+if tpu:
     metadata.update(enable_gpu=False, enable_tpu=True, machine_shape="TpuV5E8")
 if args.early or runner == "edits" or with_editor:
     metadata["dataset_sources"] = ["nipung2010/tinystories-ncm-coupling-v2"]

@@ -2350,6 +2350,12 @@ beside their corresponding logs. Omit `--reports-only` to rerun it.
 
 ### Level specialists on eight TPU chips
 
+**Withdrawn before training.** Kaggle acknowledged cancellation of the
+queued specialist notebook. The repeat was never admitted and its
+automatic submission was disabled. Both designs remain below for
+reference. Neither contributes evidence. The replacement is
+[dense growth](#dense-growth-on-eight-tpu-chips).
+
 **December 29, before training.** Can level-specific weights improve the
 released generator when each prediction uses the same amount of model
 capacity as a shared alternative? The earlier billion-parameter pilots
@@ -2447,6 +2453,79 @@ Build with `python kaggle/package_tinystories.py --specialists-repeat`.
 Per-level panel arrays have axes story, seed and level. Load one saved
 seed with `residuals(model, path, arm, width=2304, replica=0)`, changing
 the zero-based replica index to select another initialization.
+
+### Dense growth on eight TPU chips
+
+**December 29, before results.** The earlier 1B continuation still
+trailed the released generator. Can a larger dense model improve from
+the same starting predictions? We widen the released Transformer and
+insert two initially identity blocks after each of its 12 blocks.
+We duplicate channels and split each input weight across its copies in
+unequal proportions summing to one. New blocks have zero attention and
+MLP output projections and zero output biases. The final normalized
+channel copies are averaged before the released heads. This preserves
+the starting function in exact arithmetic. We check each BF16 model
+against PyTorch before training.
+
+| Quantity | Small | Large |
+|---|---:|---:|
+| Blocks | 36 | 36 |
+| Width | 1,536 | 3,072 |
+| Attention heads | 24 | 48 |
+| Trainable dense weights | 1,019,215,872 | 4,076,863,488 |
+| Weights and Adam moments across eight chips | 9.49 GiB | 37.97 GiB |
+| Peak learning rate | 0.000001 | 0.0000005 |
+
+Every level uses every block. We train all four attention and MLP
+matrices in each block, or 12 times width squared per block. We freeze
+the codec, input and level embeddings, normalization parameters, biases
+and output heads. Each chip holds an eighth of each matrix. Attention
+heads and MLP neurons are split across chips, with sums before each
+residual addition. The models alternate updates on the same eight
+stories. Adam has FP32 weights and second moments, BF16 first moments,
+128 warmup updates and unit global norm clipping. Width-dependent
+learning rates are part of the recipes. This compares matched data
+exposure at unequal compute with one initialization per model.
+
+Both training states plus FP32 gradients for the larger update require
+62.65 GiB. The larger model's 36 saved FP32 layer inputs add roughly
+2.11 GiB **per chip** at batch eight. Temporary buffers, padding,
+replicated arrays and the runtime add to this estimate. Each
+[v5e chip](https://docs.cloud.google.com/tpu/docs/v5e) has 16 GiB.
+The two BF16 inference exports occupy 9.49 GiB before headers.
+
+Stop at 32,768 paired updates or seven hours including setup. Reserve
+105 minutes for evaluation and exports within an 8h45m cap. Completing
+the maximum requires 10.4 training windows per second including setup.
+At 641 input positions per window, the usual six FLOPs per weight per
+position estimate gives 5.14 exaFLOPs across both arms at the ceiling.
+Recomputing the blocks during backpropagation raises this estimate to
+6.85 exaFLOPs before attention, output heads and communication. That
+would require about 17% of aggregate peak BF16 throughput over seven
+hours. Report actual paired steps, runtime and memory counters.
+
+Use the last paired step without choosing the best development score.
+The primary endpoint is large minus small held-out nats per code on
+the 1,024-window weighting panel. Weight the 11 levels by code count
+and bootstrap paired stories. Also compare both with the original
+FP32 release. Report any numerical drift at initialization.
+
+Generate 1,024 passages per path with identical root draws and sampling
+seeds. Use the initial small model, both trained models and both
+crossovers after level eight including the root. The crossover paths
+reuse the corresponding trained model's draft. They ask whether the
+coarse or fine predictions account for a change. Score saved texts
+separately under GPT-2 and Pythia, with repeat rate, distinct triples,
+length and coverage. Bootstrap by paired seed batches. Lower concept
+loss alone cannot establish improved stories or reader preference.
+
+Kaggle queued private Dense Growth v1 on a v5e-8. The normalized
+script SHA-256 is `3764551026c637460c23ae313fd9e5f5d25e311a81b00bd106afa5384715f76c`.
+Build with `python kaggle/package_tinystories.py --dense-growth`.
+Run `python tests/check_dense_growth.py` with eight simulated CPU devices
+as above. The reduced test checks both expansions, gradient scaling,
+Adam updates, exported shards and crossover generation. It does not
+test full-size TPU compilation or memory use.
 
 ### Weighting the hierarchy
 
