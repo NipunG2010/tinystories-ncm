@@ -33,6 +33,10 @@ stopping at eight levels instead of twelve increased throughput from
 2.220–2.233). Single-request latency fell from 54.02 to 35.35 ms.
 GPT-2 perplexity rose 3.57% and repeated pairs rose from 31 to 875
 across 8,192 excerpts per depth. Both exceeded the prespecified limits.
+On [fresh seeds](TINYSTORIES.md#three-depth-results), nine levels
+delivered **1.789×** the throughput of twelve and met the perplexity
+limit. Repetition still exceeded its allowance. Runs of three or more
+identical words accounted for 558 of the 678 repeated pairs.
 
 **Training larger models.** The [1B and 2B runs](TINYSTORIES.md#two-t4-training-results)
 both passed the checkpoint audit. Peak allocated memory on the busier

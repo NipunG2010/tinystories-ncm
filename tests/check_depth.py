@@ -1,12 +1,14 @@
 """Check the depth protocol or audit the extracted workers before reporting."""
 import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
 
 from check_tinystories import ts
 import depth as d
+from analyze_repeats import WORD
 from verify_edits import CHECKPOINT_SHA256, EDITOR_SHA256
 
 
@@ -33,7 +35,22 @@ def verify_settings(case, cfg):
         np.testing.assert_allclose(cfg["temperatures"], temps, rtol=0, atol=1e-12)
 
 
-def collect(root, stage, configs):
+def repeat_runs(text):
+    """Exploratory counts of isolated pairs and pairs inside longer runs."""
+    text = text.lower()
+    words = list(WORD.finditer(text))
+    isolated = longer = run = 0
+    for left, right in zip(words, words[1:]):
+        if left.group() == right.group() and re.fullmatch(r"[ \t]+", text[left.end():right.start()]):
+            run += 1
+        else:
+            isolated += run == 1
+            longer += run if run > 1 else 0
+            run = 0
+    return isolated + (run == 1), longer + (run if run > 1 else 0)
+
+
+def collect(root, stage, configs, frontier):
     latency = stage == "latency"
     size = 1 if latency else d.BATCH
     count = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
@@ -48,7 +65,7 @@ def collect(root, stage, configs):
         meta = read(folder/"cases.json")
         assert set(meta) == set(tables)
         saved = {} if latency else read(folder/"blocks.json")
-        expected = [s for block in range(count) for s in d.seeds(worker, stage, block)]
+        expected = [s for block in range(count) for s in d.seeds(worker, stage, block, frontier)]
         for case in configs:
             name = d.label(case)
             verify_settings(case, meta[name]["settings"])
@@ -68,6 +85,11 @@ def collect(root, stage, configs):
                 table = np.array([d.block_totals(rows[j*size:(j+d.BLOCK)*size], times[j:j+d.BLOCK])
                                   for j in range(0, len(times), d.BLOCK)])
                 np.testing.assert_array_equal(table, saved[name])
+                if frontier:
+                    counts = np.array([repeat_runs(r["text"]) for r in rows])
+                    runs = counts.reshape(count, d.BLOCK*size, 2).sum(1)
+                    np.testing.assert_array_equal(runs.sum(1), table[:, 2])
+                    table = np.column_stack((table, runs[:, 1]))
             tables[name].append(table)
     return {k: np.array(v) for k, v in tables.items()}
 
@@ -100,17 +122,17 @@ def contrast(left, right, eligible):
     return dict(metrics=result, checks=checks, passes=all(checks.values()))
 
 
-def audit(root, replay=False):
+def audit(root, replay=False, frontier=False):
     archive = root/"blocks.npz"
     blocks = {}
 
     def tables(stage, configs):
         if not replay:
-            data = collect(root, stage, configs)
+            data = collect(root, stage, configs, frontier)
             blocks.update({stage+"_"+k: v for k, v in data.items()})
             return data
         n = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
-        shape = (2, n) if stage == "latency" else (2, n, 8)
+        shape = (2, n) if stage == "latency" else (2, n, 9 if frontier else 8)
         with np.load(archive, allow_pickle=False) as saved:
             data = {d.label(c): saved[stage+"_"+d.label(c)] for c in configs}
         for v in data.values():
@@ -118,15 +140,24 @@ def audit(root, replay=False):
             assert (v > 0).all() if stage == "latency" else (v[..., [1, 3, 5, 6]] > 0).all()
         return data
 
-    calibration = tables("calibrate", d.cases())
-    stats = {k: d.metrics(v.mean((0, 1))) for k, v in calibration.items()}
-    selected = d.choose(stats)
-    if not replay:
-        for i in range(2):
-            assert read(root/f"worker{i}"/"selection.json") == selected
-    configs = d.cases(selected)
+    if frontier:
+        configs = d.FRONTIER
+    else:
+        calibration = tables("calibrate", d.cases())
+        stats = {k: d.metrics(v.mean((0, 1))) for k, v in calibration.items()}
+        selected = d.choose(stats)
+        if not replay:
+            for i in range(2):
+                assert read(root/f"worker{i}"/"selection.json") == selected
+        configs = d.cases(selected)
     test = tables("test", configs)
     latency = tables("latency", configs)
+    if frontier:
+        runs = {}
+        for name, v in test.items():
+            assert (v[..., 8] <= v[..., 2]).all()
+            runs[name] = dict(pairs=int(v[..., 2].sum()), in_runs_of_three_or_more=int(v[..., 8].sum()))
+            test[name] = v[..., :8]
     summary = {k: dict(d.metrics(v.mean((0, 1))), latency_s=latency[k].mean(),
                        wps_by_card=[d.metrics(x.mean(0))["wps"] for x in v]) for k, v in test.items()}
 
@@ -135,11 +166,16 @@ def audit(root, replay=False):
         return test[name], latency[name]
 
     fixed = contrast(pair(8, d.FIXED), pair(12, d.FIXED), True)
-    tuned = contrast(*(pair(n, selected[str(n)]["mode"]) for n in d.DEPTHS),
-                     eligible=all(s["eligible"] for s in selected.values()))
-    reference = contrast(pair(8, d.FIXED), pair(12, d.ORIGINAL), False)["metrics"]
-    result = dict(calibration=stats, selection=selected, test=summary,
-                  fixed=fixed, tuned=tuned, system_reference=reference)
+    if frontier:
+        result = dict(test=summary, exploratory_repeats=runs, eight_vs_twelve=fixed,
+                      nine_vs_twelve=contrast(pair(9, d.FIXED), pair(12, d.FIXED), True),
+                      eight_vs_nine=contrast(pair(8, d.FIXED), pair(9, d.FIXED), True)["metrics"])
+    else:
+        tuned = contrast(*(pair(n, selected[str(n)]["mode"]) for n in d.DEPTHS),
+                         eligible=all(s["eligible"] for s in selected.values()))
+        reference = contrast(pair(8, d.FIXED), pair(12, d.ORIGINAL), False)["metrics"]
+        result = dict(calibration=stats, selection=selected, test=summary,
+                      fixed=fixed, tuned=tuned, system_reference=reference)
     if replay:
         def compare(actual, expected):
             if isinstance(expected, dict):
@@ -154,18 +190,25 @@ def audit(root, replay=False):
             else:
                 assert actual == expected
         compare(result, read(root/"audit.json"))
-        print("Reproduced selection, measurements, intervals and decisions from public blocks")
+        print("Reproduced measurements, intervals and decisions from public blocks")
     else:
         np.savez_compressed(archive, **blocks)
         ts.save(root/"audit.json", result)
-    print("Fixed", fixed, "Tuned", tuned)
+    print("Eight vs twelve", fixed, "Nine vs twelve" if frontier else "Tuned",
+          result["nine_vs_twelve" if frontier else "tuned"])
 
 
 def check():
+    assert repeat_runs("A a a, A a. B b b b") == (1, 5)
+    assert repeat_runs("it's\tit's\nit's") == (1, 0)
+    assert repeat_runs("") == (0, 0)
     assert len(set(d.cases())) == 16
     seeds = [s for stage in ("calibrate", "test", "latency") for i in range(2)
              for j in range(d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS)
              for s in d.seeds(i, stage, j)]
+    assert d.FRONTIER == [(n, d.FIXED) for n in (8, 9, 12)]
+    seeds += [s for stage in ("test", "latency") for i in range(2)
+              for j in range(d.TEST_BLOCKS) for s in d.seeds(i, stage, j, True)]
     assert len(seeds) == len(set(seeds))
     stats = {d.label(c): dict(coverage=1, length=100, diversity=.55, repeat=.001, ppl=15) for c in d.cases()}
     stats[d.label((8, d.GRID[1]))].update(ppl=10, diversity=.53)
@@ -195,9 +238,11 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Audit requires assertions enabled")
     check()
-    if len(sys.argv) == 2:
-        path = Path(sys.argv[1])
-        if path.name == "blocks.npz":
-            audit(path.parent, replay=True)
-        else:
-            audit(path)
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", nargs="?", type=Path)
+    parser.add_argument("--frontier", action="store_true")
+    args = parser.parse_args()
+    if args.path:
+        replay = args.path.name == "blocks.npz"
+        audit(args.path.parent if replay else args.path, replay, args.frontier)

@@ -43,7 +43,11 @@ isolated the effect of stopping at eight levels instead of twelve in
 the edited system. Throughput rose 2.226×, but GPT-2 perplexity and
 repetition exceeded the planned tolerances. No eight-level temperature
 schedule qualified on calibration. Keep the earlier 2.11× figure
-attributed to the full systems. Neither test establishes equal quality.
+attributed to the full systems. The [three-depth follow-up](TINYSTORIES.md#three-depth-results)
+found 1.789× throughput at nine levels, with repetition the only failed
+check. Test any change to long runs on new seeds. Keep the separate
+[continuity rating pilot](READER_RATINGS.md) distinct from the original
+preference study. It has no results yet.
 
 **Established so far.** A selector fitted separately on 4,096 paired
 drafts per checkpoint reduced average passage loss against random

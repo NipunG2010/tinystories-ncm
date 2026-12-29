@@ -6,6 +6,29 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 29 [three-depth results](#three-depth-results).** Nine levels
+gave 1.789× the throughput of twelve. Only repetition missed its limit.
+Runs of three or more identical words accounted for 558 of 678 repeated
+pairs at nine levels.
+
+The separate [reader rating pilot](READER_RATINGS.md) tests whether
+independent readers can rate continuity on a five-point scale. The
+packets are ready. There are no new reader results.
+
+**Three-depth follow-up protocol.** Compare direct decoding
+at 8, 9 and 12 levels in one session. Use the fixed early 1.00 schedule,
+neighbor conditioning, two edits, cleanup and graph replay throughout.
+No temperature search. The primary contrast is 9 versus 12. Repeat 8
+versus 12 on the same panel and describe 8 versus 9 separately.
+Keep the [previous tolerances and paired block bootstrap](#eight-versus-twelve-levels).
+For each depth measure 8,192 excerpts at batch 16 and 512 separate
+single requests, divided evenly across T4s. Use test seeds 8940000
+through 8940255, add 1000 on the second card and 10000 for latency.
+The packaging command is `python kaggle/package_tinystories.py --frontier`.
+Audit both extracted workers with
+`python tests/check_depth.py --frontier results/tinystories/frontier-v1`.
+This study measures throughput and automatic diagnostics only.
+
 **December 29 [matched depth results](#eight-versus-twelve-levels).**
 Stopping at eight levels raised throughput 2.226× relative to twelve
 under the same editing and sampling settings. GPT-2 perplexity rose
@@ -292,6 +315,42 @@ to reproduce the schedule selection, estimates, intervals and decisions
 on CPU. Each calibration and test array stores card by block totals in
 the order returned by `kaggle/depth.py::block_totals`. Latency arrays
 store mean seconds per request by card and block.
+
+### Three-depth results
+
+**December 29, version 1.** The fresh panel used the same editor and
+fixed sampling settings across depths. All 8,192 texts per depth
+contributed to GPT-2 scoring. Latency is the mean of 512 separate
+single requests per depth. Throughput is per T4 at batch size 16.
+
+| Levels | Words/s | Latency (ms) | GPT-2 PPL | Repeated pairs | Block Distinct-3 | Mean words |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 13,274 | 33.82 | 15.497 | 896 / 826,894 | 66.67% | 101.94 |
+| 9 | 10,787 | 37.88 | 15.062 | 678 / 829,398 | 66.87% | 102.24 |
+| 12 | 6,030 | 51.29 | 15.039 | 46 / 836,237 | 67.58% | 103.08 |
+
+For **nine versus twelve**, the throughput ratio was 1.789 (paired
+95% interval 1.786–1.792). The perplexity ratio of 1.0015
+(0.99995–1.00302), length ratio of 0.9919 (0.9916–0.9922) and
+Distinct-3 difference of −0.717 percentage points (−0.763 to −0.674)
+passed. Repetition increased by 0.0762 percentage points
+(0.0670–0.0851), above the 0.05 allowance. **Neither exit passed all
+checks.** Eight versus twelve gave 2.201× throughput (2.197–2.205)
+and again missed the perplexity and repetition limits. Descriptively,
+eight generated 1.231× as many words/s as nine (1.229–1.233).
+
+After the test we counted repeated pairs inside runs of three or more
+identical words. They accounted for 751/896, 558/678 and 8/46 pairs
+at eight, nine and twelve levels respectively. The existing cleanup
+only collapses isolated token pairs. A future test could target longer
+runs while preserving intentional repetition. Any new rule needs fresh
+seeds and the same tolerances.
+
+Reproduce the [audit](results/tinystories/frontier-v1/audit.json) with
+`python tests/check_depth.py --frontier results/tinystories/frontier-v1/blocks.npz`.
+The [block totals](results/tinystories/frontier-v1/blocks.npz) add a
+ninth column for pairs in longer runs. The preset decisions use only
+the original eight columns and latency measurements.
 
 Build with `python kaggle/package_tinystories.py --depth`. After extracting
 the two private archives into separate worker folders, run

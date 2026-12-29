@@ -16,6 +16,7 @@ from analyze_repeats import summarize as repeats
 
 DEPTHS = (8, 12)
 FIXED = replay.calibration.DIRECT
+FRONTIER = [(d, FIXED) for d in (8, 9, 12)]
 ORIGINAL = "graph-original"
 GRID = (FIXED, "graph-direct-fold", "graph-direct-hot-fold",
         *("graph-direct-" + s + "-fold" for s in
@@ -26,11 +27,11 @@ CAL_BLOCKS, TEST_BLOCKS = 4, 16
 DIVERSITY_MARGIN, REPEAT_MARGIN, LENGTH_MARGIN, PPL_MARGIN = .01, .0005, .02, .03
 
 
-def seeds(worker, stage, block):
+def seeds(worker, stage, block, frontier=False):
     if worker not in (0, 1):
         raise ValueError("Expected two workers")
     start = {"calibrate": 8900000, "test": 8910000, "latency": 8920000}[stage]
-    start += 1000 * worker + BLOCK * block
+    start += (30000 if frontier else 0) + 1000 * worker + BLOCK * block
     return list(range(start, start + BLOCK))
 
 
@@ -110,17 +111,20 @@ def check_prefix(parts, coupler, editor, fold, device):
     sample = parts[0]
     configs = []
     states = []
-    for depth in DEPTHS:
+    for depth, _ in FRONTIER:
         *_, cfg = replay.recipe(parts, coupler, editor, None, depth, FIXED, BATCH, fold)
         configs.append({k: v for k, v in cfg.items() if k != "depth"})
         torch.manual_seed(8899999)
         with torch.autocast(device, enabled=device == "cuda"):
-            states.append(sample(BATCH, depth, trajectory=True)[:, :8])
-    if configs[0] != configs[1] or not torch.equal(*states) or not torch.isfinite(states[0]).all():
-        raise RuntimeError("Fixed settings or first eight latent states differ")
+            states.append(sample(BATCH, depth, trajectory=True)[:, :depth])
+    if any(c != configs[0] for c in configs[1:]) or not torch.isfinite(states[-1]).all():
+        raise RuntimeError("Inconsistent settings or invalid trajectory")
+    for state in states[:-1]:
+        if not torch.equal(state, states[-1][:, :state.shape[1]]):
+            raise RuntimeError("Shorter trajectory differs from full-depth prefix")
 
 
-def measure(folder, worker, stage, parts, coupler, editor, fold, configs, reference):
+def measure(folder, worker, stage, parts, coupler, editor, fold, configs, reference, frontier):
     folder.mkdir()
     size = 1 if stage == "latency" else BATCH
     count = CAL_BLOCKS if stage == "calibrate" else TEST_BLOCKS
@@ -140,7 +144,7 @@ def measure(folder, worker, stage, parts, coupler, editor, fold, configs, refere
 
     def run(case, generate, block):
         with torch.autocast("cuda"):
-            rows, times = ts.benchmark(generate, parts[3], seeds(worker, stage, block),
+            rows, times = ts.benchmark(generate, parts[3], seeds(worker, stage, block, frontier),
                                        size, size, "cuda", verbose=False)
         data[case]["times"].extend(times)
         if size > 1:
@@ -174,11 +178,15 @@ def measure(folder, worker, stage, parts, coupler, editor, fold, configs, refere
         ts.save(folder/"blocks.json", totals)
 
 
-def main(root, worker, calibrate):
+def main(root, worker, mode="test"):
     import transformers
 
     out = root/f"worker{worker}"
-    if calibrate:
+    calibrate = mode == "calibrate"
+    if mode == "frontier":
+        out.mkdir()
+        configs = FRONTIER
+    elif calibrate:
         out.mkdir()
         configs = cases()
     else:
@@ -196,11 +204,11 @@ def main(root, worker, calibrate):
             hardware=torch.cuda.get_device_name(), torch=torch.__version__,
             transformers=transformers.__version__, precision="cuda-fp16-autocast", prefix_seed=8899999))
     for name in ([stage] if calibrate else ["latency", stage]):
-        measure(out/name, worker, name, parts, coupler, editor, fold, configs, reference)
+        measure(out/name, worker, name, parts, coupler, editor, fold, configs, reference, mode == "frontier")
 
 
 if __name__ == "__main__":
     if sys.argv[2] == "freeze":
         freeze(Path(sys.argv[1]))
     else:
-        main(Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3:] == ["calibrate"])
+        main(Path(sys.argv[1]), int(sys.argv[2]), *sys.argv[3:])
