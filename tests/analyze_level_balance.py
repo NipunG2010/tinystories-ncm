@@ -3,10 +3,10 @@
 This analysis uses scored texts, logs and per-window losses. Verify the saved
 model states separately before reporting a result. No raw passages are printed.
 """
+import argparse
 import json
 from pathlib import Path
 import re
-import sys
 
 import numpy as np
 
@@ -71,7 +71,22 @@ def contrast(control, level):
                 criteria=checks, passes_screen=all(checks.values()))
 
 
-def analyze(root):
+def replay(path):
+    arms = []
+    with np.load(path, allow_pickle=False) as data:
+        for name in ("code", "level"):
+            table = data[name+"_batches"]
+            early = data[name+"_early"]
+            coverage = float(data[name+"_coverage"])
+            if (table.shape != (64, 6) or early.shape != (256,) or not 0 <= coverage <= 1
+                    or not np.isfinite(table).all() or not np.isfinite(early).all()
+                    or np.any(table[:, [1, 3, 5]] <= 0)):
+                raise ValueError("Invalid paired measurements")
+            arms.append(dict(**text_metrics(table.mean(0)), batches=table, early=early, coverage=coverage))
+    return contrast(*arms)
+
+
+def analyze(root, export=None):
     logs = [json.loads((root / arm / "metrics.json").read_bytes()) for arm in ("code", "level")]
     parent = json.loads((PARENT / "1b/metrics.json").read_bytes())
     digest = json.loads((PARENT / "audit.json").read_bytes())["1b"]["checkpoint_sha256"]
@@ -91,6 +106,9 @@ def analyze(root):
             raise ValueError(f"Mismatched {key}")
     if logs[0]["kernel"]["fused"] != logs[1]["kernel"]["fused"]:
         raise ValueError("Different optimizer implementations")
+    larger = json.loads((PARENT / "2b/metrics.json").read_bytes())
+    if not np.isclose(logs[1]["2b_rechecked"], larger["validation"][-1][1], atol=2e-4, rtol=0):
+        raise ValueError("Unverified 2B restart")
 
     models = {}
     roots = None
@@ -122,6 +140,10 @@ def analyze(root):
         if name in ("code", "level"):
             item.update(batches=table, early=early.reshape(-1, 4).mean(1))
     result = contrast(models["code"], models["level"])
+    if export:
+        with export.open("xb") as out:
+            np.savez_compressed(out, **{arm+"_"+k: models[arm][k] for arm in ("code", "level")
+                                       for k in ("early", "batches", "coverage")})
     for arm in ("code", "level"):
         del models[arm]["batches"], models[arm]["early"]
     return dict(requires_separate_checkpoint_audit=True, models=models, comparison=result,
@@ -129,4 +151,14 @@ def analyze(root):
 
 
 if __name__ == "__main__":
-    print(json.dumps(analyze(Path(sys.argv[1])), indent=2, allow_nan=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Private worker directory or public paired.npz")
+    parser.add_argument("--export", type=Path, help="Save paired aggregate inputs from private workers")
+    args = parser.parse_args()
+    if args.source.is_file():
+        if args.export:
+            parser.error("Export requires a worker directory")
+        report = replay(args.source)
+    else:
+        report = analyze(args.source, args.export)
+    print(json.dumps(report, indent=2, allow_nan=False))

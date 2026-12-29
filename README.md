@@ -25,20 +25,22 @@ scripts and measurements from TinyStories, the One Billion Word Benchmark
 
 ## Main results
 
-**Generation speed.** With warmed batches of 16 on an NVIDIA T4, a
-shortened, edited system generated 13,083 words/s versus 6,207 for the
-original NCM with graph replay. It also produced less varied phrasing.
-The [comparison](TINYSTORIES.md#calibration-results) changed several
-sampling and decoding choices together. It does not establish a speedup
-at equal story quality.
+**Generation speed.** [CUDA graph replay](TINYSTORIES.md#replay-results-december-20)
+raised throughput **19.2%** and reproduced all 2,048 measured excerpts
+of the eight-level system. In a separate [system comparison](TINYSTORIES.md#what-can-we-claim-about-faster-decoding),
+both samplers used graphs and warmed batches of 16. The shortened,
+edited system generated **13,083 words/s per T4** versus **6,207**
+at full depth. The fraction of distinct word triples fell from 52.01%
+to 45.93%. Several sampling and decoding choices changed together.
 
 **Training larger models.** The [1B and 2B runs](TINYSTORIES.md#two-t4-training-results)
 both passed the checkpoint audit. Peak allocated memory on the busier
 card was 4.52 GiB and 8.65 GiB, respectively. At 512 updates, 2B
 achieved slightly lower validation loss on concept targets and took
-76% more update time. The [follow-up experiment](TINYSTORIES.md#weighting-the-hierarchy)
-compares two ways to train the 1B generator and measures the text it
-produces when it has to predict its own coarse codes.
+76% more update time. We then [continued the same 1B checkpoint](TINYSTORIES.md#level-weighting-results)
+under two training objectives. At 2,560 updates, equal weight per code
+beat equal weight per level on both early code prediction and GPT-2
+loss on generated text. The released NCM still scored better on both.
 
 **Refinement allocation.** The experiments below use unedited drafts.
 
@@ -72,6 +74,9 @@ the learned selector scored **49.33%** for story continuity against
 time-matched random allocation (95% interval 47.16–51.50%, parity 50%).
 The loss improvement did not translate into a demonstrated reader advantage.
 The 35 panels came from one public event and agreement was unusually high.
+Across the [20,480 drafts behind the study](TINYSTORIES.md#counting-repeats-and-affected-passages),
+learned allocation produced 5,196 fewer repeated pairs, but 533 more
+passages contained at least one repeat.
 
 ### Can the decoder reduce repeated words?
 

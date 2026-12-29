@@ -6,6 +6,7 @@ import numpy as np
 
 from check_transfer_timing import audit, evaluate, t, ts
 from check_routing import time_matched
+from analyze_repeats import summarize
 
 
 def verify_rankings(features, groups):
@@ -30,11 +31,24 @@ def sample(worker, differs):
     return len(pool), selected
 
 
-def analyze(root):
+def repeat_batches(arms, result):
+    """Count pairs and affected excerpts in the actual timed outputs, before sampling."""
+    blocks = []
+    for name, rows in zip(("gain12_8", "random12_8"), arms, strict=True):
+        stats, counts = summarize(rows)
+        if stats != result["policies"][name]["repeats"]:
+            raise ValueError("Repeat totals disagree with the generation audit")
+        pairs = counts[:, 1].reshape(-1, t.BATCH)
+        blocks.extend((pairs.sum(1), (pairs > 0).sum(1)))
+    return np.column_stack(blocks)
+
+
+def analyze(root, repeat_output=None):
     study = t.reader_plan()
     start = study.calibration*t.BATCH
     seen = set()
     report = {}
+    batches = []
     for worker in (0, 1):
         folder = root/f"worker{worker}"
         groups = audit(folder, worker, readers=True)
@@ -47,6 +61,8 @@ def analyze(root):
                               for x, y in zip(a, b, strict=True)]).reshape(study.test, t.BATCH)
         pool_size, selected = sample(worker, different)
         result = evaluate(groups, worker, readers=True)
+        if repeat_output:
+            batches.append(repeat_batches((a, b), result))
         random = result["learned"]["gain_vs"]["random12_8"]
         result["screen"] = dict(total=different.size, differing=int(different.sum()),
                                 candidates=pool_size, sufficient=selected is not None,
@@ -56,7 +72,13 @@ def analyze(root):
         del groups
     report["matched_and_sufficient"] = all(r["screen"]["matched"] and r["screen"]["sufficient"]
                                            for r in report.values())
-    ts.save(root/"analysis.json", report)
+    if repeat_output:
+        if not report["matched_and_sufficient"]:
+            raise ValueError("Preparation audit failed")
+        with repeat_output.open("xb") as out:
+            np.savez_compressed(out, counts=np.stack(batches))
+    else:
+        ts.save(root/"analysis.json", report)
 
 
 def check():
@@ -86,7 +108,10 @@ def check():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?", help="Extracted readers v1 workers")
+    parser.add_argument("--repeat-batches", type=Path, help="Export generated batch counts only")
     args = parser.parse_args()
+    if args.repeat_batches and (not args.root or not __debug__):
+        parser.error("--repeat-batches requires a worker directory and enabled audit assertions")
     check()
     if args.root:
-        analyze(args.root)
+        analyze(args.root, args.repeat_batches)

@@ -1,0 +1,26 @@
+{
+  "code": {
+    "metrics_sha256": "4bfdaf2212592d4c89d7688073133bb68887b4f8071ab537ecd1194d0972ff56",
+    "update_seconds": 9260.185860609985,
+    "checkpoint_sha256": "00786a1c8fa7b433b1ed4541333805fa67ac505a07de37da5085dc621dc18e78",
+    "tensors": 517,
+    "parameters": 998707083,
+    "updates": 2560,
+    "optimizer_bytes": [
+      6370904
+    ],
+    "layout_sha256": "6dc081504d4f5aac31827b277eba4e167d87199ce33c119b8295c6c54493a9b2"
+  },
+  "level": {
+    "metrics_sha256": "9713042eb3f153a35e1eba2e1a2d72dbd1e460be73bd3befdf40c6daa1ae7617",
+    "update_seconds": 9402.965302266997,
+    "checkpoint_sha256": "13d0e1ec24620cb06c69b5d48c769fe81d06ac996f9285658d535247cc7d9309",
+    "tensors": 517,
+    "parameters": 998707083,
+    "updates": 2560,
+    "optimizer_bytes": [
+      6370904
+    ],
+    "layout_sha256": "6dc081504d4f5aac31827b277eba4e167d87199ce33c119b8295c6c54493a9b2"
+  }
+}

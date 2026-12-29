@@ -335,3 +335,53 @@ and the extracted `medium-v1` workers under the same root. Run
 refits the direct-loss baseline using training rows alone and checks
 the original fits, draft hashes, decisions, scorer inputs and branch
 means. Reserve `--check` for the archived inputs.
+
+## Repeat counts and affected passages
+
+Run `python -I reproduction/repeat_table.py` with NumPy. The script
+checks the archive digest and reproduces the totals in the generation
+audit for each device. This post hoc analysis uses all 20,480 test
+drafts from the continuity experiment, before sampling pairs for readers.
+
+The only array in [repeats.npz](repeats.npz) is `counts`. Each of two
+devices contributes 640 batches of 16 after excluding 80 calibration
+batches. Each row gives the learned policy's number of repeated pairs
+and number of affected passages, then the same two counts for random
+allocation. An adjacent pair counts when the lowercased words match
+and only spaces or tabs separate them. Three identical words in a row
+give two pairs in one passage.
+
+The first pair in a passage costs one and each additional pair costs
+$\lambda$. The crossing gives the weight at which the two policies
+tie. It describes sensitivity to a choice of metric. It does not
+estimate readers' preferences. Intervals use 10,000 paired bootstrap
+draws within device (seed 20261229). To regenerate counts from the
+extracted generation workers, run
+`python tests/check_readers.py ROOT --repeat-batches fresh.npz` in
+the project environment. The exporter reads no ballots or assignment keys.
+
+## Weighting the hierarchy
+
+Run the following commands in a checkout with NumPy to verify the two
+continuation logs and replay the paired [training comparison](../TINYSTORIES.md#level-weighting-results).
+
+```sh
+python -I tests/audit_scale.py results/tinystories/level-balance-v1 --reports-only
+python -I tests/analyze_level_balance.py results/tinystories/level-balance-v1/paired.npz
+```
+
+Compare the second command's output with `comparison` in
+[analysis.json](../results/tinystories/level-balance-v1/analysis.json).
+For each arm, `early` holds 256 means over four windows each and
+`coverage` is the fraction of passages with a scored token. The 64
+rows of `batches` store total GPT-2 negative log likelihood, scored
+tokens, repeated pairs, adjacent pairs, within-batch distinct triple
+fraction and words. Here adjacent identical words count across
+punctuation too. Both arms use the same order. The analysis resamples
+groups and batches separately, keeping arms paired in each draw.
+
+To regenerate the archive with private worker files, run
+`python -I tests/analyze_level_balance.py ROOT --export fresh.npz`.
+Running the first command without `--reports-only` requires both
+private checkpoints. The [tensor audit](../results/tinystories/level-balance-v1/audit.json)
+records SHA-256 digests of both checkpoints and their corresponding logs.

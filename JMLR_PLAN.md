@@ -31,8 +31,10 @@ A separate training study asks what it costs to fit larger generators
 with the same codec.
 
 **Execution and early exit.** [Graph replay](TINYSTORIES.md#replay-results-december-20)
-preserved the measured outputs. Skipping late levels and adding an
-editor changed them. In the [calibration comparison](TINYSTORIES.md#calibration-results)
+raised throughput by 19.2% while preserving the measured outputs.
+Skipping the final mean pass raised throughput by 45.1% and 37.3%
+in two sessions and increased repetition in both.
+In the [calibration comparison](TINYSTORIES.md#calibration-results)
 the uncalibrated direct system generated 2.11 times as many words per
 second as the original graph sampler, with lower word-triple diversity.
 No human study compared those two systems.
@@ -58,6 +60,9 @@ tested an earlier entropy rule and found no clear preference.
 found no clear continuity advantage over random refinement. The primary
 95% interval included parity and excluded the target gain of 2.50 points.
 Keep the claim to predictability and summary overlap at matched time.
+The [post hoc repeat analysis](TINYSTORIES.md#counting-repeats-and-affected-passages)
+found fewer repeated pairs but more passages with a repeat. A future
+reader test should measure the size of a repair on each branch.
 
 **Budget result.** On [20,480 fresh drafts](TINYSTORIES.md#refinement-budget-results),
 the largest advantage over fixed schedules occurred at 12 of 16 rows
@@ -82,11 +87,12 @@ update counts, 2B finished 0.04582 nats per concept target below 1B
 and took 76% longer. At similar elapsed times 1B had lower loss.
 This feasibility study adds no evidence about generated text.
 
-**Training objective.** The [next test](TINYSTORIES.md#weighting-the-hierarchy)
-uses two copies of the same 1B checkpoint to isolate how much weight
-the early levels receive. Evaluate both held-out code prediction and
-free generation. Require paired training records, saved states and text
-checks before drawing conclusions.
+**Training objective.** In the [paired 1B continuation](TINYSTORIES.md#level-weighting-results),
+equal weighting across levels increased first-80 loss by 0.0238 nats
+per code and GPT-2 loss by 0.0816 nats per scored token. Both arms
+missed the coverage floor. Keep per-code training. To test where errors
+propagate, compare sampled prefixes and suffixes from the continued
+and released generators under the same codec and root draws.
 
 **Open questions.** How does the [contextual decoder](TINYSTORIES.md#contextual-decoder-gpu-results)
 affect story continuity and wording? Factual accuracy, speedups at matched quality and

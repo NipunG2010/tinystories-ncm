@@ -6,10 +6,17 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 29 [training objective protocol](#weighting-the-hierarchy).**
-The last four levels supply 404 of 640 targets. We will test whether
-giving each predicted level the same weight improves the early decisions
-and the text sampled from the 1B generator.
+**December 29 [throughput audit](#what-can-we-claim-about-faster-decoding)
+and [repeat analysis](#counting-repeats-and-affected-passages).**
+Graph replay alone raised throughput by 19.2% on unchanged outputs.
+In the separate allocation study, learned selection reduced repeated
+pairs but spread them across more passages.
+
+**December 29 [level weighting results](#level-weighting-results).**
+Both 1B continuations passed the checkpoint audit at 2,560 updates.
+Equal level weights helped only the first eight codes. The original
+per-code objective gave lower loss on the first 80 codes and on
+generated text under GPT-2.
 
 **December 29 [two-T4 training results](#two-t4-training-results).**
 Both dense generators completed 512 updates on identical windows.
@@ -195,6 +202,37 @@ was 2.11× (95% batch bootstrap interval 2.10–2.12). Depth, sampling,
 neighbor prediction, editing and cleanup changed together. The 5.49×
 ratio against GPT-Neo also includes differences in runtime, model size,
 tokenization and training. Neither comparison establishes equal story quality.
+
+**December 29 timing audit.** I checked the settings, passage counts,
+batch timings and paired intervals against the archived worker files.
+These comparisons use 128 warmed batches of 16 per setting, split equally
+between two T4s. The first comparison reproduced the text, native token
+counts and end flags for all 2,048 excerpts. The others changed the text.
+
+| Within-session change | Mean ms per batch, before → after | Throughput ratio (95% interval) | Repeated pairs, before → after |
+|---|---:|---:|---:|
+| [Replay 1](results/tinystories/replay-v1/pooled.json), eager to graph at eight levels | 212.20 → 178.00 | 1.192 (1.187–1.198) | 109 → 109 |
+| Replay 1, nine to eight levels with the mean pass | 205.90 → 178.00 | 1.156 (1.151–1.160) | 41 → 109 |
+| Replay 1, two edits to one with the mean pass | 178.00 → 162.84 | 1.090 (1.087–1.093) | 109 → 207 |
+| Replay 1, omit the mean pass at eight levels | 178.00 → 121.89 | 1.451 (1.446–1.455) | 109 → 827 |
+| [Replay 2](results/tinystories/replay-v2/pooled.json), omit the same pass | 170.20 → 123.17 | 1.373 (1.368–1.377) | 108 → 880 |
+| [Calibration](results/tinystories/calibration-v1/pooled.json), twelve levels to eight with edits and cleanup | 267.87 → 124.75 | 2.108 (2.100–2.116) | 631 → 244 |
+
+The last row compares complete systems. Both already used graph replay.
+The direct sampler processed 2.147 times as many batches per second
+and produced 0.982 times as many words per passage. Multiplying these
+factors before rounding gives the 2.108 throughput ratio. Distinct-3
+fell from 52.01% to 45.93%.
+
+Two other settings in the same calibration session help locate the
+time savings. Eight levels with early neighbor conditioning, rising
+temperatures, the mean pass and two edits took 175.59 ms. Omitting
+the mean and adding cleanup took 124.81 ms. Changing only the first
+two predicted temperatures to one yielded the final 124.75 ms.
+The other five stayed at 0.60, 0.65, 0.70, 0.75 and 0.80. The
+twelve-level baseline used temperature one throughout. These steps
+change multiple operations. Adding the individual savings measured
+in earlier sessions would double-count some changes.
 
 **Does the diversity gap persist past the opening?** I recounted the raw
 texts for these three systems and verified the [length audit](results/tinystories/calibration-v1/length-audit.json)
@@ -2329,6 +2367,65 @@ intervals. Distinct-3 is the mean of the 64 within-batch fractions.
 The output describes the statistical criteria only. It leaves
 verification of the checkpoint tensors to a separate audit.
 
+### Level weighting results
+
+**December 29, Level Balance v1.** Keep the per-code objective. Equal
+level weights lowered loss on the first eight codes by 0.0082 nats
+per code, then raised it on each of the other ten levels. Even the
+first 80 codes, whose share of training weight rose from 12.5% to
+36.4%, had higher average loss. The change also raised GPT-2 loss on
+freely sampled text.
+
+Both [per-code](results/tinystories/level-balance-v1/code/metrics.json)
+and [equal-level](results/tinystories/level-balance-v1/level/metrics.json)
+workers reproduced the 1B restart loss of 3.48991. The second worker
+also reproduced the 2B restart loss of 3.44408. Each finished 2,048
+additional updates with zero skips on the same training windows.
+The two runs used 9,260 and 9,403 seconds of update time, respectively,
+and each peaked at 8.91 GiB allocated on a single T4. The final
+128-window validation losses were 1.84876 and 1.89293 per code.
+An independent CPU audit matched both log hashes and verified all
+517 parameter tensors, the optimizer state and update count in each
+checkpoint. The saved weights have different digests.
+
+| Measure | Per code | Equal levels | Equal minus per code [paired 95% interval] |
+|---|---:|---:|---:|
+| First 80 codes, nats per code | 4.7011 | 4.7250 | +0.0238 [0.0205, 0.0271] |
+| GPT-2, nats per scored token | 5.3079 | 5.3894 | +0.0816 [0.0534, 0.1103] |
+| Adjacent repeats (%) | 3.809 | 3.994 | +0.185 [0.055, 0.315] points |
+| Distinct triples within batch (%) | 94.699 | 95.044 | +0.345 [0.196, 0.494] points |
+
+The diversity, repetition and length checks passed. Mean word counts
+were 104.52 and 104.15. Both arms missed the 99% coverage floor.
+GPT-2 scored at least one token in 1,012 and 1,013 of 1,024 outputs,
+respectively. All 23 unscored outputs had zero counted words. The
+intervals describe sampling variation for this single training pair.
+
+**Reference runs.** On the same 1,024 prediction windows and paired
+generation seeds, the original 1B and 2B checkpoints at 512 updates
+scored 3.4922 and 3.4482 nats per code. Their generated texts scored
+6.2995 and 6.5335 under GPT-2. The order reversed across measures.
+At 2,560 updates the per-code 1B model reached 1.8324 and 5.3079,
+respectively. Released NCM scored 1.0145 and 2.9801. GPT-Neo and
+held-out stories scored 2.6597 and 2.5643 under GPT-2. Training
+histories differ, and model loss alone cannot establish reader preference.
+
+**Where is the gap?** Rotating targets within groups of four raised
+loss on the first eight codes by 0.00025 nats per code for the control,
+0.00005 for equal weighting and 0.09062 for released NCM. At the next
+level the increases were 4.107, 4.060 and 4.635. The first prediction
+barely distinguished matched from mismatched stories under this test.
+That observation alone cannot explain the text gap. In a post hoc
+breakdown, multiplying each per-code difference from released NCM by
+the level width places just 17.3% of the control's excess code loss
+in the first 80 positions. This describes predictions conditioned on
+real codes. A direct test of error propagation would switch generators
+at successive levels and measure the resulting text under shared roots.
+
+See the [full measurements](results/tinystories/level-balance-v1/analysis.json),
+[checkpoint audit](results/tinystories/level-balance-v1/audit.json)
+and [CPU replay](reproduction/README.md#weighting-the-hierarchy).
+
 ### Selector and decoder protocol
 
 **December 28, before generation.** The [contextual decoder](#contextual-decoder-gpu-results)
@@ -3979,6 +4076,32 @@ transcription close, use the issuing Windows account to run
 `python tests/reader_score.py --frozen-sha256 <CSV digest>`. The script
 uses the original response snapshot and writes aggregate statistics only.
 Never regenerate an issued allocation.
+
+#### Counting repeats and affected passages
+
+**December 29, exploratory analysis.** We revisited the generated
+texts from the reader comparison. This uses every held-out draft
+before sampling and no ballots. Each run of three equal words
+separated by spaces or tabs contributes two adjacent pairs.
+
+| Allocation | Repeated pairs | Pairs per passage | Passages with at least one repeat |
+|---|---:|---:|---:|
+| Learned | 58,723 | 2.867 | 17,548 / 20,480 (85.68%) |
+| Random | 63,919 | 3.121 | 17,015 / 20,480 (83.08%) |
+
+Learned allocation reduced the mean by 0.254 pairs per passage
+(95% paired interval 0.231–0.276) while increasing the affected
+share by 2.60 percentage points (2.15–3.06). The directions agreed
+on both devices.
+
+If a passage's first repeat costs one unit and each additional pair
+costs λ, the total cost difference (learned minus random) is
+`533 − 5,729λ`. The ranking reverses at λ = 0.093 (95% interval
+0.076–0.111). This is a sensitivity analysis. The continuity ratings
+do not measure this cost. The [CPU analysis](reproduction/repeat_table.py)
+checks the archive against the original generation totals and resamples
+10,000 sets of paired batches within device. See the
+[reproduction instructions](reproduction/README.md#repeat-counts-and-affected-passages).
 
 #### Contextual decoding
 
