@@ -6,9 +6,10 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
-**December 29 [depth comparison protocol](#eight-versus-twelve-levels).**
-The next experiment isolates the last four levels in the edited generator.
-Results are pending.
+**December 29 [matched depth results](#eight-versus-twelve-levels).**
+Stopping at eight levels raised throughput 2.226× relative to twelve
+under the same editing and sampling settings. GPT-2 perplexity rose
+3.57% and adjacent repeated pairs increased from 31 to 875.
 
 **December 29 [throughput audit](#what-can-we-claim-about-faster-decoding)
 and [repeat analysis](#counting-repeats-and-affected-passages).**
@@ -199,8 +200,8 @@ The Git repository includes selected summaries, audits and shuffled review sampl
 ## Eight versus twelve levels
 
 The earlier 2.11× ratio compares two complete systems. How much of that
-difference survives when both use the same decoder? This protocol fixes
-the comparisons before seeing the new outcomes.
+difference survives when both use the same decoder? We fixed the
+following comparisons before running the experiment.
 
 1. **Primary depth comparison.** Both depths use the released generator,
    half-strength conditioning at widths 8 and 16, temperature 1 at those
@@ -242,6 +243,55 @@ inside [0.98, 1.02], the lower diversity difference bound at least −0.01,
 the upper repeat difference bound at most 0.0005 and observed scoring
 coverage of at least 99% on both. These are engineering tolerances for
 automatic measures. They cannot establish equal reader preference.
+
+### Matched depth results
+
+**December 29, version 1.** Both T4 archives passed the settings, seed,
+scoring coverage and block checks. The audit rebuilt all 16 calibration
+summaries from individual rows and recovered the choices saved by both
+workers. Six of eight twelve-level schedules qualified. The fixed one
+had the lowest eligible perplexity. **No eight-level schedule qualified.**
+Even its lowest calibration repeat rate (0.1012%) exceeded the limit
+of 0.0567% (0.0067% plus 0.05 percentage points). The fallback reused
+the fixed settings. There is no second tuned result.
+
+| Held-out measure | Eight edited | Twelve edited | Original twelve |
+|---|---:|---:|---:|
+| Words/s per T4, batch 16 | 12,775 | 5,738 | 6,186 |
+| Words/s on each T4 | 12,732 / 12,818 | 5,624 / 5,857 | 6,081 / 6,295 |
+| Excerpts/s per T4 | 125.30 | 55.62 | 59.58 |
+| Single request (ms) | 35.35 | 54.02 | 49.14 |
+| Mean words | 101.96 | 103.17 | 103.83 |
+| GPT-2 perplexity | 15.487 | 14.953 | 19.779 |
+| Scored excerpts | 8,192 | 8,192 | 8,192 |
+| Repeats / adjacent pairs | 875 / 827,026 | 31 / 836,991 | 2,637 / 842,361 |
+| Mean block Distinct-3 | 66.38% | 67.29% | 71.06% |
+
+| Eight relative to twelve, both edited | Estimate (95% interval) | Prespecified check |
+|---|---:|---|
+| Words/s ratio | 2.226 (2.220–2.233) | Pass |
+| Excerpts/s ratio | 2.253 (2.246–2.260) | Descriptive |
+| Single-request time ratio | 0.6544 (0.6539–0.6548) | Descriptive |
+| Mean length ratio | 0.9882 (0.9879–0.9885) | Pass |
+| Perplexity ratio | 1.0357 (1.0326–1.0388) | Fail |
+| Repeat difference, percentage points | +0.1021 (+0.0908 to +0.1134) | Fail |
+| Distinct-3 difference, percentage points | −0.910 (−0.970 to −0.851) | Pass |
+
+The last four levels account for a substantial time cost in this
+configuration. Removing them failed the joint quality criterion.
+The choice of reference even reverses the direction of the perplexity
+and repetition differences. Against the original unedited sampler in
+this session, the eight-level system improved both and generated 2.065×
+as many words/s (2.059–2.071) with 4.67 percentage points less block
+diversity. This separate system comparison changes several settings.
+
+The [audit](results/tinystories/depth-v1/audit.json) and
+[block totals](results/tinystories/depth-v1/blocks.npz) contain no text.
+Run `python tests/check_depth.py results/tinystories/depth-v1/blocks.npz`
+to reproduce the schedule selection, estimates, intervals and decisions
+on CPU. Each calibration and test array stores card by block totals in
+the order returned by `kaggle/depth.py::block_totals`. Latency arrays
+store mean seconds per request by card and block.
 
 Build with `python kaggle/package_tinystories.py --depth`. After extracting
 the two private archives into separate worker folders, run
@@ -2580,6 +2630,19 @@ Report paired batch intervals for time, GPT-2 and Pythia losses,
 repetition, diversity, coverage and length. External scoring follows
 retrieval of the texts. One initialization and automatic scores cannot
 establish reader preference.
+
+Run `python tests/analyze_six_step.py results/tinystories/six-step-v1 --score cpu`
+on the downloaded outputs. The audit checks the update log, development
+scores, window hashes for validation and the panel, matching roots,
+and rotated timing order. Add `--verify-data` to reconstruct the training
+order from the full pinned dataset. Weight digests are checked only for
+exports present locally. Missing hardware counters give no peak estimate.
+The two scorers each use their own first 128 tokens and pool loss by
+scored token. Count adjacent identical words separated by spaces or tabs,
+average Distinct-3 within batches of eight, and pair 10,000 bootstrap
+draws across cells. Resample 1,024 windows for code losses and 128
+batches for generation. Speed ratios divide baseline time by proposed
+time. Other differences subtract the baseline from the proposed result.
 
 Both training states take 75.94 GiB across eight chips. One FP32
 gradient adds 15.19 GiB and the saved layer inputs at batch eight add

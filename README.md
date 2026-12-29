@@ -27,11 +27,12 @@ scripts and measurements from TinyStories, the One Billion Word Benchmark
 
 **Generation speed.** [CUDA graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput **19.2%** and reproduced all 2,048 measured excerpts
-of the eight-level system. In a separate [system comparison](TINYSTORIES.md#what-can-we-claim-about-faster-decoding),
-both samplers used graphs and warmed batches of 16. The shortened,
-edited system generated **13,083 words/s per T4** versus **6,207**
-at full depth. The fraction of distinct word triples fell from 52.01%
-to 45.93%. Several sampling and decoding choices changed together.
+of the eight-level system. In a separate [matched depth test](TINYSTORIES.md#eight-versus-twelve-levels),
+stopping at eight levels instead of twelve increased throughput from
+5,738 to **12,775 words/s per T4** at batch 16 (2.226×, 95% interval
+2.220–2.233). Single-request latency fell from 54.02 to 35.35 ms.
+GPT-2 perplexity rose 3.57% and repeated pairs rose from 31 to 875
+across 8,192 excerpts per depth. Both exceeded the prespecified limits.
 
 **Training larger models.** The [1B and 2B runs](TINYSTORIES.md#two-t4-training-results)
 both passed the checkpoint audit. Peak allocated memory on the busier

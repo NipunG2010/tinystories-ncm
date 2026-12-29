@@ -38,10 +38,12 @@ In the [calibration comparison](TINYSTORIES.md#calibration-results)
 the uncalibrated direct system generated 2.11 times as many words per
 second as the original graph sampler, with lower word-triple diversity.
 No human study compared those two systems.
-The [eight-versus-twelve-level experiment](TINYSTORIES.md#eight-versus-twelve-levels)
-was submitted on December 29. It tests depth under fixed settings and
-separately compares two schedules chosen on held-out calibration seeds.
-Keep the 2.11× figure attributed to the full systems pending the audit.
+The [matched depth experiment](TINYSTORIES.md#eight-versus-twelve-levels)
+isolated the effect of stopping at eight levels instead of twelve in
+the edited system. Throughput rose 2.226×, but GPT-2 perplexity and
+repetition exceeded the planned tolerances. No eight-level temperature
+schedule qualified on calibration. Keep the earlier 2.11× figure
+attributed to the full systems. Neither test establishes equal quality.
 
 **Established so far.** A selector fitted separately on 4,096 paired
 drafts per checkpoint reduced average passage loss against random

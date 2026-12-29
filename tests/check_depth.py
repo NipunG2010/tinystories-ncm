@@ -100,15 +100,33 @@ def contrast(left, right, eligible):
     return dict(metrics=result, checks=checks, passes=all(checks.values()))
 
 
-def audit(root):
-    calibration = collect(root, "calibrate", d.cases())
+def audit(root, replay=False):
+    archive = root/"blocks.npz"
+    blocks = {}
+
+    def tables(stage, configs):
+        if not replay:
+            data = collect(root, stage, configs)
+            blocks.update({stage+"_"+k: v for k, v in data.items()})
+            return data
+        n = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
+        shape = (2, n) if stage == "latency" else (2, n, 8)
+        with np.load(archive, allow_pickle=False) as saved:
+            data = {d.label(c): saved[stage+"_"+d.label(c)] for c in configs}
+        for v in data.values():
+            assert v.shape == shape and np.isfinite(v).all() and (v >= 0).all()
+            assert (v > 0).all() if stage == "latency" else (v[..., [1, 3, 5, 6]] > 0).all()
+        return data
+
+    calibration = tables("calibrate", d.cases())
     stats = {k: d.metrics(v.mean((0, 1))) for k, v in calibration.items()}
     selected = d.choose(stats)
-    for i in range(2):
-        assert read(root/f"worker{i}"/"selection.json") == selected
+    if not replay:
+        for i in range(2):
+            assert read(root/f"worker{i}"/"selection.json") == selected
     configs = d.cases(selected)
-    test = collect(root, "test", configs)
-    latency = collect(root, "latency", configs)
+    test = tables("test", configs)
+    latency = tables("latency", configs)
     summary = {k: dict(d.metrics(v.mean((0, 1))), latency_s=latency[k].mean(),
                        wps_by_card=[d.metrics(x.mean(0))["wps"] for x in v]) for k, v in test.items()}
 
@@ -120,8 +138,26 @@ def audit(root):
     tuned = contrast(*(pair(n, selected[str(n)]["mode"]) for n in d.DEPTHS),
                      eligible=all(s["eligible"] for s in selected.values()))
     reference = contrast(pair(8, d.FIXED), pair(12, d.ORIGINAL), False)["metrics"]
-    ts.save(root/"audit.json", dict(calibration=stats, selection=selected, test=summary,
-                                    fixed=fixed, tuned=tuned, system_reference=reference))
+    result = dict(calibration=stats, selection=selected, test=summary,
+                  fixed=fixed, tuned=tuned, system_reference=reference)
+    if replay:
+        def compare(actual, expected):
+            if isinstance(expected, dict):
+                assert actual.keys() == expected.keys()
+                for key in expected:
+                    compare(actual[key], expected[key])
+            elif isinstance(expected, list):
+                for x, y in zip(actual, expected, strict=True):
+                    compare(x, y)
+            elif isinstance(expected, float):
+                np.testing.assert_allclose(actual, expected, atol=1e-10, rtol=1e-9)
+            else:
+                assert actual == expected
+        compare(result, read(root/"audit.json"))
+        print("Reproduced selection, measurements, intervals and decisions from public blocks")
+    else:
+        np.savez_compressed(archive, **blocks)
+        ts.save(root/"audit.json", result)
     print("Fixed", fixed, "Tuned", tuned)
 
 
@@ -156,6 +192,12 @@ def check():
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Audit requires assertions enabled")
     check()
     if len(sys.argv) == 2:
-        audit(Path(sys.argv[1]))
+        path = Path(sys.argv[1])
+        if path.name == "blocks.npz":
+            audit(path.parent, replay=True)
+        else:
+            audit(path)
