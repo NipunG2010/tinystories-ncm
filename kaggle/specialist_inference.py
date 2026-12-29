@@ -7,7 +7,7 @@ from torch.nn import functional as F
 
 
 @contextmanager
-def residuals(model, path, arm, width=14336):
+def residuals(model, path, arm, width=14336, replica=None):
     """Install one trained arm for cached generation, then restore the original model."""
     if arm not in ("shared", "specialists") or model.training:
         raise ValueError("Choose one trained arm and an eval-mode model")
@@ -18,6 +18,10 @@ def residuals(model, path, arm, width=14336):
             pair = []
             for shape in [(12, 768, width), (12, width, 768)]:
                 a = np.load(f, allow_pickle=False)
+                if replica is not None:
+                    if a.ndim != 4 or not 0 <= replica < a.shape[0]:
+                        raise ValueError("Missing replica")
+                    a = a[replica]
                 if a.shape != shape or a.dtype != np.uint16:
                     raise ValueError("Invalid residual weights")
                 if (i == 0) == (arm == "shared"):

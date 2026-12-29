@@ -73,6 +73,31 @@ def main():
                 np.testing.assert_allclose(torch.cat(outputs, 1).numpy(), expected, atol=.002, rtol=.0001)
         np.testing.assert_array_equal(model(x).numpy(), gold)
     print("Both inference exports passed")
+    seeds = np.tile(np.array(m.REPEAT_SEEDS, np.int32), (8, 1))
+    init = m.init_fn(16, repeat=True)
+    paired = []
+    test = jax.pmap(jax.vmap(lambda p, base, a, b: m.losses(p, base, a, b, jnp.bfloat16),
+                             in_axes=(0, None, None, None)))
+    for shared in (True, False):
+        state = init(seeds)
+        run = m.trainer(shared, repeat=True)
+        for t in (1, 2):
+            state, (values, norms) = run(state, base, a, b, np.int32(t))
+            assert values.shape == norms.shape == (8, 6)
+            assert np.isfinite([values, norms]).all()
+        panel = m.evaluate(test, state[0], base, [(a, b)])
+        assert panel.shape == (1, 6, 11) and len(m.mean_loss(panel)) == 6
+        delta = np.asarray(state[0][1])
+        assert len({r.tobytes() for r in delta[0]}) == 6
+        assert np.array_equal(delta[0], delta[-1]) == shared
+        paired.append(state)
+    with TemporaryDirectory() as folder:
+        m.snapshot(paired, 2, Path(folder))
+        with residuals(model, Path(folder)/"weights.npyseq", "specialists", width=16, replica=5):
+            _, z = model.generate(torch.ones(1, 1, dtype=torch.long), torch.zeros(1, 1, dtype=torch.long),
+                                  use_kv_cache=True, return_latent=True)
+            assert z.isfinite().all()
+    print("Six paired initializations, both updates, panel and cached generation passed")
 
 
 if __name__ == "__main__":

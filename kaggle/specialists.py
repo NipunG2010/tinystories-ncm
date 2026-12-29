@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,6 +22,8 @@ OFFSETS = np.cumsum((0, *GROUPS))
 WIDTH = 14336
 BATCH = 8
 SEED = 153100
+REPEAT_SEEDS = tuple(range(SEED+1, SEED+7))
+REPEAT_WIDTH = 2304
 MAX_STEPS = 32768
 ARMS = ("shared", "specialists")
 
@@ -174,8 +177,12 @@ def update(state, base, x, y, t, shared):
     return (params, m, v), (loss, size)
 
 
-def trainer(shared):
-    return jax.pmap(lambda *args: update(*args, shared), axis_name="band",
+def trainer(shared, repeat=False):
+    def step(*args):
+        return update(*args, shared)
+    if repeat:
+        step = jax.vmap(step, in_axes=(0, None, None, None, None))
+    return jax.pmap(step, axis_name="band",
                     in_axes=(0, 0, 0, 0, None), donate_argnums=(0,))
 
 
@@ -183,8 +190,10 @@ def devices(model):
     return jax.pmap(layout, in_axes=(0, None))(np.arange(8, dtype=np.int32), frozen(model))
 
 
-def init_fn(width):
-    return jax.pmap(lambda seed: initialize(seed, width))
+def init_fn(width, repeat=False):
+    def init(seed):
+        return initialize(seed, width)
+    return jax.pmap(jax.vmap(init) if repeat else init)
 
 
 def encode(codec, windows):
@@ -197,7 +206,13 @@ def level_means(loss):
 
 
 def evaluate(fn, params, base, batches):
-    rows = [level_means(unpack(np.asarray(fn(params, base, x, y)))) for x, y in batches]
+    rows = []
+    for x, y in batches:
+        values = np.asarray(fn(params, base, x, y))
+        if values.ndim == 4:
+            rows.append(np.stack([level_means(unpack(v)) for v in values.swapaxes(0, 1)], axis=1))
+        else:
+            rows.append(level_means(unpack(values)))
     panel = np.concatenate(rows)
     if not np.isfinite(panel).all():
         raise ArithmeticError("Nonfinite panel")
@@ -229,7 +244,11 @@ def snapshot(states, step, out):
     return dict(step=step, bytes=(out/"weights.npyseq").stat().st_size)
 
 
-def main():
+def mean_loss(panel):
+    return np.average(panel.mean(0), weights=LEVELS, axis=-1).tolist()
+
+
+def main(repeat=False):
     deadline = float(os.environ["NCM_DEADLINE"])
     check_topology()
     torch.set_num_threads(min(16, len(os.sched_getaffinity(0))))
@@ -238,27 +257,31 @@ def main():
     if len(train) != MAX_STEPS*BATCH:
         raise ValueError("Mismatched Scale v1 window schedule")
     out = Path.cwd()
-    report = dict(width=WIDTH, groups=GROUPS, batch=BATCH, seed=SEED,
-                  parameters_per_branch=2*12*768*WIDTH, frozen=sum(p.numel() for p in model.parameters()),
+    width = REPEAT_WIDTH if repeat else WIDTH
+    seeds = np.tile(np.array(REPEAT_SEEDS, np.int32), (8, 1)) if repeat else np.full(8, SEED, np.int32)
+    report = dict(width=width, groups=GROUPS, batch=BATCH, seed=seeds[0].tolist(),
+                  parameters_per_branch=2*12*768*width, frozen=sum(p.numel() for p in model.parameters()),
                   jax=jax.__version__, device=jax.devices()[0].device_kind,
                   train_sha256=hashlib.sha256(train).hexdigest(),
                   dev_sha256=hashlib.sha256(dev).hexdigest(), history=[])
     base = devices(model)
     batches = [encode(codec, ids) for ids in np.split(dev, len(dev)//BATCH)]
-    init = init_fn(WIDTH)
-    seeds = np.full(8, SEED, np.int32)
+    init = init_fn(width, repeat)
     states = [init(seeds) for _ in ARMS]
-    steps = [trainer(True), trainer(False)]
-    test = jax.pmap(lambda p, b, x, y: losses(p, b, x, y, jnp.bfloat16))
+    steps = [trainer(True, repeat), trainer(False, repeat)]
+    def predict(p, b, x, y):
+        return losses(p, b, x, y, jnp.bfloat16)
+    test = jax.pmap(jax.vmap(predict, in_axes=(0, None, None, None)) if repeat else predict)
     reference = evaluate(test, states[0][0], base, batches)
     x, y = s.encode(codec, torch.tensor(dev[:BATCH].astype(np.int64)))
     check = torch.nn.functional.cross_entropy(model(x).transpose(1, 2), y, reduction="none")
-    error = np.abs(level_means(check.numpy())-reference[:BATCH])
+    truth = level_means(check.numpy())
+    error = np.abs((truth[:, None] if repeat else truth)-reference[:BATCH])
     report["bf16_mean_abs_error"] = float(error.mean())
     if error.mean() > .04 or error.max() > .3:
         raise ValueError("Frozen reference drift")
     np.save(out/"frozen.npy", reference)
-    print("Frozen", np.average(reference.mean(0), weights=LEVELS), report, flush=True)
+    print("Frozen", mean_loss(reference), report, flush=True)
     start = time.monotonic()
     if start >= deadline:
         raise TimeoutError("No training time after startup")
@@ -268,7 +291,7 @@ def main():
         for name, state in zip(ARMS, states, strict=True):
             panel = evaluate(test, state[0], base, batches)
             np.save(out/f"{name}-{t}.npy", panel)
-            row[name] = float(np.average(panel.mean(0), weights=LEVELS))
+            row[name] = mean_loss(panel)
         report["history"].append(row)
         report["memory"] = [{k: int(v) for k, v in (d.memory_stats() or {}).items()
                              if k in ("bytes_in_use", "peak_bytes_in_use", "bytes_limit")}
@@ -319,11 +342,11 @@ def main():
     for name, rows in results.items():
         values = np.concatenate(rows)
         np.save(out/f"panel-{name}.npy", values)
-        report["panel"][name] = float(np.average(values.mean(0), weights=LEVELS))
+        report["panel"][name] = mean_loss(values)
     report["status"] = "complete" if t == MAX_STEPS else "time_limit"
     s.write_report(out, report)
     print(report["status"], report["panel"], flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    main("--repeat" in sys.argv)

@@ -42,6 +42,7 @@ study.add_argument("--schedules", action="store_true", help="Execute calibrated 
 study.add_argument("--retarget", action="store_true", help="Learn refinement gains under contextual decoding")
 study.add_argument("--scale", action="store_true", help="Train 1B and 2B generators across both T4s")
 study.add_argument("--specialists", action="store_true", help="Train matched shared and level-specific branches on v5e-8")
+study.add_argument("--specialists-repeat", action="store_true", help="Train six matched pairs on one v5e-8")
 study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
@@ -53,6 +54,7 @@ study.add_argument("--distill", action="store_true", help="Distill a local corre
 study.add_argument("--weighted", action="store_true", help="Compare token and repeat-weighted students")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
+args.specialists = args.specialists or args.specialists_repeat
 medium_study = args.medium or args.medium_scale
 strength_study = args.strength or args.allocation or args.distill or args.weighted
 transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer_gain or args.gain_repeat
@@ -103,6 +105,8 @@ name = next((label for flag, label in [(args.retarget, "retarget"), (args.passag
                                        (args.diversity, "diversity"),
                                        (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
+if args.specialists_repeat:
+    name = "specialists-repeat"
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
 out.mkdir(exist_ok=True)
 archive = io.BytesIO()
@@ -210,10 +214,10 @@ if args.depth:
 subprocess.check_call([sys.executable, '/tmp/study/kaggle/depth.py', '/tmp', 'freeze'])
 """
 if args.specialists:
-    title = "TinyStories NCM Specialists"
+    title = "TinyStories NCM Specialists" + (" Repeat" if args.specialists_repeat else "")
     commands = []
     script = """import base64, io, os, subprocess, sys, time, zipfile, importlib.util
-os.environ.update(NCM_DEADLINE=str(time.monotonic()+39600), HF_HUB_DISABLE_XET="1",
+os.environ.update(NCM_DEADLINE=str(time.monotonic()+STUDY_SECONDS), HF_HUB_DISABLE_XET="1",
                   HF_HUB_DOWNLOAD_TIMEOUT="120", JAX_PLATFORMS="tpu", OMP_NUM_THREADS="8")
 packages = ["hydra-core", "einops", "huggingface-hub"]
 if importlib.util.find_spec("jax") is None or importlib.util.find_spec("libtpu") is None:
@@ -224,8 +228,9 @@ if importlib.util.find_spec("torch") is None:
 subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *packages])
 with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
     bundle.extractall("/tmp/study")
-subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/specialists.py"])
-"""
+subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/specialists.py", *STUDY_ARGS])
+""".replace("STUDY_SECONDS", "25200" if args.specialists_repeat else "28800").replace(
+        "STUDY_ARGS", repr(["--repeat"] if args.specialists_repeat else []))
 elif args.level_balance:
     title = "TinyStories NCM Level Balance"
     commands = [["level_balance.py", str(i)] for i in range(2)]

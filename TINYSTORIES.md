@@ -2381,8 +2381,12 @@ and two Adam moments alone take 47.25 GiB across the host's eight chips.
 Record available device memory counters. Neither wall time nor total
 unique weights are matched.
 
-Use the Scale training order for up to 32,768 updates (262,144 windows),
-stopping after 11 hours including setup. Log the original 128-window
+Use the Scale training order for up to 32,768 updates (262,144 windows).
+The [first submitted script](https://github.com/NipunG2010/tinystories-ncm/tree/0ea9e53)
+allows 11 hours including setup. Kaggle's [notebook guide](https://www.kaggle.com/docs/notebooks)
+lists nine TPU hours per editing session. The API accepted the longer
+timeout, but the first run could be interrupted. Rebuilds now stop
+training after eight hours. Log the original 128-window
 panel during training. At the last paired update, evaluate the three
 predictors on the same 1,024 validation windows as the weighting study.
 The primary comparison is specialist minus shared nats per code, averaged
@@ -2399,6 +2403,50 @@ logits against the released checkpoint, both update rules and the
 [PyTorch inference export](kaggle/specialist_inference.py) at reduced
 branch width. Build the [TPU experiment](kaggle/specialists.py) with
 `python kaggle/package_tinystories.py --specialists`.
+
+#### Six paired initializations
+
+**December 29, before results.** Test whether specialization helps at
+smaller active width across six initialization seeds (153101–153106).
+The same eight TPU chips each handle one band. Within each arm, JAX
+vectorizes the six seeds with separate parameters and Adam states.
+Only the shared arm sums gradients over chips. No gradients cross seeds.
+Both arms consume each encoded story before advancing the input stream.
+These are 12 training trajectories with a common order and validation
+panel. They test initialization sensitivity on one dataset.
+
+| Quantity | First run | Six pairs |
+| --- | ---: | ---: |
+| New MLP width | 14,336 | 2,304 |
+| New parameters per branch, 12 × 2 × 768 × width | 264,241,152 | 42,467,328 |
+| One specialist model, including frozen generator | 2,202,534,923 | 428,344,331 |
+| One shared model, including frozen generator | 352,846,859 | 131,073,035 |
+| Resident FP32 weights and Adam moments, both arms | 47.25 GiB | 45.56 GiB |
+| FP32 gradients for one arm at a time | 7.88 GiB | 7.59 GiB |
+| BF16 inference export, excluding headers | 4.43 GiB | 4.27 GiB |
+
+Multiply branch size by eight chips, two arms, seed count and 12 bytes
+for resident state. Add four bytes per parameter for the updating arm's
+gradients. Frozen arrays, activations, compilation buffers, collectives
+and the runtime are extra. Each [v5e chip](https://docs.cloud.google.com/tpu/docs/v5e)
+has 16 GiB. Aggregate memory cannot rescue a chip that overflows.
+The repeat allows seven hours through training and 55 minutes for final
+evaluation and output. Reaching 32,768 updates requires an average of
+10.4 windows/s including setup. Report the terminal paired step even
+if it falls short.
+
+Use the same terminal panel and code-weighted endpoint as above. Report
+all six paired differences, their mean and the exact two-sided sign
+test over initializations, dropping exact ties. Six concordant nonzero
+signs give a two-sided probability of 0.03125 under independent fair
+signs. Five give 0.0625. Resample whole stories jointly across seeds
+for the conditional bootstrap. Do not pool seeds with the wide run or
+claim a width effect from unequal training durations.
+
+Build with `python kaggle/package_tinystories.py --specialists-repeat`.
+Per-level panel arrays have axes story, seed and level. Load one saved
+seed with `residuals(model, path, arm, width=2304, replica=0)`, changing
+the zero-based replica index to select another initialization.
 
 ### Weighting the hierarchy
 
