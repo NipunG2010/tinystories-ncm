@@ -41,6 +41,7 @@ study.add_argument("--budgets", action="store_true", help="Time frozen selectors
 study.add_argument("--schedules", action="store_true", help="Execute calibrated schedules and test contextual decoding")
 study.add_argument("--retarget", action="store_true", help="Learn refinement gains under contextual decoding")
 study.add_argument("--scale", action="store_true", help="Train 1B and 2B generators across both T4s")
+study.add_argument("--specialists", action="store_true", help="Train matched shared and level-specific branches on v5e-8")
 study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
@@ -63,7 +64,9 @@ replay = args.replay or args.direct or args.diversity or args.calibration or arg
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
-if args.level_balance:
+if args.specialists:
+    runner = "specialists"
+elif args.level_balance:
     runner = "level_balance"
 elif args.scale:
     runner = "scale"
@@ -105,7 +108,9 @@ out.mkdir(exist_ok=True)
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     files = [f"kaggle/{runner}.py", "kaggle/tinystories.py"]
-    if args.scale or args.level_balance:
+    if args.specialists:
+        files.extend(["kaggle/scale.py", "kaggle/level_balance.py"])
+    if args.scale or args.level_balance or args.specialists:
         files.extend(["kaggle/residual.py", "kaggle/refinement.py"])
     if args.level_balance:
         files.extend(["kaggle/scale.py", "results/tinystories/scale-v1/audit.json"])
@@ -204,7 +209,24 @@ if args.depth:
     script += """run([['depth.py', '/tmp', str(i), 'calibrate'] for i in range(2)])
 subprocess.check_call([sys.executable, '/tmp/study/kaggle/depth.py', '/tmp', 'freeze'])
 """
-if args.level_balance:
+if args.specialists:
+    title = "TinyStories NCM Specialists"
+    commands = []
+    script = """import base64, io, os, subprocess, sys, time, zipfile, importlib.util
+os.environ.update(NCM_DEADLINE=str(time.monotonic()+39600), HF_HUB_DISABLE_XET="1",
+                  HF_HUB_DOWNLOAD_TIMEOUT="120", JAX_PLATFORMS="tpu", OMP_NUM_THREADS="8")
+packages = ["hydra-core", "einops", "huggingface-hub"]
+if importlib.util.find_spec("jax") is None or importlib.util.find_spec("libtpu") is None:
+    packages.append("jax[tpu]")
+if importlib.util.find_spec("torch") is None:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "torch",
+                           "--index-url", "https://download.pytorch.org/whl/cpu"])
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *packages])
+with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
+    bundle.extractall("/tmp/study")
+subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/specialists.py"])
+"""
+elif args.level_balance:
     title = "TinyStories NCM Level Balance"
     commands = [["level_balance.py", str(i)] for i in range(2)]
     script = "import os, time\nos.environ['NCM_DEADLINE'] = str(time.monotonic() + 11700)\n" + script
@@ -217,7 +239,7 @@ elif args.scale:
 """
 else:
     script += "run(COMMANDS)\n"
-if runner not in ("grok", "scale", "level_balance"):
+if runner not in ("grok", "scale", "level_balance", "specialists"):
     title = "TinyStories NCM " + name.replace("-", " ").title()
     extra = [] if args.semantics or args.transfer else [str(int(args.confirm or args.residual_pilot or args.coupling_pilot
                                              or args.edits_pilot))]
@@ -279,6 +301,8 @@ metadata = dict(id="nipung2010/" + title.lower().replace(" ", "-"), title=title,
                 code_file="study.py", language="python", kernel_type="script",
                 is_private=True, enable_gpu=True, enable_internet=True,
                 dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])
+if args.specialists:
+    metadata.update(enable_gpu=False, enable_tpu=True, machine_shape="TpuV5E8")
 if args.early or runner == "edits" or with_editor:
     metadata["dataset_sources"] = ["nipung2010/tinystories-ncm-coupling-v2"]
 if with_editor:

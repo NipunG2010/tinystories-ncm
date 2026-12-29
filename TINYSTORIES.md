@@ -2348,6 +2348,58 @@ window hashes from the repository root, run
 The full audit requires PyTorch and the two private checkpoint files
 beside their corresponding logs. Omit `--reports-only` to rerun it.
 
+### Level specialists on eight TPU chips
+
+**December 29, before training.** Can level-specific weights improve the
+released generator when each prediction uses the same amount of model
+capacity as a shared alternative? The earlier billion-parameter pilots
+trained from scratch. Here both arms preserve the released predictor at
+initialization. Each frozen block gains a parallel two-matrix residual
+MLP with 14,336 hidden units and zero initial output weights. Its input
+is the same normalized activation as the original MLP. The EOS prefix
+always uses the original block.
+
+The first chip handles levels of widths 8, 16, 24 and 32. The other seven
+handle 40, 52, 64, 76, 92, 108 and 128 respectively. Each sees the same
+eight stories per update. The released block-diagonal attention mask
+keeps levels independent given the prefix and their coarser latent inputs.
+Padding contributes no gradients. In the shared arm, sum the gradients
+of the 640-code mean across devices before clipping. In the specialist
+arm, each chip optimizes the mean over its own codes independently.
+Use Adam with a peak learning rate of 0.00002, 128 warmup updates and
+unit gradient norm clipping. There is one training seed.
+
+| Generator | Unique parameters excluding codec | Active per level including frozen generator |
+| --- | ---: | ---: |
+| Frozen | 88,605,707 | 88,605,707 |
+| Shared | 352,846,859 | 352,846,859 |
+| Eight specialists | 2,202,534,923 | 352,846,859 |
+
+Counts include the full bank of frozen output heads. The shared branch
+has eight synchronized copies. With both arms resident the FP32 branches
+and two Adam moments alone take 47.25 GiB across the host's eight chips.
+Record available device memory counters. Neither wall time nor total
+unique weights are matched.
+
+Use the Scale training order for up to 32,768 updates (262,144 windows),
+stopping after 11 hours including setup. Log the original 128-window
+panel during training. At the last paired update, evaluate the three
+predictors on the same 1,024 validation windows as the weighting study.
+The primary comparison is specialist minus shared nats per code, averaged
+within each story with weights proportional to level width. Report a
+paired 95% bootstrap interval over stories and both changes from frozen.
+Require lower loss against both controls before pursuing a quality claim.
+Level means are diagnostic. The reused panel and one seed limit inference.
+Teacher forcing cannot establish generated quality, human preference or
+decoding speed. Save BF16 inference weights for a separate sampling study.
+
+Run `python tests/check_specialists.py` with CPU JAX and
+`XLA_FLAGS=--xla_force_host_platform_device_count=8`. This checks packed
+logits against the released checkpoint, both update rules and the
+[PyTorch inference export](kaggle/specialist_inference.py) at reduced
+branch width. Build the [TPU experiment](kaggle/specialists.py) with
+`python kaggle/package_tinystories.py --specialists`.
+
 ### Weighting the hierarchy
 
 **December 29, before the paired run.** A TinyStories window has one
