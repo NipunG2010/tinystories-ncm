@@ -18,6 +18,10 @@ DEPTHS = (8, 12)
 FIXED = replay.calibration.DIRECT
 FRONTIER = [(d, FIXED) for d in (8, 9, 12)]
 ORIGINAL = "graph-original"
+RUNS = (9, "whole-runs")
+NEO = (0, "cached-neo")
+SNCM = (6, "sncm-graph")
+SYSTEMS = [RUNS, (9, FIXED), (12, FIXED), (12, ORIGINAL), SNCM, NEO]
 GRID = (FIXED, "graph-direct-fold", "graph-direct-hot-fold",
         *("graph-direct-" + s + "-fold" for s in
           ("first2t125", "first2t150", "flat85", "flat95", "first4t100")))
@@ -27,11 +31,13 @@ CAL_BLOCKS, TEST_BLOCKS = 4, 16
 DIVERSITY_MARGIN, REPEAT_MARGIN, LENGTH_MARGIN, PPL_MARGIN = .01, .0005, .02, .03
 
 
-def seeds(worker, stage, block, frontier=False):
+def seeds(worker, stage, block, frontier=False, *, systems=False):
     if worker not in (0, 1):
         raise ValueError("Expected two workers")
     start = {"calibrate": 8900000, "test": 8910000, "latency": 8920000}[stage]
     start += (30000 if frontier else 0) + 1000 * worker + BLOCK * block
+    if systems:
+        start += 60000
     return list(range(start, start + BLOCK))
 
 
@@ -124,14 +130,25 @@ def check_prefix(parts, coupler, editor, fold, device):
             raise RuntimeError("Shorter trajectory differs from full-depth prefix")
 
 
-def measure(folder, worker, stage, parts, coupler, editor, fold, configs, reference, frontier):
+def measure(folder, worker, stage, parts, coupler, editor, fold, configs, reference, frontier,
+            *, controls=None):
     folder.mkdir()
     size = 1 if stage == "latency" else BATCH
     count = CAL_BLOCKS if stage == "calibrate" else TEST_BLOCKS
     meta, data = {}, {}
 
     def capture(case):
-        eager, run, refresh, cfg = replay.recipe(parts, coupler, editor, None, *case, size, fold)
+        if case == NEO:
+            generate, _, info = controls["neo"]
+            meta[label(case)] = dict(settings=info, capture_s=0)
+            data[case] = dict(rows=[], times=[])
+            return generate
+        sparse = controls["sncm"] if case == SNCM else None
+        mode = FIXED if case == RUNS else case[1]
+        cleanup = controls["runs"] if case == RUNS else fold
+        eager, run, refresh, cfg = replay.recipe(parts, coupler, editor, sparse, case[0], mode, size, cleanup)
+        if case == RUNS:
+            cfg["long_runs"] = True
         torch.cuda.synchronize()
         start = time.perf_counter()
         generate = replay.capture(run, refresh, size)
@@ -143,8 +160,11 @@ def measure(folder, worker, stage, parts, coupler, editor, fold, configs, refere
         return generate
 
     def run(case, generate, block):
-        with torch.autocast("cuda"):
-            rows, times = ts.benchmark(generate, parts[3], seeds(worker, stage, block, frontier),
+        tokenizer = controls["neo"][1] if case == NEO else parts[3]
+        amp = case != NEO or controls["neo"][2]["dtype"] == "amp"
+        with torch.autocast("cuda", enabled=amp):
+            batch_seeds = seeds(worker, stage, block, frontier, systems=controls is not None)
+            rows, times = ts.benchmark(generate, tokenizer, batch_seeds,
                                        size, size, "cuda", verbose=False)
         data[case]["times"].extend(times)
         if size > 1:
@@ -183,9 +203,9 @@ def main(root, worker, mode="test"):
 
     out = root/f"worker{worker}"
     calibrate = mode == "calibrate"
-    if mode == "frontier":
+    if mode in ("frontier", "systems"):
         out.mkdir()
-        configs = FRONTIER
+        configs = SYSTEMS if mode == "systems" else FRONTIER
     elif calibrate:
         out.mkdir()
         configs = cases()
@@ -198,13 +218,21 @@ def main(root, worker, mode="test"):
     editor = replay.load_editor(Path("/kaggle/input"), bpe, "cuda")
     fold = replay.duplicate_filter(bpe, "cuda")
     check_prefix(parts, coupler, editor, fold, "cuda")
+    controls = None
+    if mode == "systems":
+        from refinement import fastest_ar
+        _, _, info = fastest_ar(out, worker, seeds(worker, "calibrate", 0, systems=True))
+        ar, tokenizer, _ = ts.load_ar("cuda", native_half=info["dtype"] == "fp16")
+        controls = dict(neo=(ar, tokenizer, info), sncm=replay.load_sncm("cuda"),
+                        runs=replay.duplicate_filter(bpe, "cuda", long_runs=True))
     reference = ts.load_transformer("openai-community/gpt2", "cuda")
     stage = "calibrate" if calibrate else "test"
     ts.save(out/(stage+"-manifest.json"), dict(worker=worker, revisions=ts.REVISIONS,
             hardware=torch.cuda.get_device_name(), torch=torch.__version__,
             transformers=transformers.__version__, precision="cuda-fp16-autocast", prefix_seed=8899999))
     for name in ([stage] if calibrate else ["latency", stage]):
-        measure(out/name, worker, name, parts, coupler, editor, fold, configs, reference, mode == "frontier")
+        measure(out/name, worker, name, parts, coupler, editor, fold, configs, reference,
+                mode == "frontier", controls=controls)
 
 
 if __name__ == "__main__":

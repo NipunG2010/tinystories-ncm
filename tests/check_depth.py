@@ -50,7 +50,7 @@ def repeat_runs(text):
     return isolated + (run == 1), longer + (run if run > 1 else 0)
 
 
-def collect(root, stage, configs, frontier):
+def collect(root, stage, configs, frontier, *, systems=False):
     latency = stage == "latency"
     size = 1 if latency else d.BATCH
     count = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
@@ -65,11 +65,30 @@ def collect(root, stage, configs, frontier):
         meta = read(folder/"cases.json")
         assert set(meta) == set(tables)
         saved = {} if latency else read(folder/"blocks.json")
-        expected = [s for block in range(count) for s in d.seeds(worker, stage, block, frontier)]
+        expected = [s for block in range(count) for s in d.seeds(worker, stage, block, frontier, systems=systems)]
         for case in configs:
             name = d.label(case)
-            verify_settings(case, meta[name]["settings"])
-            assert meta[name]["capture_s"] > 0
+            cfg = meta[name]["settings"]
+            if case == d.NEO:
+                trials = read(path/"ar_trials.json")
+                assert trials.keys() == {"fp32", "amp", "fp16"}
+                for trial in trials.values():
+                    seeds = d.seeds(worker, "calibrate", 0, systems=True)
+                    assert [t["seed"] for t in trial["times"]] == seeds
+                    assert [(r["seed"], r["index"]) for r in trial["rows"]] == [
+                        (s, i) for s in seeds for i in range(d.BATCH)]
+                    words = sum(len(ts.words_in(r["text"])) for r in trial["rows"])
+                    assert all(t["seconds"] > 0 for t in trial["times"])
+                    assert trial["words_per_second"] == words/sum(t["seconds"] for t in trial["times"])
+                assert cfg["dtype"] == max(trials, key=lambda k: trials[k]["words_per_second"])
+            elif case == d.SNCM:
+                from compare_sncm import HASHES, REVISION
+                assert cfg["sha256"] == HASHES and cfg["revision"] == REVISION
+                assert cfg["top_p"] == .9 and cfg["depth"] == 6 and not cfg["edit_passes"]
+            else:
+                assert cfg.get("long_runs", False) == (case == d.RUNS)
+                verify_settings((9, d.FIXED) if case == d.RUNS else case, cfg)
+            assert meta[name]["capture_s"] == 0 if case == d.NEO else meta[name]["capture_s"] > 0
             group = read(folder/(name+".json"))
             rows, times = group["rows"], group["times"]
             assert [t["seed"] for t in times] == expected
@@ -120,6 +139,36 @@ def contrast(left, right, eligible):
                   diversity=ci["diversity"][0] >= -d.DIVERSITY_MARGIN,
                   length=ci["length"][0] >= 1-d.LENGTH_MARGIN and ci["length"][1] <= 1+d.LENGTH_MARGIN)
     return dict(metrics=result, checks=checks, passes=all(checks.values()))
+
+
+def systems_audit(root):
+    latency = collect(root, "latency", d.SYSTEMS, False, systems=True)
+    tables = collect(root, "test", d.SYSTEMS, False, systems=True)
+    summary = {}
+    for name, v in tables.items():
+        rows = [r for i in range(2) for r in read(root/f"worker{i}/test/{name}.json")["rows"]]
+        runs = np.asarray([repeat_runs(r["text"]) for r in rows])
+        assert runs.sum() == v[..., 2].sum()
+        triples = []
+        for row in rows:
+            w = ts.words_in(row["text"])
+            triples.extend(zip(w, w[1:], w[2:]))
+        summary[name] = dict(d.metrics(v.mean((0, 1))), latency_s=latency[name].mean(),
+                             pooled_distinct3=len(set(triples))/len(triples),
+                             long_pairs=int(runs[:, 1].sum()), affected=int((runs.sum(1)>0).sum()))
+
+    def pair(case):
+        return tables[d.label(case)], latency[d.label(case)]
+
+    depth = contrast(pair(d.RUNS), pair((12, d.FIXED)), True)
+    speed = contrast(pair(d.RUNS), pair(d.NEO), True)["metrics"]["wps"]
+    cleanup = contrast(pair(d.RUNS), pair((9, d.FIXED)), True)["metrics"]["repeat"]
+    result = dict(systems=summary, depth=depth, speed_vs_neo=speed, repeat_vs_nine=cleanup,
+                  speed_pass=speed["ci95"][0] > 3.5, cleanup_pass=cleanup["ci95"][1] < 0)
+    ts.save(root/"audit.json", result)
+    np.savez_compressed(root/"blocks.npz", **{"test_"+k:v for k,v in tables.items()},
+                        **{"latency_"+k:v for k,v in latency.items()})
+    print(json.dumps(result, indent=2))
 
 
 def audit(root, replay=False, frontier=False):
@@ -210,6 +259,10 @@ def check():
     seeds += [s for stage in ("test", "latency") for i in range(2)
               for j in range(d.TEST_BLOCKS) for s in d.seeds(i, stage, j, True)]
     assert len(seeds) == len(set(seeds))
+    seeds += [s for stage in ("calibrate", "test", "latency") for i in range(2)
+              for j in range(1 if stage == "calibrate" else d.TEST_BLOCKS)
+              for s in d.seeds(i, stage, j, systems=True)]
+    assert len(seeds) == len(set(seeds)) and len(set(d.SYSTEMS)) == 6
     stats = {d.label(c): dict(coverage=1, length=100, diversity=.55, repeat=.001, ppl=15) for c in d.cases()}
     stats[d.label((8, d.GRID[1]))].update(ppl=10, diversity=.53)
     stats[d.label((12, d.GRID[2]))].update(ppl=14)
@@ -241,8 +294,14 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("path", nargs="?", type=Path)
-    parser.add_argument("--frontier", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--frontier", action="store_true")
+    mode.add_argument("--systems", action="store_true")
     args = parser.parse_args()
-    if args.path:
+    if args.systems:
+        if not args.path:
+            parser.error("--systems requires the worker directory")
+        systems_audit(args.path)
+    elif args.path:
         replay = args.path.name == "blocks.npz"
         audit(args.path.parent if replay else args.path, replay, args.frontier)

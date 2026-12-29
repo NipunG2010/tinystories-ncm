@@ -36,6 +36,15 @@ def check_inputs():
     eos = bpe.eos_token_id
     assert fold(torch.tensor([line + [eos] + line]))[0].tolist() == (
         bpe.encode(" a red ball.") + [eos] + line + [bpe.pad_token_id]*2)
+    runs = duplicate_filter(bpe, "cpu", long_runs=True)
+    for text in (" bat bat batman", " a a a", " had had had fun", " very very very good",
+                 " zoom zoom zoom.", " knock knock knock.", " red. red. red."):
+        ids = torch.tensor([bpe.encode(text)])
+        assert torch.equal(runs(ids), ids)
+    line = bpe.encode(" a a a a red red ball and and and more.")
+    expected = bpe.encode(" a red ball and more.")
+    assert runs(torch.tensor([line + [eos] + line]))[0].tolist() == (
+        expected + [eos] + line + [bpe.pad_token_id]*(len(line)-len(expected)))
     outputs = {}
     for depth, mode in dict.fromkeys(CASES + DIRECT_CASES + DIVERSITY_CASES):
         eager, run, refresh, cfg = recipe(parts, coupler, editor, sparse, depth, mode, 2, fold)

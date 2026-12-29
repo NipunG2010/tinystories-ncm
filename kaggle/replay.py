@@ -45,8 +45,8 @@ def seeds(worker, direct=False, *, diversity=False):
     return list(range(start, start + 64))
 
 
-def duplicate_filter(bpe, device):
-    """Collapse isolated repeated whole-word tokens after editing, before EOS."""
+def duplicate_filter(bpe, device, *, long_runs=False):
+    """Collapse isolated whole-word pairs, optionally including longer runs."""
     pieces = [bpe.decode([i]) for i in range(len(bpe.vocab))]
     # Preserve common grammatical repetitions, intensifiers and sound effects.
     protect = set("had that very so really too bye no yes ha hee ho oh woof meow beep tick knock vroom zoom".split())
@@ -59,6 +59,16 @@ def duplicate_filter(bpe, device):
         # piece can turn a repeated prefix into two different words.
         active = ids.eq(bpe.eos_token_id).cumsum(1).eq(0)
         adjacent = ids[:, :-1].eq(ids[:, 1:])
+        if long_runs:
+            # Propagate the boundary check back from the last token of each
+            # run. A suffix like " bat bat batman" must survive intact.
+            last = ids.size(1) - 1
+            ends = torch.arange(last, device=ids.device).expand_as(adjacent)
+            ends = ends.masked_fill(adjacent, last).flip(1).cummin(1).values.flip(1)
+            visible = boundary[ids.gather(1, (ends + 1).clamp_max(last))]
+            drop = adjacent & word[ids[:, 1:]] & active[:, 1:] & (ends < last) & visible
+            drop = torch.nn.functional.pad(drop, (1, 0))
+            return pack(ids, ids, ~drop, torch.zeros_like(drop), bpe.pad_token_id)
         pair = adjacent & ~torch.nn.functional.pad(adjacent[:, :-1], (1, 0))
         pair = pair & ~torch.nn.functional.pad(adjacent[:, 1:], (0, 1))
         drop = pair[:, :-1] & word[ids[:, 1:-1]] & boundary[ids[:, 2:]] & active[:, 1:-1]

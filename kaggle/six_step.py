@@ -15,6 +15,8 @@ import dense_growth as d
 FULL = tuple(range(1, 12))
 SHORT = FULL[::2]
 PATHS = {"full": FULL, "six": SHORT}
+EXITS = {"full": FULL, "eight": (*FULL[:7], FULL[-1])}
+EXIT_SEED = 165000
 ARMS = ("control", "recode")
 SEED = 155000
 PARAMS = 36 * 12 * 3072**2
@@ -49,12 +51,12 @@ def targets(vq, z, prefix, path):
 
 
 @torch.inference_mode()
-def paired(codec, ids, reconstruct=False):
+def paired(codec, ids, reconstruct=False, *, paths=PATHS):
     tokens = torch.from_numpy(ids.astype(np.int64))
     z = codec.encode_z(tokens).float()
     prefix = codec.encoder.wte(torch.zeros_like(tokens[:, :1]))
     data, errors = {}, {}
-    for key, path in PATHS.items():
+    for key, path in paths.items():
         x, y, latent = targets(codec.vq, z, prefix, path)
         data[key] = x, y
         if reconstruct:
@@ -63,6 +65,21 @@ def paired(codec, ids, reconstruct=False):
                 raise ArithmeticError("Nonfinite reconstruction")
             errors[key] = (logits.argmax(-1) != tokens).sum(1).numpy()
     return data, errors
+
+
+def mixed_batch(data, step):
+    """Use each story once. Alternate which half takes the shortcut."""
+    full, short = data["full"], data["eight"]
+    if len(full[0]) % 2:
+        raise ValueError("Need balanced pairs")
+    result = []
+    for a, b in zip(full, short, strict=True):
+        mixed = a.copy()
+        # Block-diagonal attention isolates the final prediction. Leave
+        # all intermediate training inputs and labels identical to control.
+        mixed[step % 2::2, -128:] = b[step % 2::2, -128:]
+        result.append(mixed)
+    return tuple(result)
 
 
 def score(a, path):
@@ -110,23 +127,24 @@ def choose_batch(state, fixed, base, data, report):
 
 
 @torch.inference_mode()
-def generate(models, base, released, codec, bpe, count=1024):
+def generate(models, base, released, codec, bpe, count=1024, *, paths=PATHS, seed_base=SEED):
     """Counterbalance order. Time from supplied roots through CPU token decoding."""
     vq = codec.vq
-    keys = [(arm, path) for arm in ARMS for path in PATHS]
+    keys = [(arm, path) for arm in ARMS for path in paths]
     rows = {k: [] for k in keys}
     times = []
     for i in range(-1, count//d.BATCH):
-        seed = SEED + 12*(i+1)
+        seed = seed_base + 12*(i+1)
         torch.manual_seed(seed)
         roots = released.draw_initial(d.BATCH)
         order = keys[i % 4:] + keys[:i % 4]
+        prefixes = {}
         for arm, path in order:
             start = time.perf_counter()
             prefix = codec.encoder.wte(torch.zeros_like(roots))
             z = torch.zeros(len(roots), 128, 384)
             vq.accumulate_level(0, z, vq.embeddings[0](roots))
-            for level in PATHS[path]:
+            for level in paths[path]:
                 width = vq.levels[level]
                 x = F.pad(torch.cat((prefix, pool(z, width)), 1), (0, 0, 0, 128-width))
                 chosen, ok = d.sample(*models[arm], base, x.numpy(),
@@ -134,7 +152,16 @@ def generate(models, base, released, codec, bpe, count=1024):
                 if not bool(ok):
                     raise ArithmeticError("Nonfinite sampled logits")
                 ids = torch.tensor(np.asarray(chosen)[:, :width], dtype=torch.long)
+                fork = "eight" in paths and level == 7
+                if fork:
+                    before = z.clone()
                 vq.accumulate_level(level, z, vq.embeddings[level](ids))
+                if fork:
+                    # Freeze a routing signal before either suffix is visible.
+                    risk = (z-before).square().mean((1, 2)).tolist()
+                    digest = hashlib.sha256(z.numpy()).hexdigest()
+                    if prefixes.setdefault(arm, digest) != digest:
+                        raise RuntimeError("Mismatched shared prefix")
             logits = codec.decoder(z)
             if not logits.isfinite().all():
                 raise ArithmeticError("Nonfinite decoder logits")
@@ -143,8 +170,9 @@ def generate(models, base, released, codec, bpe, count=1024):
             if i >= 0:
                 times.append(dict(seed=seed, arm=arm, path=path, seconds=seconds))
                 for k, ids in enumerate(tokens):
+                    features = dict(prefix=digest, risk=risk[k]) if "eight" in paths else {}
                     rows[arm, path].append(dict(seed=seed, index=k, root=int(roots[k, 0]),
-                                                **d.ts.decoded(ids, bpe)))
+                                                **features, **d.ts.decoded(ids, bpe)))
         if i >= 0 and (i+1) % 16 == 0:
             print("Generated per cell", (i+1)*d.BATCH, flush=True)
     for (arm, path), group in rows.items():
@@ -152,7 +180,10 @@ def generate(models, base, released, codec, bpe, count=1024):
     d.ts.save(Path("times.json"), times)
 
 
-def main():
+def main(dual_exit=False):
+    paths = EXITS if dual_exit else PATHS
+    seed = EXIT_SEED if dual_exit else SEED
+    short = "eight" if dual_exit else "six"
     deadline = float(os.environ["NCM_DEADLINE"])
     d.sp.check_topology()
     torch.set_num_threads(min(16, len(os.sched_getaffinity(0))))
@@ -168,11 +199,12 @@ def main():
     panel = d.sp.held_out(train, valid)
     out = Path.cwd()
     report = dict(status="initializing", source=info, revisions=d.ts.REVISIONS,
-                  seed=SEED, init_seed=d.SEED, paths=PATHS, params_each=PARAMS,
+                  seed=seed, init_seed=d.SEED, paths=paths, params_each=PARAMS,
+                  training="mixed" if dual_exit else "short",
                   jax=jax.__version__, hardware=jax.devices()[0].device_kind,
                   hashes=[hashlib.sha256(a).hexdigest() for a in (train, valid, panel)],
                   history=[], bf16_mae={})
-    dev = [paired(codec, a)[0] for a in np.split(valid, len(valid)//d.BATCH)]
+    dev = [paired(codec, a, paths=paths)[0] for a in np.split(valid, len(valid)//d.BATCH)]
     x, y = dev[0]["full"]
     for actual, reference in zip((x, y), d.batch(codec, valid[:d.BATCH]), strict=True):
         np.testing.assert_array_equal(actual, reference)
@@ -206,27 +238,29 @@ def main():
     def assess(t):
         row = dict(step=t, seconds=time.monotonic()-start, memory=memory())
         for name in ARMS:
-            for key, path in PATHS.items():
+            for key, path in paths.items():
                 a = np.concatenate([d.sp.level_means(np.asarray(d.evaluate(
                     states[name][0], fixed[name], base, *data[key]))) for data in dev])
                 row[name+"_"+key] = score(a, path)
                 np.save(out/f"dev-{name}-{key}-{t}.npy", a)
         report["history"].append(row)
         d.write_report(out, report)
-        print(t, row["seconds"], row["control_six"], row["recode_six"], row["memory"][0], flush=True)
+        print(t, row["seconds"], row["control_"+short], row["recode_"+short], row["memory"][0], flush=True)
 
     assess(0)
     if time.monotonic() >= deadline:
         raise TimeoutError("Setup exhausted the training budget")
     log = []
     with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(paired, codec, train[:n])
+        future = pool.submit(paired, codec, train[:n], paths=paths)
         for t in range(1, steps+1):
             data, _ = future.result()
             if t < steps:
-                future = pool.submit(paired, codec, train[t*n:(t+1)*n])
+                future = pool.submit(paired, codec, train[t*n:(t+1)*n], paths=paths)
+            if dual_exit:
+                data[short] = mixed_batch(data, t)
             row = []
-            for name, key in zip(ARMS, PATHS, strict=True):
+            for name, key in zip(ARMS, paths, strict=True):
                 states[name], metrics = d.train_step(states[name], fixed[name], base,
                                                      *data[key], np.int32(t))
                 pair = np.asarray(metrics)
@@ -244,10 +278,10 @@ def main():
     del states
     report.update(status="evaluating", weights={}, panel={})
     d.write_report(out, report)
-    groups = {key: {name: [] for name in (*ARMS, "released")} for key in PATHS}
-    errors = {key: [] for key in PATHS}
+    groups = {key: {name: [] for name in (*ARMS, "released")} for key in paths}
+    errors = {key: [] for key in paths}
     for ids in np.split(panel, len(panel)//d.BATCH):
-        data, counts = paired(codec, ids, reconstruct=True)
+        data, counts = paired(codec, ids, reconstruct=True, paths=paths)
         for key, (x, y) in data.items():
             errors[key].append(counts[key])
             ce = F.cross_entropy(released(torch.from_numpy(x)).transpose(1, 2),
@@ -256,14 +290,14 @@ def main():
             for name, model in models.items():
                 values = np.asarray(d.evaluate(*model, base, x, y))
                 groups[key][name].append(d.sp.level_means(values))
-    for key, path in PATHS.items():
+    for key, path in paths.items():
         np.save(out/f"errors-{key}.npy", np.concatenate(errors[key]))
         for name, chunks in groups[key].items():
             a = np.concatenate(chunks)
             np.save(out/f"panel-{name}-{key}.npy", a)
             report["panel"][name+"_"+key] = score(a, path)
         d.write_report(out, report)
-    generate(models, base, released, codec, bpe)
+    generate(models, base, released, codec, bpe, paths=paths, seed_base=seed)
     for name, (params, _) in models.items():
         report["weights"][name] = d.snapshot(params, out/(name+".npyseq"))
         d.write_report(out, report)
@@ -273,4 +307,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dual-exit", action="store_true")
+    main(parser.parse_args().dual_exit)

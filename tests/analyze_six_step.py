@@ -31,7 +31,7 @@ def array(path, shape):
 
 
 def per_window(a, path):
-    cols = np.subtract(PATHS[path], 1)
+    cols = np.subtract([1,2,3,4,5,6,7,11] if path == "eight" else PATHS[path], 1)
     return np.average(a[:, cols], axis=1, weights=np.array(WIDTHS)[cols])
 
 
@@ -45,7 +45,11 @@ def draws(n):
 
 
 def training(root, r, verify_data):
-    assert r["paths"] == PATHS and (r["seed"], r["init_seed"]) == (155000, 154000)
+    if "eight" in r["paths"]:
+        assert r["paths"] == {"full": PATHS["full"], "eight": [1,2,3,4,5,6,7,11]}
+        assert r["training"] == "mixed" and (r["seed"], r["init_seed"]) == (165000, 154000)
+    else:
+        assert r["paths"] == PATHS and (r["seed"], r["init_seed"]) == (155000, 154000)
     assert r["params_each"] == 4076863488 and r["revisions"] == ts.REVISIONS
     assert any(tag in r["hardware"].lower() for tag in ("v5e", "v5 lite"))
     assert r["source"] == dict(generator_parameters=88605707, codec_parameters=36434816,
@@ -74,7 +78,7 @@ def training(root, r, verify_data):
     assert np.isfinite(elapsed).all() and elapsed[0] >= 0 and (np.diff(elapsed) > 0).all()
     for row in r["history"]:
         assert len(row["memory"]) == 8
-        for path in PATHS:
+        for path in r["paths"]:
             for arm in ARMS:
                 a = array(root/f"dev-{arm}-{path}-{row['step']}.npy", (128, 11))
                 np.testing.assert_allclose(per_window(a, path).mean(), row[arm+"_"+path], atol=2e-6)
@@ -105,7 +109,7 @@ def training(root, r, verify_data):
 def panel(root, r):
     output = {}
     w = draws(1024)
-    for path in PATHS:
+    for path in r["paths"]:
         errors = array(root/f"errors-{path}.npy", (1024,))
         assert errors.dtype.kind in "iu" and errors.max() <= 128
         values = {}
@@ -119,19 +123,21 @@ def panel(root, r):
     return output
 
 
-def generations(root):
+def generations(root, dual=False):
     times = read(root/"times.json")
-    order = [(seed, cell) for i, seed in enumerate(SEEDS)
-             for cell in CELLS[i%4:]+CELLS[:i%4]]
+    seeds = [s+10000 for s in SEEDS] if dual else SEEDS
+    cells = [c.replace("six", "eight") for c in CELLS] if dual else CELLS
+    order = [(seed, cell) for i, seed in enumerate(seeds)
+             for cell in cells[i%4:]+cells[:i%4]]
     assert [(t["seed"], t["arm"]+"-"+t["path"]) for t in times] == order
-    seconds = {cell: [] for cell in CELLS}
+    seconds = {cell: [] for cell in cells}
     for (_, cell), t in zip(order, times, strict=True):
         assert 0 < t["seconds"] < np.inf
         seconds[cell].append(t["seconds"])
     groups = {}
-    for cell in CELLS:
+    for cell in cells:
         rows = read(root/(cell+".json"))
-        assert [(x["seed"], x["index"]) for x in rows] == [(s, i) for s in SEEDS for i in range(8)]
+        assert [(x["seed"], x["index"]) for x in rows] == [(s, i) for s in seeds for i in range(8)]
         assert all(0 <= x["native_tokens"] <= 128 and x["eos"] == (x["native_tokens"] < 128)
                    and isinstance(x["text"], str) and 0 <= x["root"] < 4096 for x in rows)
         if groups:
@@ -139,7 +145,35 @@ def generations(root):
         else:
             roots = [x["root"] for x in rows]
         groups[cell] = rows
+    if dual:
+        for arm in ARMS:
+            for x, y in zip(groups[arm+"-full"], groups[arm+"-eight"], strict=True):
+                assert re.fullmatch("[a-f0-9]{64}", x["prefix"]) and x["prefix"] == y["prefix"]
+                assert 0 < x["risk"] == y["risk"] < np.inf
     return groups, seconds
+
+
+def route(groups, scores):
+    """Offline only. Give four of eight rows the long suffix."""
+    a, b = groups["recode-eight"], groups["recode-full"]
+    risk = np.array([x["risk"] for x in a]).reshape(-1, 8)
+    chosen = (-risk).argsort(axis=1, kind="stable").argsort(axis=1) < 4
+    result = {}
+    for model in ("gpt2", "pythia"):
+        def losses(rows):
+            totals = np.array([scores[x["text"].strip()][model] for x in rows])
+            return totals.reshape(-1, 8, 2)
+        short, full = losses(a), losses(b)
+        valid = ((short[..., 1] > 0) & (full[..., 1] > 0)).all(axis=1)
+        result[model] = dict(complete_batches=int(valid.sum()))
+        if valid.sum() < 2:
+            continue
+        def mean_loss(x):
+            return x[valid, :, 0] / x[valid, :, 1]
+        gain = mean_loss(short) - mean_loss(full)
+        advantage = ((chosen[valid]-.5)*gain).mean(1)
+        result[model]["advantage_vs_expected_random"] = interval(draws(len(advantage)) @ advantage)
+    return result
 
 
 def score(groups, device):
@@ -184,13 +218,14 @@ def generated_metrics(groups, seconds, scores):
         estimates[cell] = dict(batch_seconds=sec, words=length/8, repeats=rep/pairs, distinct3=distinct,
                                gpt2=g/ng, pythia=p/npy, gpt2_coverage=cg/8, pythia_coverage=cp/8)
     comparisons = {}
-    short = estimates["recode-six"]
-    for baseline in ("control-six", "control-full", "recode-full"):
+    key = "eight" if "recode-eight" in estimates else "six"
+    short = estimates["recode-"+key]
+    for baseline in ("control-"+key, "control-full", "recode-full"):
         ref = estimates[baseline]
         comparisons[baseline] = {k: interval(v-ref[k]) for k, v in short.items()}
         comparisons[baseline]["speed_ratio"] = interval(ref["batch_seconds"]/short["batch_seconds"])
     return dict(cells={k: {name: float(a[0]) for name, a in v.items()} for k, v in estimates.items()},
-                recode_six_minus_baseline=comparisons)
+                **{"recode_"+key+"_minus_baseline": comparisons})
 
 
 if __name__ == "__main__":
@@ -203,7 +238,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     meta = read(args.root/"metrics.json")
     result = dict(training=training(args.root, meta, args.verify_data), panel=panel(args.root, meta))
-    groups, seconds = generations(args.root)
+    dual = "eight" in meta["paths"]
+    groups, seconds = generations(args.root, dual)
     if args.score:
-        result["generation"] = generated_metrics(groups, seconds, score(groups, args.score))
+        scores = score(groups, args.score)
+        result["generation"] = generated_metrics(groups, seconds, scores)
+        if dual:
+            result["routing"] = route(groups, scores)
     print(json.dumps(result, indent=2, allow_nan=False))

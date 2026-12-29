@@ -26,6 +26,7 @@ study.add_argument("--diversity", action="store_true", help="Sweep concept tempe
 study.add_argument("--calibration", action="store_true", help="Fit and evaluate early concept frequency corrections")
 study.add_argument("--depth", action="store_true", help="Compare eight and twelve levels at fixed and tuned settings")
 study.add_argument("--frontier", action="store_true", help="Compare eight, nine and twelve levels with matched editing")
+study.add_argument("--systems", action="store_true", help="Benchmark whole-run cleanup, NCM, SNCM and cached GPT-Neo")
 study.add_argument("--memory", action="store_true", help="Train matched persistent and reset entity slots")
 study.add_argument("--adaptive", action="store_true", help="Pair direct and refined outputs on identical drafts")
 study.add_argument("--routing", action="store_true", help="Time selective refinement on fresh drafts")
@@ -46,6 +47,7 @@ study.add_argument("--specialists", action="store_true", help="Train matched sha
 study.add_argument("--specialists-repeat", action="store_true", help="Train six matched pairs on one v5e-8")
 study.add_argument("--dense-growth", action="store_true", help="Grow dense 1B and 4B NCMs on one v5e-8")
 study.add_argument("--six-step", action="store_true", help="Train matched 4B generators on full and shortened hierarchies")
+study.add_argument("--dual-exit", action="store_true", help="Train a 4B generator with two exits from a shared prefix")
 study.add_argument("--level-balance", action="store_true", help="Fork the audited 1B checkpoint on two T4s")
 study.add_argument("--passages", action="store_true", help="Prepare fresh paired TinyStories decoder inputs")
 study.add_argument("--xsum", action="store_true", help="Compare conditional XSum policies on two T4s")
@@ -57,6 +59,7 @@ study.add_argument("--distill", action="store_true", help="Distill a local corre
 study.add_argument("--weighted", action="store_true", help="Compare token and repeat-weighted students")
 study.add_argument("--rescore", action="store_true", help="Score the saved gain study branches with Pythia")
 args = parser.parse_args()
+args.six_step = args.six_step or args.dual_exit
 args.specialists = args.specialists or args.specialists_repeat
 tpu = args.specialists or args.dense_growth or args.six_step
 medium_study = args.medium or args.medium_scale
@@ -66,7 +69,7 @@ transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer
                    or medium_study or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
-replay = args.replay or args.direct or args.diversity or args.calibration or args.depth or args.frontier or args.memory or args.adaptive or routing
+replay = args.replay or args.direct or args.diversity or args.calibration or args.depth or args.frontier or args.systems or args.memory or args.adaptive or routing
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
@@ -108,6 +111,7 @@ name = next((label for flag, label in [(args.retarget, "retarget"), (args.passag
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
                                        (args.routing, "routing"), (args.adaptive, "adaptive"), (args.memory, "memory"),
                                        (args.calibration, "calibration"), (args.depth, "depth"), (args.frontier, "frontier"),
+                                       (args.systems, "systems"),
                                        (args.diversity, "diversity"),
                                        (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
@@ -116,7 +120,7 @@ if args.specialists_repeat:
 if args.dense_growth:
     name = "dense-growth"
 if args.six_step:
-    name = "six-step"
+    name = "dual-exit" if args.dual_exit else "six-step"
 out = root / "kaggle" / ("tinystories-t4" if runner == "grok" else f"tinystories-{name}")
 out.mkdir(exist_ok=True)
 archive = io.BytesIO()
@@ -186,7 +190,7 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.append("kaggle/compare_sncm.py")
     if replay:
         files.extend(["kaggle/replay.py", "kaggle/calibration.py"])
-    if args.depth or args.frontier:
+    if args.depth or args.frontier or args.systems:
         files.extend(["kaggle/depth.py", "tests/analyze_repeats.py"])
     if args.memory:
         files.extend(["kaggle/memory.py", "kaggle/roles.py"])
@@ -235,6 +239,9 @@ if tpu:
     if args.six_step:
         title = "TinyStories NCM Six Step"
         seconds = 34200
+    if args.dual_exit:
+        title = "TinyStories NCM Dual Exit"
+        seconds = 23400
     commands = []
     script = """import base64, io, os, subprocess, sys, time, zipfile, importlib.util
 os.environ.update(NCM_DEADLINE=str(time.monotonic()+STUDY_SECONDS), HF_HUB_DISABLE_XET="1",
@@ -250,7 +257,7 @@ with zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))) as bundle:
     bundle.extractall("/tmp/study")
 subprocess.check_call([sys.executable, "-u", "/tmp/study/kaggle/RUNNER.py", *STUDY_ARGS])
 """.replace("RUNNER", runner).replace("STUDY_SECONDS", str(seconds)).replace(
-        "STUDY_ARGS", repr(["--repeat"] if args.specialists_repeat else []))
+        "STUDY_ARGS", repr(["--repeat"] if args.specialists_repeat else ["--dual-exit"] if args.dual_exit else []))
 elif args.level_balance:
     title = "TinyStories NCM Level Balance"
     commands = [["level_balance.py", str(i)] for i in range(2)]
@@ -305,9 +312,8 @@ if not tpu and runner not in ("grok", "scale", "level_balance"):
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
     if args.depth:
         commands = [["depth.py", "/tmp", str(i)] for i in range(2)]
-    if args.frontier:
-        title = "TinyStories NCM Frontier"
-        commands = [["depth.py", "/tmp", str(i), "frontier"] for i in range(2)]
+    if args.frontier or args.systems:
+        commands = [["depth.py", "/tmp", str(i), name] for i in range(2)]
     if args.xsum:
         title = "TinyStories NCM XSum"
         commands = [["xsum_timing.py", "/tmp", "--measure", str(i)] for i in range(2)]
