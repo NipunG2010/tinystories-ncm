@@ -148,6 +148,12 @@ for a 90-minute training budget per available single T4 or v5e-1.
 Evaluate both exits at matched updates within each run. Compare
 devices only at a common recorded update.
 
+**[Colab T4 result](TINYSTORIES.md#colab-dual-exit-results), December 30.**
+At 2,048 paired updates, mixed training lowered final-stage loss by 39.5%
+on the short path and raised it by 2.2% on the full path. Prioritize
+testing whether the benefit survives when earlier codes come from the
+generator. Keep the 4B evaluation and its decision criteria unchanged.
+
 ### Model judge pilot
 
 **December 30, before any judge responses.** The goal is to measure

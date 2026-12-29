@@ -47,6 +47,13 @@ under two training objectives. At 2,560 updates, equal weight per code
 beat equal weight per level on both early code prediction and GPT-2
 loss on generated text. The released NCM still scored better on both.
 
+**Training for a shorter path.** In a [single-T4 experiment](TINYSTORIES.md#colab-dual-exit-results)
+with the 88.6M generator, we trained the model to make its final prediction
+with three intermediate stages missing on half the examples. Compared
+with standard training, final-stage code loss fell **39.5%** on the
+short path and rose **2.2%** on the full path. We used reference codes
+for the preceding stages. The effect on generated stories remains open.
+
 **Refinement allocation.** The experiments below use unedited drafts.
 
 Across **16,640 held-out drafts**, the selector reduced average passage

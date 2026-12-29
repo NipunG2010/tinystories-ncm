@@ -2822,6 +2822,42 @@ path separately. A T4 and a v5e-1 replay the same data. These are
 hardware checks and a small-model diagnostic. They cannot count as
 independent data replications or establish a speedup in generation.
 
+### Colab dual-exit results
+
+**December 30, 2026.** A single Tesla T4 completed all 2,048 paired
+updates in JAX 0.11.1. Each copy of the released 88.6M generator saw
+the same 8,192 training windows in batches of four. The control always
+trained on the full hierarchy. For two rows per batch, the mixed arm
+recomputed the final input and target after skipping predictions 8–10.
+Both arms trained on all intermediate predictions. The short path uses
+eight predictions plus the supplied root, distinct from simply stopping
+at level eight in the earlier timing tests.
+
+The table reports mean loss in nats per code over the final 128 positions
+on 128 validation windows. Lower is better. Compare arms within a row
+because the target residual changes between paths.
+
+| Predictions | Control | Mixed | Mixed minus control (95% interval) | Relative change | Windows improved |
+|---|---:|---:|---:|---:|---:|
+| Eight | 0.22404 | 0.13550 | −0.08853 [−0.09698, −0.08039] | −39.52% | 128/128 |
+| Eleven | 0.11963 | 0.12227 | +0.00264 [+0.00142, +0.00383] | +2.21% | 48/128 |
+
+The shorter context became easier to use at a small, measurable cost
+on the full path. Earlier codes came from the reference story. The
+archive contains no sampled stories, generation timings or trained
+weights. The intervals use 10,000 paired window bootstrap draws at the
+last update and describe variation across windows for this one run.
+The 4B experiment evaluates a broader loss over all retained stages.
+
+The [audit](tests/analyze_exit_probe.py) checked all 2,048 paired updates,
+the 28 loss arrays at seven checkpoints, exact equality at initialization
+and agreement with the reported means. Rebuilding the validation windows
+from the pinned split reproduced the hash and confirmed 128 distinct
+windows. The training hash was recorded from this run and was not
+independently regenerated. Run `python tests/analyze_exit_probe.py exit-probe-Tesla-T4.zip`
+on the [notebook](colab/dual_exit.ipynb) download. This archive's SHA-256
+was `5b20fd9ad6b34d44dce4634933283ad171f26af1a4980f6e2c84466e71abcb70`.
+
 ### Weighting the hierarchy
 
 **December 29, before the paired run.** A TinyStories window has one
