@@ -6,6 +6,10 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+**December 29 [depth comparison protocol](#eight-versus-twelve-levels).**
+The next experiment isolates the last four levels in the edited generator.
+Results are pending.
+
 **December 29 [throughput audit](#what-can-we-claim-about-faster-decoding)
 and [repeat analysis](#counting-repeats-and-affected-passages).**
 Graph replay alone raised throughput by 19.2% on unchanged outputs.
@@ -191,6 +195,58 @@ NCM as the speed default. Reader preference remains unknown.
 · [Short report](TINYSTORIES_REPORT.md)
 
 The Git repository includes selected summaries, audits and shuffled review samples. Full run folders, generated Kaggle scripts, trained checkpoints and older trial logs remain in the local archive. Kaggle links require access to the private notebooks.
+
+## Eight versus twelve levels
+
+The earlier 2.11× ratio compares two complete systems. How much of that
+difference survives when both use the same decoder? This protocol fixes
+the comparisons before seeing the new outcomes.
+
+1. **Primary depth comparison.** Both depths use the released generator,
+   half-strength conditioning at widths 8 and 16, temperature 1 at those
+   widths and the same rising schedule thereafter. Both decode directly,
+   apply two passes of the frozen editor at threshold 0.60 and collapse
+   isolated duplicates. Both use FP16 autocast and CUDA graphs. The job
+   checks the first eight latent states on a common probe and verifies
+   every captured graph against eager execution before timing it.
+2. **Secondary tuned comparison.** On 2,048 independent calibration
+   excerpts per configuration, search the same eight schedules per depth.
+   Relative to the fixed twelve-level calibration run, require at least
+   99% score coverage, mean length within 2%, at most a 1 percentage point
+   drop in Distinct-3 and at most a 0.05 percentage point rise in repeats.
+   Among eligible settings choose the lowest GPT-2 perplexity, breaking
+   ties by grid order. Freeze both choices before testing. If a depth
+   has no eligible setting, report failure and retain its fixed setting.
+   Report identical choices once if the two comparisons coincide.
+3. **System reference.** Also run the original twelve-level sampler at
+   temperature 1 without conditioning, edits or cleanup. Its ratio to the
+   fixed eight-level system still combines multiple changes.
+
+Each test configuration generates 8,192 excerpts in batches of 16 and
+512 separate single requests for latency. Each card runs every system on
+paired seeds. Reverse the order between cards and adjacent blocks and
+rotate the starting system. Time generation through text decoding after
+warmup, excluding capture and scoring. Report words and samples per
+second, mean single-request latency and results by card.
+
+Average Distinct-3 within blocks of 256 excerpts so that resampling never
+duplicates a block's vocabulary inside a diversity calculation. This
+differs from earlier pooled Distinct-3. Count identical consecutive words
+separated only by spaces or tabs per adjacent word pair. Pool GPT-2 loss
+by scored token before exponentiating. Resample 16 paired blocks per card
+10,000 times within card and report marginal percentile 95% intervals.
+
+For eight versus twelve, require the lower words/s ratio bound above 1,
+the upper perplexity ratio bound at most 1.03, both length ratio bounds
+inside [0.98, 1.02], the lower diversity difference bound at least −0.01,
+the upper repeat difference bound at most 0.0005 and observed scoring
+coverage of at least 99% on both. These are engineering tolerances for
+automatic measures. They cannot establish equal reader preference.
+
+Build with `python kaggle/package_tinystories.py --depth`. After extracting
+the two private archives into separate worker folders, run
+`python tests/check_depth.py results/tinystories/depth-v1` to reconstruct
+the selection, check settings and pairing, and compute the contrasts.
 
 ## What can we claim about faster decoding?
 

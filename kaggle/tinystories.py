@@ -210,7 +210,7 @@ def validation(bpe, count):
 
 
 @torch.inference_mode()
-def benchmark(generate, tokenizer, seeds, samples, batch, device, *, keep_ids=False):
+def benchmark(generate, tokenizer, seeds, samples, batch, device, *, keep_ids=False, verbose=True):
     def one(size):
         if device == "cuda":
             torch.cuda.synchronize()
@@ -232,7 +232,8 @@ def benchmark(generate, tokenizer, seeds, samples, batch, device, *, keep_ids=Fa
             group, seconds = one(min(batch, samples - offset))
             timings.append(dict(seed=seed, offset=offset, count=len(group), seconds=seconds))
             rows.extend(dict(seed=seed, index=offset+i, **row) for i, row in enumerate(group))
-        print(f"Seed {seed} complete. {len(rows)} samples", flush=True)
+        if verbose:
+            print(f"Seed {seed} complete. {len(rows)} samples", flush=True)
     return rows, timings
 
 

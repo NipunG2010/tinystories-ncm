@@ -24,6 +24,7 @@ study.add_argument("--replay", action="store_true", help="Benchmark fixed-batch 
 study.add_argument("--direct", action="store_true", help="Test direct decoding and duplicate cleanup on fresh seeds")
 study.add_argument("--diversity", action="store_true", help="Sweep concept temperatures for refined and direct NCM")
 study.add_argument("--calibration", action="store_true", help="Fit and evaluate early concept frequency corrections")
+study.add_argument("--depth", action="store_true", help="Compare eight and twelve levels at fixed and tuned settings")
 study.add_argument("--memory", action="store_true", help="Train matched persistent and reset entity slots")
 study.add_argument("--adaptive", action="store_true", help="Pair direct and refined outputs on identical drafts")
 study.add_argument("--routing", action="store_true", help="Time selective refinement on fresh drafts")
@@ -58,7 +59,7 @@ transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer
                    or medium_study or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
-replay = args.replay or args.direct or args.diversity or args.calibration or args.memory or args.adaptive or routing
+replay = args.replay or args.direct or args.diversity or args.calibration or args.depth or args.memory or args.adaptive or routing
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
@@ -95,7 +96,7 @@ name = next((label for flag, label in [(args.retarget, "retarget"), (args.passag
                                        (args.transfer_timing, "transfer-timing"),
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
                                        (args.routing, "routing"), (args.adaptive, "adaptive"), (args.memory, "memory"),
-                                       (args.calibration, "calibration"),
+                                       (args.calibration, "calibration"), (args.depth, "depth"),
                                        (args.diversity, "diversity"),
                                        (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
@@ -162,6 +163,8 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.append("kaggle/compare_sncm.py")
     if replay:
         files.extend(["kaggle/replay.py", "kaggle/calibration.py"])
+    if args.depth:
+        files.extend(["kaggle/depth.py", "tests/analyze_repeats.py"])
     if args.memory:
         files.extend(["kaggle/memory.py", "kaggle/roles.py"])
     if args.adaptive or routing:
@@ -197,6 +200,10 @@ run([['xsum_timing.py', '/tmp', '--prepare', str(i)] for i in range(2)])
 for i in range(2):
     shutil.copyfile(f'/tmp/preflight{i}.json', f'/tmp/worker{i}/preflight.json')
 """
+if args.depth:
+    script += """run([['depth.py', '/tmp', str(i), 'calibrate'] for i in range(2)])
+subprocess.check_call([sys.executable, '/tmp/study/kaggle/depth.py', '/tmp', 'freeze'])
+"""
 if args.level_balance:
     title = "TinyStories NCM Level Balance"
     commands = [["level_balance.py", str(i)] for i in range(2)]
@@ -224,7 +231,7 @@ if runner not in ("grok", "scale", "level_balance"):
         runner, extra = "compare_sncm", []
     if replay:
         runner, extra = "replay", [name] if args.diversity or args.calibration else ["direct"] if args.direct else []
-    if args.memory or args.adaptive or args.routing:
+    if args.memory or args.adaptive or args.routing or args.depth:
         runner, extra = name, []
     if args.routing_repeat:
         runner, extra = "routing", ["--repeat"]
@@ -249,6 +256,8 @@ if runner not in ("grok", "scale", "level_balance"):
     if args.rescore:
         extra = ["/kaggle/input"]
     commands = [[f"{runner}.py", f"/tmp/worker{i}", str(i), *extra] for i in range(2)]
+    if args.depth:
+        commands = [["depth.py", "/tmp", str(i)] for i in range(2)]
     if args.xsum:
         title = "TinyStories NCM XSum"
         commands = [["xsum_timing.py", "/tmp", "--measure", str(i)] for i in range(2)]
