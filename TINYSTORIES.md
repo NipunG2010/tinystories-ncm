@@ -6,6 +6,17 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+### Model evaluation pilot
+
+**December 30.** Prepared [three blinded judge packs](JMLR_PLAN.md#model-judge-pilot)
+from previously audited generations and controlled errors. Each includes
+60 generated excerpts, 14 clean and 14 altered stories and eight hidden
+repeats. The [checker](tests/score_judges.py) verified packet alignment.
+Only synthetic replies have tested the scoring path. No judge results
+are available. The six-system test and TPU generations remain separate.
+Further reader studies are deferred. The [earlier binary comparison](#reader-study-results)
+is archived separately and supplies no labels for this pilot.
+
 ### Same-session systems test
 
 **December 29, before the run.** Compare the nine-level editor with
@@ -51,7 +62,7 @@ pairs at nine levels.
 
 The separate [reader rating pilot](READER_RATINGS.md) tests whether
 independent readers can rate continuity on a five-point scale. The
-packets are ready. There are no new reader results.
+packets are ready, but recruitment is deferred. There are no new reader results.
 
 **Three-depth follow-up protocol.** Compare direct decoding
 at 8, 9 and 12 levels in one session. Use the fixed early 1.00 schedule,

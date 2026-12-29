@@ -1,6 +1,6 @@
 # Extending Next-Concept Models for Efficient Text Generation
 
-Research plan, December 29, 2026. These are proposed experiments and
+Research plan, December 30, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -45,9 +45,10 @@ repetition exceeded the planned tolerances. No eight-level temperature
 schedule qualified on calibration. Keep the earlier 2.11× figure
 attributed to the full systems. The [three-depth follow-up](TINYSTORIES.md#three-depth-results)
 found 1.789× throughput at nine levels, with repetition the only failed
-check. Test any change to long runs on new seeds. Keep the separate
-[continuity rating pilot](READER_RATINGS.md) distinct from the original
-preference study. It has no results yet.
+check. Test any change to long runs on new seeds. The unstarted
+[continuity rating pilot](READER_RATINGS.md) and further reader
+recruitment are deferred. Use the [judge pilot](#model-judge-pilot)
+to check whether models can diagnose specific errors.
 
 **Established so far.** A selector fitted separately on 4,096 paired
 drafts per checkpoint reduced average passage loss against random
@@ -66,13 +67,16 @@ In a separate experiment, the 16,384-pair fits [failed to transfer
 unchanged](TINYSTORIES.md#cross-corpus-results). The [reader pilot](TINYSTORIES.md#blinded-reader-pilot)
 tested an earlier entropy rule and found no clear preference.
 
-**Reader result.** The [planned study](TINYSTORIES.md#reader-study-results)
+**Historical reader result, outside the primary analysis.** The [planned study](TINYSTORIES.md#reader-study-results)
 found no clear continuity advantage over random refinement. The primary
 95% interval included parity and excluded the target gain of 2.50 points.
 Keep the claim to predictability and summary overlap at matched time.
 The [post hoc repeat analysis](TINYSTORIES.md#counting-repeats-and-affected-passages)
 found fewer repeated pairs but more passages with a repeat. A future
-reader test should measure the size of a repair on each branch.
+reader test could measure the size of a repair on each branch. The decision
+to set aside this binary endpoint came after seeing the results. Keep
+the outcome and timing of that decision visible in the study record.
+No votes enter judge calibration, model selection or the new analysis.
 
 **Budget result.** On [20,480 fresh drafts](TINYSTORIES.md#refinement-budget-results),
 the largest advantage over fixed schedules occurred at 12 of 16 rows
@@ -89,7 +93,7 @@ test failed.
 **Decoder result.** On [30,720 new drafts](TINYSTORIES.md#selector-and-decoder-results),
 penalty-only decoding passed the diversity, repeat, loss retention and
 timing criteria. Both the selector comparison and the joint control test
-fell short under Pythia. Keep the issued full-context reader study unchanged.
+fell short under Pythia. Further reader studies are on hold.
 
 **Training scale.** The [two-T4 pilot](TINYSTORIES.md#two-t4-training-results)
 passed the checkpoint and training audit for both sizes. At equal
@@ -123,7 +127,7 @@ the paper. Queue status does not advance the submission checklist.
 | 1 | [Same-session comparison](TINYSTORIES.md#same-session-systems-test) on two T4s | Test the 3.5× throughput floor and quality margins together. Compare the revised nine-level decoder with its unchanged counterpart, twelve levels, the original NCM, SNCM and cached GPT-Neo. |
 | 2 | Two 4B training experiments on separate eight-chip TPU sessions | First compare [recomputed versus original targets](TINYSTORIES.md#can-six-predictions-replace-eleven) on a fixed short path. Then test whether one generator can support two exits from the same prefix. Compare training arms only within each session at equal updates. |
 | 3 | Predict which stories benefit from extra levels | Estimate the benefit from prefix features alone. Lock the budget and prediction before scoring held-out generations. Compare against random allocation, entropy and the best calibrated fixed mixture. Include routing and batching costs in any speed claim. |
-| 4 | Test what readers notice | Finish the [independent rating pilot](READER_RATINGS.md). Use its variance and missingness to plan a separate blinded test of the actual fast system versus GPT-Neo. Freeze the acceptable loss in reader scores before collecting those ratings. |
+| 4 | [Validate model judges](#model-judge-pilot) | Start with controlled errors, hidden repeats and archived generations. Freeze the evaluation before judging the six systems and the TPU experiments separately. |
 | 5 | Test transfer and explain failures | Predict the best budget from calibration costs and expected gains on a new checkpoint before the test. Report frozen transfer separately from refitting. Test speaker, object and role retention on held-out exchanges before adding persistent entity state. For XSum, check factual support separately from overlap. |
 
 Report both words per second and single-request latency. A useful
@@ -143,6 +147,50 @@ Use [Colab](https://colab.research.google.com/github/NipunG2010/tinystories-ncm/
 for a 90-minute training budget per available single T4 or v5e-1.
 Evaluate both exits at matched updates within each run. Compare
 devices only at a common recorded update.
+
+### Model judge pilot
+
+**December 30, before any judge responses.** The goal is to measure
+whether a judge detects specific changes in severity. Single out
+character or speaker errors, objects, causality, time, grammar, accidental
+repetition and plot continuity. Use the same four severity levels
+(0–3) with short, exact supporting quotations. Treat each excerpt
+independently and ignore truncation at the end.
+
+Each of three model families receives the same 96 assignments in 12
+separate contexts. Randomize order and opaque identifiers independently.
+Keep variants and hidden repeats in different contexts. Record model,
+version, date, settings, refusals and malformed output. Retain first
+responses. No reader forms, votes or identifiers enter the packets.
+
+* Sample six distinct blocks per T4 and one row per block from the
+  [depth audit](TINYSTORIES.md#three-depth-results). Keep all three
+  depths, including a naturally identical pair, for 36 outputs.
+* Use 12 more drafts from the archived generation experiment where
+  learned and random selection differed. Exclude the previously shown
+  pairs and their texts. Sample three distinct batches per device and
+  per policy that refined the draft. Score both versions for 24 outputs.
+  These conditional examples cannot estimate overall policy preference.
+* Include two clean and two altered stories per dimension, matched within
+  14 pairs. Repeat eight generated excerpts under fresh IDs. These short
+  controls test simple errors and may be easier than natural text.
+
+Use [the checker](tests/score_judges.py) on the private pilot directory
+with `--responses <folder>`. Report targeted severity increases out of 14,
+clean stories flagged, exact repeat agreement and pairwise absolute score
+differences by field. Inspect whether quotations support each claim.
+String matching alone cannot establish that. Keep all judges visible.
+This pilot is too small to rank generators or establish human preference.
+
+Before the main evaluation, lock fresh controls, model versions, prompts,
+handling of missing scores, sample size, margins and uncertainty analysis.
+Use the audited [six systems](TINYSTORIES.md#same-session-systems-test)
+for a comparison against cached GPT-Neo at measured throughput. Compare
+unconditional samples as distributions, since equal seeds across
+architectures do not imply identical stories. Evaluate TPU training
+arms separately within each audited session at matched updates. Require
+actual decoded excerpts for story judgments. Code losses alone cannot
+establish narrative quality.
 
 ### Completed work and submission
 
@@ -255,6 +303,11 @@ and the full-depth result alongside the selector. Reserve any claim
 about factual accuracy for a separate evaluation.
 
 ### Test whether readers notice the difference
+
+**Deferred December 30.** The protocols below describe the historical
+work and possible future studies. No further recruitment is planned for
+this submission. Disclose the earlier null result and its limitations
+separately from the primary machine evaluation.
 
 The [paper protocol](READER_STUDY.md) specifies the [prepared comparison](TINYSTORIES.md#fresh-reader-comparison)
 of the original unscaled selector against time-matched random refinement.

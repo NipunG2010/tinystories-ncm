@@ -100,11 +100,11 @@ the phrase diversity lost under full contextual decoding and kept about
 on contextual outputs gave a small gain under GPT-2. The Pythia interval
 included zero, so the selector missed its joint criterion.
 
-Whether readers find the stories easier to follow remains open. The
-[12-reader pilot](READER_PILOT_V2.md) checks that readers can rate story
-continuity and wording separately. Recruitment for the [360-reader
-study](DECODER_STUDY.md) is on hold pending that review and the local
-ethics and consent arrangements.
+Whether readers find the stories easier to follow remains open.
+Further reader studies are deferred. The [model evaluation pilot](JMLR_PLAN.md#model-judge-pilot)
+tests whether independent models detect controlled errors and give
+consistent severity scores on repeated stories. No judge results are
+available yet.
 
 ### Does it work for summarization?
 
