@@ -210,6 +210,36 @@ arms separately within each audited session at matched updates. Require
 actual decoded excerpts for story judgments. Code losses alone cannot
 establish narrative quality.
 
+### Six-system judge comparison
+
+**December 30, before version 2 results.** Run an exploratory comparison
+after both [worker archives](TINYSTORIES.md#same-session-systems-test)
+pass the integrity audit. Include all six systems regardless of their
+speed or perplexity. Sample one row per system per test block on each
+card, giving 32 excerpts per system and 192 total. Use Python
+`random.Random(2026123002)` with one `randrange(256)` per block in
+worker then block order. Reuse each offset across systems. Retain
+duplicates and short outputs, reporting empty generations separately.
+Keep excerpts from the same block in separate contexts. Use the pilot
+rubric, fresh IDs, independently shuffled packets and first responses
+from the same three judge settings. Record any model changes.
+
+Compare the revised nine-level system to cached GPT-Neo first, then show
+all other contrasts to the same nine-level system. For each judge report
+the mean number of fields rated 2 or 3 per excerpt (0–7, lower is better)
+and the seven field rates. Average judges within excerpt before computing
+the pooled difference. Report 95% percentile intervals over 10,000
+resamples of aligned blocks within each card. Keep all three judge
+reports visible. Exclude blocks with empty, missing or invalid ratings
+on either side of each contrast, report coverage and bound sensitivity by
+assigning missing scores both extremes. Never replace a story or retry a
+rating. Check fresh controls and hidden repeats separately.
+
+This small sample estimates the direction and precision of differences.
+It cannot establish equivalence, human preference or a benchmark win.
+The separate local-repair calibration above concerns versions of the
+same draft and does not gate this distributional comparison.
+
 ### Completed work and submission
 
 The remaining submission work is the manuscript and supporting materials.

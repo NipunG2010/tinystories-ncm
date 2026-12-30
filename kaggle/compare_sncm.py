@@ -6,7 +6,6 @@ import tarfile
 import tempfile
 
 import torch
-from huggingface_hub import hf_hub_download
 
 import tinystories as ts
 from coupling import load_conditioned
@@ -31,8 +30,7 @@ def seeds(worker):
 
 
 def verified(name):
-    path = Path(hf_hub_download(REPO, "ts_omp_showcase/" + name, revision=REVISION,
-                                cache_dir=ts.ROOT / ".cache/huggingface"))
+    path = ts.fetch(REPO, "ts_omp_showcase/" + name, revision=REVISION)
     with path.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != HASHES[name]:
             raise ValueError(f"Unexpected SNCM file {name}")

@@ -26,10 +26,21 @@ REVISIONS = {
 LENGTH = 128
 
 
-def fetch(repo, name):
-    return Path(hf_hub_download(repo, name, revision=REVISIONS[repo],
-                                 repo_type="dataset" if repo.endswith("-datasets") else "model",
-                                 cache_dir=ROOT / ".cache/huggingface"))
+def fetch(repo, name, *, revision=None):
+    from requests.exceptions import ChunkedEncodingError, ConnectionError, Timeout
+
+    # The pinned Kaggle Hub client leaves interrupted streams in its shared
+    # cache. Reopening the same revision lets it resume under its file lock.
+    for attempt in range(4):
+        try:
+            return Path(hf_hub_download(repo, name, revision=revision or REVISIONS[repo],
+                                        repo_type="dataset" if repo.endswith("-datasets") else "model",
+                                        cache_dir=ROOT / ".cache/huggingface"))
+        except (ChunkedEncodingError, ConnectionError, Timeout):
+            if attempt == 3:
+                raise
+            print(f"Interrupted download of {name}, retry {attempt + 1}/3", flush=True)
+            time.sleep(2 ** attempt)
 
 
 def level_temperatures(levels, start, end):

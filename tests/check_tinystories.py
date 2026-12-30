@@ -12,6 +12,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kaggle"))
 import tinystories as ts
 
 
+def check_download():
+    from requests.exceptions import ChunkedEncodingError
+
+    with patch.object(ts.time, "sleep"), patch.object(ts, "hf_hub_download") as download:
+        download.side_effect = [ChunkedEncodingError(), "file.pt"]
+        assert ts.fetch("test/repo", "file.pt", revision="pinned") == Path("file.pt")
+        first, second = download.call_args_list
+        assert first == second and first.kwargs["revision"] == "pinned"
+        for error, calls in [(ChunkedEncodingError, 4), (ValueError, 1)]:
+            download.reset_mock()
+            download.side_effect = error()
+            try:
+                ts.fetch("openai-community/gpt2", "config.json")
+            except error:
+                assert download.call_count == calls
+            else:
+                raise AssertionError("Download error was suppressed")
+
+
 class Tokenizer:
     eos_token_id = 0
 
@@ -149,6 +168,7 @@ def audit(out, *, levels=None, expected_temperatures=None):
 
 
 if __name__ == "__main__":
+    check_download()
     check_mean_pass()
     check_repair()
     check_benchmark()

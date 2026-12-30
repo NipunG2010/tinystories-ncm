@@ -100,6 +100,14 @@ Report all six arms, pooled Distinct-3, passages affected and long-run
 counts. Reserve matched reader quality for a direct blinded comparison.
 Package with `python kaggle/package_tinystories.py --systems`.
 
+**December 30 retry.** Both workers in version 1 lost the connection
+while fetching SNCM stage 2. No worker archives were produced. Version 2
+was queued privately on two T4s with a 2,160-second runtime cap. It
+retries interrupted Hub transfers up to three times with the same pinned
+revision and cache. SNCM digest checks, seeds, arms, budgets and decision
+rules are unchanged. Audit both workers before drawing the [blinded
+comparison sample](JMLR_PLAN.md#six-system-judge-comparison).
+
 Kaggle accepted private [Systems v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-systems)
 on two T4s with a 45-minute cap. Normalized script SHA-256
 `9d18db563389305f88e8281fcfbf698231e56c83af98bfadcb511e2f51c8cc6c`.
