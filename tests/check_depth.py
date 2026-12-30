@@ -141,11 +141,45 @@ def contrast(left, right, eligible):
     return dict(metrics=result, checks=checks, passes=all(checks.values()))
 
 
-def systems_audit(root):
-    latency = collect(root, "latency", d.SYSTEMS, False, systems=True)
-    tables = collect(root, "test", d.SYSTEMS, False, systems=True)
+def compare(actual, expected):
+    if isinstance(expected, dict):
+        assert actual.keys() == expected.keys()
+        for key in expected:
+            compare(actual[key], expected[key])
+    elif isinstance(expected, list):
+        for x, y in zip(actual, expected, strict=True):
+            compare(x, y)
+    elif isinstance(expected, float):
+        np.testing.assert_allclose(actual, expected, atol=1e-10, rtol=1e-9)
+    else:
+        assert actual == expected
+
+
+def load_blocks(archive, stage, configs, frontier=False):
+    n = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
+    shape = (2, n) if stage == "latency" else (2, n, 9 if frontier else 8)
+    with np.load(archive, allow_pickle=False) as saved:
+        data = {d.label(c): saved[stage+"_"+d.label(c)] for c in configs}
+    for v in data.values():
+        assert v.shape == shape and np.isfinite(v).all() and (v >= 0).all()
+        assert (v > 0).all() if stage == "latency" else (v[..., [1, 3, 5, 6]] > 0).all()
+    return data
+
+
+def systems_audit(root, replay=False):
+    def get(stage):
+        if replay:
+            return load_blocks(root/"blocks.npz", stage, d.SYSTEMS)
+        return collect(root, stage, d.SYSTEMS, False, systems=True)
+
+    latency, tables = get("latency"), get("test")
+    expected = read(root/"audit.json") if replay else None
     summary = {}
     for name, v in tables.items():
+        summary[name] = dict(d.metrics(v.mean((0, 1))), latency_s=latency[name].mean(),
+                             pairs=int(v[..., 2].sum()))
+        if replay:
+            continue
         rows = [r for i in range(2) for r in read(root/f"worker{i}/test/{name}.json")["rows"]]
         runs = np.asarray([repeat_runs(r["text"]) for r in rows])
         assert runs.sum() == v[..., 2].sum()
@@ -153,8 +187,7 @@ def systems_audit(root):
         for row in rows:
             w = ts.words_in(row["text"])
             triples.extend(zip(w, w[1:], w[2:]))
-        summary[name] = dict(d.metrics(v.mean((0, 1))), latency_s=latency[name].mean(),
-                             pooled_distinct3=len(set(triples))/len(triples),
+        summary[name].update(pooled_distinct3=len(set(triples))/len(triples),
                              long_pairs=int(runs[:, 1].sum()), affected=int((runs.sum(1)>0).sum()))
 
     def pair(case):
@@ -165,6 +198,14 @@ def systems_audit(root):
     cleanup = contrast(pair(d.RUNS), pair((9, d.FIXED)), True)["metrics"]["repeat"]
     result = dict(systems=summary, depth=depth, speed_vs_neo=speed, repeat_vs_nine=cleanup,
                   speed_pass=speed["ci95"][0] > 3.5, cleanup_pass=cleanup["ci95"][1] < 0)
+    if replay:
+        # Pooled vocabulary and run/affected counts require individual texts.
+        for row in expected["systems"].values():
+            for field in ("pooled_distinct3", "long_pairs", "affected"):
+                row.pop(field)
+        compare(result, expected)
+        print("Reproduced six-system block measures, intervals and decisions")
+        return
     ts.save(root/"audit.json", result)
     np.savez_compressed(root/"blocks.npz", **{"test_"+k:v for k,v in tables.items()},
                         **{"latency_"+k:v for k,v in latency.items()})
@@ -180,14 +221,7 @@ def audit(root, replay=False, frontier=False):
             data = collect(root, stage, configs, frontier)
             blocks.update({stage+"_"+k: v for k, v in data.items()})
             return data
-        n = d.CAL_BLOCKS if stage == "calibrate" else d.TEST_BLOCKS
-        shape = (2, n) if stage == "latency" else (2, n, 9 if frontier else 8)
-        with np.load(archive, allow_pickle=False) as saved:
-            data = {d.label(c): saved[stage+"_"+d.label(c)] for c in configs}
-        for v in data.values():
-            assert v.shape == shape and np.isfinite(v).all() and (v >= 0).all()
-            assert (v > 0).all() if stage == "latency" else (v[..., [1, 3, 5, 6]] > 0).all()
-        return data
+        return load_blocks(archive, stage, configs, frontier)
 
     if frontier:
         configs = d.FRONTIER
@@ -226,18 +260,6 @@ def audit(root, replay=False, frontier=False):
         result = dict(calibration=stats, selection=selected, test=summary,
                       fixed=fixed, tuned=tuned, system_reference=reference)
     if replay:
-        def compare(actual, expected):
-            if isinstance(expected, dict):
-                assert actual.keys() == expected.keys()
-                for key in expected:
-                    compare(actual[key], expected[key])
-            elif isinstance(expected, list):
-                for x, y in zip(actual, expected, strict=True):
-                    compare(x, y)
-            elif isinstance(expected, float):
-                np.testing.assert_allclose(actual, expected, atol=1e-10, rtol=1e-9)
-            else:
-                assert actual == expected
         compare(result, read(root/"audit.json"))
         print("Reproduced measurements, intervals and decisions from public blocks")
     else:
@@ -301,7 +323,8 @@ if __name__ == "__main__":
     if args.systems:
         if not args.path:
             parser.error("--systems requires the worker directory")
-        systems_audit(args.path)
+        replay = args.path.name == "blocks.npz"
+        systems_audit(args.path.parent if replay else args.path, replay)
     elif args.path:
         replay = args.path.name == "blocks.npz"
         audit(args.path.parent if replay else args.path, replay, args.frontier)

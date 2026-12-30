@@ -124,7 +124,7 @@ the paper. Queue status does not advance the submission checklist.
 
 | Order | Test | What would change the conclusion |
 |---|---|---|
-| 1 | [Same-session comparison](TINYSTORIES.md#same-session-systems-test) on two T4s | Test the 3.5× throughput floor and quality margins together. Compare the revised nine-level decoder with its unchanged counterpart, twelve levels, the original NCM, SNCM and cached GPT-Neo. |
+| 1 | [Same-session comparison](TINYSTORIES.md#six-system-results) on two T4s | Audited December 30. Revised nine cleared the speed floor at 4.565× cached GPT-Neo and passed the depth margins against edited twelve. Both stretch goals remained unmet. |
 | 2 | Two 4B training experiments on separate eight-chip TPU sessions | First compare [recomputed versus original targets](TINYSTORIES.md#can-six-predictions-replace-eleven) on a fixed short path. Then test whether one generator can support two exits from the same prefix. Compare training arms only within each session at equal updates. |
 | 3 | Predict which stories benefit from extra levels | Estimate the benefit from prefix features alone. Lock the budget and prediction before scoring held-out generations. Compare against random allocation, entropy and the best calibrated fixed mixture. Include routing and batching costs in any speed claim. |
 | 4 | [Validate model judges](#model-judge-pilot) | Pilot audited. Test sensitivity to local repairs before freezing the main comparison. Keep the six systems and TPU experiments separate. |
@@ -239,6 +239,20 @@ This small sample estimates the direction and precision of differences.
 It cannot establish equivalence, human preference or a benchmark win.
 The separate local-repair calibration above concerns versions of the
 same draft and does not gate this distributional comparison.
+
+**December 30, after the [systems audit](TINYSTORIES.md#six-system-results).**
+The fixed draw yielded 192 nonempty excerpts with 162 distinct texts.
+The nine-level variants matched exactly in 30 of 32 blocks. Keep all
+duplicates and interpret differences on that contrast cautiously. Use
+the full 8,192 excerpts per arm for the repetition comparison. Each
+judge receives 29 fresh contexts of eight items, including 14 new
+clean/altered pairs and 12 hidden repeats (two per system). The private
+packets passed layout checks. First responses and their audit are pending.
+Verify the layout with `python tests/score_systems_judges.py results/tinystories/judges-v2`.
+After collection, append `--responses PATH` pointing to the returned
+directory containing the three judge folders. Review the run log,
+response hashes, missingness, evidence and controls before reporting
+any result. Negative differences favor revised nine.
 
 ### Completed work and submission
 

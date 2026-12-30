@@ -1,0 +1,176 @@
+{
+  "systems": {
+    "9-whole-runs": {
+      "ppl": 15.00951716366721,
+      "repeat": 0.00018582829947799142,
+      "diversity": 0.6674139135663101,
+      "length": 102.162353515625,
+      "coverage": 1.0,
+      "wps": 11103.577828779315,
+      "samples_s": 108.68561115402555,
+      "latency_s": 0.03909360174218879,
+      "pairs": 154,
+      "pooled_distinct3": 0.33444481006178933,
+      "long_pairs": 41,
+      "affected": 126
+    },
+    "9-graph-direct-first2t100-fold": {
+      "ppl": 15.042936958071746,
+      "repeat": 0.0008236348222673232,
+      "diversity": 0.6675671935013902,
+      "length": 102.2269287109375,
+      "coverage": 1.0,
+      "wps": 11115.077913029545,
+      "samples_s": 108.72945175198555,
+      "latency_s": 0.037943608144529906,
+      "pairs": 683,
+      "pooled_distinct3": 0.33473964721171073,
+      "long_pairs": 570,
+      "affected": 352
+    },
+    "12-graph-direct-first2t100-fold": {
+      "ppl": 14.995937787706877,
+      "repeat": 4.425583220102195e-05,
+      "diversity": 0.6748428564971414,
+      "length": 103.056640625,
+      "coverage": 1.0,
+      "wps": 6227.705079210744,
+      "samples_s": 60.42992515030608,
+      "latency_s": 0.05134834397851451,
+      "pairs": 37,
+      "pooled_distinct3": 0.34295336387004505,
+      "long_pairs": 14,
+      "affected": 30
+    },
+    "12-graph-original": {
+      "ppl": 19.77966718490482,
+      "repeat": 0.003040239228824318,
+      "diversity": 0.712119243339308,
+      "length": 103.7879638671875,
+      "coverage": 1.0,
+      "wps": 6729.8673642011345,
+      "samples_s": 64.84246451556776,
+      "latency_s": 0.04673073203710987,
+      "pairs": 2560,
+      "pooled_distinct3": 0.39326279281450915,
+      "long_pairs": 18,
+      "affected": 2174
+    },
+    "6-sncm-graph": {
+      "ppl": 248.8560305922268,
+      "repeat": 0.03660031103456019,
+      "diversity": 0.8140901328216056,
+      "length": 103.197998046875,
+      "coverage": 1.0,
+      "wps": 12231.494408664681,
+      "samples_s": 118.52453187230283,
+      "latency_s": 0.036944284972657004,
+      "pairs": 30642,
+      "pooled_distinct3": 0.5067381250497579,
+      "long_pairs": 1712,
+      "affected": 8016
+    },
+    "0-cached-neo": {
+      "ppl": 14.182612101787063,
+      "repeat": 9.653214458535113e-05,
+      "diversity": 0.7803363072781869,
+      "length": 99.6348876953125,
+      "coverage": 0.99951171875,
+      "wps": 2432.1045981623224,
+      "samples_s": 24.410170517778834,
+      "latency_s": 0.6039884606289058,
+      "pairs": 78,
+      "pooled_distinct3": 0.4669149684996743,
+      "long_pairs": 4,
+      "affected": 72
+    }
+  },
+  "depth": {
+    "metrics": {
+      "wps": {
+        "estimate": 1.7829325068467283,
+        "kind": "ratio",
+        "ci95": [
+          1.7795937844463399,
+          1.7860276279523304
+        ]
+      },
+      "samples_s": {
+        "estimate": 1.798539562703315,
+        "kind": "ratio",
+        "ci95": [
+          1.7952699007312585,
+          1.8015476297660307
+        ]
+      },
+      "latency": {
+        "estimate": 0.7613410426351155,
+        "kind": "ratio",
+        "ci95": [
+          0.7519417547910141,
+          0.7705445944150948
+        ]
+      },
+      "ppl": {
+        "estimate": 1.0009055369629143,
+        "kind": "ratio",
+        "ci95": [
+          0.9987239712749085,
+          1.0031513534371834
+        ]
+      },
+      "repeat": {
+        "estimate": 0.00014157246727696947,
+        "kind": "difference",
+        "ci95": [
+          0.00010908704424399339,
+          0.00017520469043819318
+        ]
+      },
+      "diversity": {
+        "estimate": -0.007428942930831295,
+        "kind": "difference",
+        "ci95": [
+          -0.007763874450911446,
+          -0.007084122346894842
+        ]
+      },
+      "length": {
+        "estimate": 0.99132237278499,
+        "kind": "ratio",
+        "ci95": [
+          0.9910569789647378,
+          0.9915795233141392
+        ]
+      }
+    },
+    "checks": {
+      "calibrated": true,
+      "speed": true,
+      "coverage": true,
+      "ppl": true,
+      "repeat": true,
+      "diversity": true,
+      "length": true
+    },
+    "passes": true
+  },
+  "speed_vs_neo": {
+    "estimate": 4.565419528900642,
+    "kind": "ratio",
+    "ci95": [
+      4.538128489281951,
+      4.593887549524962
+    ]
+  },
+  "repeat_vs_nine": {
+    "estimate": -0.0006378065227893318,
+    "kind": "difference",
+    "ci95": [
+      -0.0007185718739240098,
+      -0.0005582821054373545
+    ]
+  },
+  "speed_pass": true,
+  "cleanup_pass": true
+}

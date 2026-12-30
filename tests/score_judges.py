@@ -23,7 +23,7 @@ def unique(pairs):
     return result
 
 
-def packets(root):
+def packets(root, *, packet_count=12):
     key = json.loads((root/"private/key.json").read_bytes(), object_pairs_hook=unique)
     seen = set()
     template = None
@@ -31,8 +31,8 @@ def packets(root):
     for judge in JUDGES:
         items = {}
         with ZipFile(root/f"Judge-{judge}.zip") as z:
-            require(len(z.namelist()) == 12 and z.testzip() is None, "Invalid archive")
-            for i in range(1, 13):
+            require(len(z.namelist()) == packet_count and z.testzip() is None, "Invalid archive")
+            for i in range(1, packet_count+1):
                 packet = f"{judge}{i:02}"
                 lines = z.read(packet+".txt").decode().splitlines()
                 if template is None:
@@ -51,7 +51,7 @@ def packets(root):
                     seen.add(uid)
                     items[k["group"],k["arm"]] = row["story"]
                     layout[packet].append(uid)
-        require(len(items) == 96, "Expected 96 distinct assignments")
+        require(len(items) == 8*packet_count, "Wrong number of distinct assignments")
         if judge == "A":
             reference = items
         require(items == reference, "Judge panels do not match")

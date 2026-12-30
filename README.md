@@ -25,6 +25,16 @@ scripts and measurements from TinyStories, the One Billion Word Benchmark
 
 ## Main results
 
+**Six systems on the same two T4s.** Our revised nine-level NCM generated
+**11,104 words/s per card**, or **4.57×** cached TinyStories-33M GPT-Neo
+(95% interval 4.54–4.59) at batch 16. It reached **1.78×** the throughput
+of the edited twelve-level NCM and met all preset automatic tolerances
+against that reference. Collapsing longer word runs reduced repeated
+pairs from 683 to 154 across 8,192 excerpts. GPT-Neo still had lower
+GPT-2 perplexity and higher lexical diversity. SNCM was fastest.
+[All six results and reproduction instructions](TINYSTORIES.md#six-system-results)
+include the differences in runtime configuration and the limits of this test.
+
 **Generation speed.** [CUDA graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput **19.2%** and reproduced all 2,048 measured excerpts
 of the eight-level system. In a separate [matched depth test](TINYSTORIES.md#eight-versus-twelve-levels),

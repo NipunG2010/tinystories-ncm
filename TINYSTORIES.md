@@ -111,8 +111,65 @@ comparison sample](JMLR_PLAN.md#six-system-judge-comparison).
 Kaggle accepted private [Systems v1](https://www.kaggle.com/code/nipung2010/tinystories-ncm-systems)
 on two T4s with a 45-minute cap. Normalized script SHA-256
 `9d18db563389305f88e8281fcfbf698231e56c83af98bfadcb511e2f51c8cc6c`.
-Audit the extracted worker folders with
-`python tests/check_depth.py --systems results/tinystories/systems-v1`.
+
+### Six-system results
+
+**December 30, version 2.** Both T4 archives passed the checks for
+settings, seeds, calibration, timing and saved block totals. We audited
+49,152 generation attempts and 3,072 separate single requests. The revised
+nine-level system cleared the 3.5× speed target against cached GPT-Neo
+and every automatic margin against edited twelve levels.
+
+| System | Words/s per T4 | Mean latency (ms) | GPT-2 PPL | Repeated pairs | In long runs | Affected excerpts | Pooled Distinct-3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nine, revised | 11,104 | 39.09 | 15.010 | 154 | 41 | 126 | 33.44% |
+| Nine, previous | 11,115 | 37.94 | 15.043 | 683 | 570 | 352 | 33.47% |
+| Twelve, edited | 6,228 | 51.35 | 14.996 | 37 | 14 | 30 | 34.30% |
+| Original NCM | 6,730 | 46.73 | 19.780 | 2,560 | 18 | 2,174 | 39.33% |
+| SNCM K=6 | 12,231 | 36.94 | 248.856 | 30,642 | 1,712 | 8,016 | 50.67% |
+| Cached GPT-Neo | 2,432 | 603.99 | 14.183 | 78 | 4 | 72 | 46.69% |
+
+**Against cached GPT-Neo**, the throughput ratio was **4.565×**
+[4.538, 4.594] at batch 16. FP32 won the GPT-Neo calibration on card
+zero and FP16 on card one. Four empty GPT-Neo outputs counted toward
+generation time and had no tokens to score. Coverage was 99.95% for
+GPT-Neo and 100% elsewhere. These within-session intervals compare whole
+systems with different training, tokenizers and optimizations. GPT-Neo
+had lower PPL and higher diversity. Revised nine missed both stretch
+goals of PPL ≤14.5 and pooled Distinct-3 ≥55%. SNCM was fastest.
+
+**Against previous nine**, the repeat rate fell from 0.0824% to 0.0186%,
+a change of −0.0638 percentage points [−0.0719, −0.0558]. All 529 fewer
+pairs came from the long-run count. Both versions had 113 isolated pairs.
+The new rule cost 0.10% in observed throughput. It changed the surface
+text without changing training or adding another model pass.
+
+**Against edited twelve**, the revised nine-level system passed with
+the following paired block estimates. A pass permits small differences.
+There were still 126 affected excerpts versus 30.
+
+| Measure | Revised nine relative to edited twelve | 95% interval |
+|---|---:|---:|
+| Words/s | 1.783× | 1.780–1.786 |
+| Mean single-request latency | 0.761× | 0.752–0.771 |
+| GPT-2 PPL | 1.0009× | 0.9987–1.0032 |
+| Repeat rate, percentage points | +0.0142 | +0.0109 to +0.0175 |
+| Mean block Distinct-3, percentage points | −0.743 | −0.776 to −0.708 |
+| Mean words | 0.9913× | 0.9911–0.9916 |
+
+Reproduce the block measures, intervals and decisions with
+`python tests/check_depth.py --systems results/tinystories/systems-v2/blocks.npz`.
+The [audit](results/tinystories/systems-v2/audit.json) also includes
+pooled diversity, long runs and affected excerpts. Recomputing those
+requires the private worker texts and the same command with the directory
+instead of the NPZ file. The [blinded comparison](JMLR_PLAN.md#six-system-judge-comparison)
+is pending. No reader or model-judge ranking follows from these results.
+
+| Version 2 artifact | SHA-256 |
+|---|---|
+| Normalized script | `012eb425235f887c76120303b16cdbb9387a32141eefb65921dcbe5ff249c9ab` |
+| Worker 0 ZIP | `9a7b70f7d4ba53c165e830cc2492367a0e3128825ee06e5e6b0d5e48122c65c4` |
+| Worker 1 ZIP | `27e4d0548c2553bb7ec75071b5220f6a5cc63ac86eff096224a2180a76ca8922` |
 
 ### Depth studies
 
