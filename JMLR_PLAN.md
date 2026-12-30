@@ -258,6 +258,38 @@ also favored GPT-Neo. Revised nine scored better than original NCM and
 SNCM. Treat these estimates as exploratory. The clearest follow-up is
 to test character tracking on fresh excerpts with a fixed latency budget.
 
+### Where do character names change?
+
+**December 30, before the T4 run.** The [character diagnostic](kaggle/characters.py)
+uses the systems-v2 nine-level recipe. Continue each draft to twelve
+levels, holding both edits and whole-run cleanup fixed. Compare the raw
+decode, first edit, second edit and cleanup at both depths. Verify the
+final tokens against standalone generation on each card's first batch.
+No training or judge responses enter this diagnostic.
+
+* Reuse the 1,024 validation openings from the semantics study. Include
+  every eligible recurring-name substitution from its original rule.
+  Encode both versions separately through levels 5, 7 and 9. Couple the
+  remaining sampling draws across versions. The primary diagnostic is
+  the change from raw to cleaned nine-level output after seven encoded
+  levels in the fraction of pairs retaining the exact ordered sequence
+  of listed names in **both** versions. Match whole words before EOS,
+  allowing shifts from editing. Report gains and losses separately.
+  Compare with twelve levels and show every cut and stage. Resample
+  source pairs within card for a paired 95% interval (10,000 draws).
+* Generate 512 fresh batches of 16 per card, 16,384 drafts in total.
+  Count changes in the ordered name list between adjacent stages and
+  between depths. Keep empty outputs and passages without listed names
+  in the denominator. Report transitions from and to an empty list.
+  Use the 16 names in `semantics.SWAP` throughout.
+
+If most loss precedes editing, prioritize training the generator to
+preserve identities. If edits remove correct names more often than they
+restore them, test a constrained editor. A changed name in free text
+has no known correct target. Neither diagnostic measures speaker or
+pronoun correctness, reader preference or throughput. Reserve a fresh
+timed and blinded comparison for any proposed fix.
+
 ### Completed work and submission
 
 The remaining submission work is the manuscript and supporting materials.

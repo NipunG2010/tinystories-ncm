@@ -27,6 +27,7 @@ study.add_argument("--calibration", action="store_true", help="Fit and evaluate 
 study.add_argument("--depth", action="store_true", help="Compare eight and twelve levels at fixed and tuned settings")
 study.add_argument("--frontier", action="store_true", help="Compare eight, nine and twelve levels with matched editing")
 study.add_argument("--systems", action="store_true", help="Benchmark whole-run cleanup, NCM, SNCM and cached GPT-Neo")
+study.add_argument("--characters", action="store_true", help="Trace name retention by depth and editing pass")
 study.add_argument("--memory", action="store_true", help="Train matched persistent and reset entity slots")
 study.add_argument("--adaptive", action="store_true", help="Pair direct and refined outputs on identical drafts")
 study.add_argument("--routing", action="store_true", help="Time selective refinement on fresh drafts")
@@ -69,7 +70,7 @@ transfer_timing = (args.transfer_timing or args.transfer_repeat or args.transfer
                    or medium_study or strength_study)
 refinement = args.refinement or args.confirm
 routing = args.routing or args.routing_repeat or args.level9
-replay = args.replay or args.direct or args.diversity or args.calibration or args.depth or args.frontier or args.systems or args.memory or args.adaptive or routing
+replay = args.replay or args.direct or args.diversity or args.calibration or args.depth or args.frontier or args.systems or args.characters or args.memory or args.adaptive or routing
 with_sncm = args.compare_sncm or replay
 with_editor = args.verify_edits or with_sncm
 root = Path(__file__).resolve().parents[1]
@@ -111,7 +112,7 @@ name = next((label for flag, label in [(args.retarget, "retarget"), (args.passag
                                        (args.level9, "level9"), (args.routing_repeat, "routing-repeat"),
                                        (args.routing, "routing"), (args.adaptive, "adaptive"), (args.memory, "memory"),
                                        (args.calibration, "calibration"), (args.depth, "depth"), (args.frontier, "frontier"),
-                                       (args.systems, "systems"),
+                                       (args.systems, "systems"), (args.characters, "characters"),
                                        (args.diversity, "diversity"),
                                        (replay, "replay"), (args.compare_sncm, "compare-sncm"),
                                        (args.verify_edits, "verify-edits"), (args.early, "early")] if flag), runner)
@@ -192,6 +193,8 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         files.extend(["kaggle/replay.py", "kaggle/calibration.py"])
     if args.depth or args.frontier or args.systems:
         files.extend(["kaggle/depth.py", "tests/analyze_repeats.py"])
+    if args.characters:
+        files.append("kaggle/characters.py")
     if args.memory:
         files.extend(["kaggle/memory.py", "kaggle/roles.py"])
     if args.adaptive or routing:
@@ -285,7 +288,7 @@ if not tpu and runner not in ("grok", "scale", "level_balance"):
         runner, extra = "compare_sncm", []
     if replay:
         runner, extra = "replay", [name] if args.diversity or args.calibration else ["direct"] if args.direct else []
-    if args.memory or args.adaptive or args.routing or args.depth:
+    if args.memory or args.adaptive or args.routing or args.depth or args.characters:
         runner, extra = name, []
     if args.routing_repeat:
         runner, extra = "routing", ["--repeat"]

@@ -6,6 +6,20 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+### Character retention diagnostic
+
+**December 30, 2026.** Submitted a private two-T4 run of the
+[paired diagnostic](JMLR_PLAN.md#where-do-character-names-change).
+The CPU check reproduced both reference decoders on the first test
+batch and checked output dimensions for 32 free drafts and three
+rename pairs. GPU results are pending audit. This experiment measures
+changes to names, including losses and restorations during editing.
+It cannot tell whether a line of dialogue belongs to the right speaker.
+
+Build with `python kaggle/package_tinystories.py --characters`. The
+[runner](kaggle/characters.py) stores token IDs for each stage in
+`controlled.npz` and `free.npz` with one manifest per worker.
+
 ### Model evaluation pilot
 
 **December 30, 2026.** All three judges flagged every altered control
