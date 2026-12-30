@@ -8,12 +8,65 @@ here, so neither system retries, reranks, or sees a reference story.
 
 ### Model evaluation pilot
 
-**December 30.** Prepared [three blinded judge packs](JMLR_PLAN.md#model-judge-pilot)
-from previously audited generations and controlled errors. Each includes
-60 generated excerpts, 14 clean and 14 altered stories and eight hidden
-repeats. The [checker](tests/score_judges.py) verified packet alignment.
-Only synthetic replies have tested the scoring path. No judge results
-are available. The six-system test and TPU generations remain separate.
+**December 30, 2026.** All three judges flagged every altered control
+and left every clean control unflagged. They agreed on all seven severity
+scores for only **9 of 58** generated excerpts with exact evidence from
+all judges. Use this [pilot](JMLR_PLAN.md#model-judge-pilot) to design
+the next measurement. It does not rank generators.
+
+| Judge and reported setting | Intended field increased | Clean flagged | Exact seven-score repeats |
+|---|---:|---:|---:|
+| A · ChatGPT 6.2 Sol Medium | 13/14 | 0/14 | 5/8 |
+| B · Claude 5.6 Sonnet Medium | 13/14 | 0/14 | 6/8 |
+| C · Gemini Helium High | 14/14 | 0/14 | 5/8 |
+
+Each judge received the same 14 clean/altered pairs, 60 generated
+excerpts and eight hidden repeats under independently shuffled IDs.
+The two missed targets were different character errors classified as
+causal errors by A and B. All three detected both changes in each of
+the other six fields. Two examples per field leave considerable uncertainty.
+
+Mean absolute differences in severity on the 0–3 scale, over the same
+58 generated excerpts, exclude the hidden repeats.
+
+| Judges | Actor | Object | Cause | Time | Grammar | Repeat | Plot |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A–B | .310 | .276 | .345 | .069 | .345 | .138 | .121 |
+| A–C | .379 | .310 | .345 | .103 | .259 | .190 | .086 |
+| B–C | .310 | .241 | .310 | .103 | .259 | .190 | .138 |
+
+**Exploratory threshold.** Calling any field at severity 2 or 3 a
+substantial error gave stable decisions on all eight repeats for each
+judge. On generated excerpts, all three flagged 41, all three cleared
+six and they split on 11. On **8 of 10** complete allocation pairs,
+all three flagged both versions. A shared defect can mask a successful
+repair elsewhere in the story. This threshold was examined after seeing
+the ratings and would make a poor primary measure of repair.
+
+**Audit.** The operator confirmed fresh chats and first replies on
+December 30. Model labels and settings were supplied retrospectively.
+Exact backend versions are unverified. All 36 prompt files matched the
+original packets. Of 288 responses, 89 in A required removal of paste
+escapes in memory (84 trailing backslashes and 42 doubled escapes
+before quotation marks). Raw files and numerical scores were preserved.
+Of 925 quoted spans, 923 matched verbatim. B supplied one inexact
+repetition and C one inexact speaker quotation on different allocation
+drafts. We excluded those two excerpts across judges for agreement and
+both affected pairs for the paired diagnostic. Including them gave 9/60
+exact agreement and 10/12 pairs flagged on both sides by all three.
+No control or hidden repeat was affected.
+
+Review of the evidence also found plausible alternative readings.
+For example, two judges inferred a causal contradiction when a calm
+child searched for a toy. Searching without anxiety is possible.
+Verbatim support alone cannot establish the correctness of a judgment.
+The excerpts include related variants and one naturally identical pair.
+These are descriptive counts on shared material.
+
+Reproduce with the private inputs and
+`python tests/score_judges.py results/tinystories/judges-v1 --audit-return results/tinystories/judges-v1/NCM-judge-pilot`.
+The ordinary `--responses` mode stays strict. The six-system test and TPU
+generations remain separate.
 Further reader studies are deferred. The [earlier binary comparison](#reader-study-results)
 is archived separately and supplies no labels for this pilot.
 

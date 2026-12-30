@@ -108,10 +108,10 @@ on contextual outputs gave a small gain under GPT-2. The Pythia interval
 included zero, so the selector missed its joint criterion.
 
 Whether readers find the stories easier to follow remains open.
-Further reader studies are deferred. The [model evaluation pilot](JMLR_PLAN.md#model-judge-pilot)
-tests whether independent models detect controlled errors and give
-consistent severity scores on repeated stories. No judge results are
-available yet.
+Further reader studies are deferred. In a [blinded model evaluation pilot](TINYSTORIES.md#model-evaluation-pilot),
+three judges detected all 14 altered controls each. They agreed on all
+seven severity scores for 9 of 58 generated excerpts with exact quotations.
+The pilot tests the measurement and leaves generator rankings open.
 
 ### Does it work for summarization?
 

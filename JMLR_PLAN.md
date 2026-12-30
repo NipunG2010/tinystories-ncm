@@ -47,8 +47,8 @@ attributed to the full systems. The [three-depth follow-up](TINYSTORIES.md#three
 found 1.789× throughput at nine levels, with repetition the only failed
 check. Test any change to long runs on new seeds. The unstarted
 [continuity rating pilot](READER_RATINGS.md) and further reader
-recruitment are deferred. Use the [judge pilot](#model-judge-pilot)
-to check whether models can diagnose specific errors.
+recruitment are deferred. The [judge pilot](#model-judge-pilot)
+found strong detection of controlled changes and uneven severity agreement.
 
 **Established so far.** A selector fitted separately on 4,096 paired
 drafts per checkpoint reduced average passage loss against random
@@ -127,7 +127,7 @@ the paper. Queue status does not advance the submission checklist.
 | 1 | [Same-session comparison](TINYSTORIES.md#same-session-systems-test) on two T4s | Test the 3.5× throughput floor and quality margins together. Compare the revised nine-level decoder with its unchanged counterpart, twelve levels, the original NCM, SNCM and cached GPT-Neo. |
 | 2 | Two 4B training experiments on separate eight-chip TPU sessions | First compare [recomputed versus original targets](TINYSTORIES.md#can-six-predictions-replace-eleven) on a fixed short path. Then test whether one generator can support two exits from the same prefix. Compare training arms only within each session at equal updates. |
 | 3 | Predict which stories benefit from extra levels | Estimate the benefit from prefix features alone. Lock the budget and prediction before scoring held-out generations. Compare against random allocation, entropy and the best calibrated fixed mixture. Include routing and batching costs in any speed claim. |
-| 4 | [Validate model judges](#model-judge-pilot) | Start with controlled errors, hidden repeats and archived generations. Freeze the evaluation before judging the six systems and the TPU experiments separately. |
+| 4 | [Validate model judges](#model-judge-pilot) | Pilot audited. Test sensitivity to local repairs before freezing the main comparison. Keep the six systems and TPU experiments separate. |
 | 5 | Test transfer and explain failures | Predict the best budget from calibration costs and expected gains on a new checkpoint before the test. Report frozen transfer separately from refitting. Test speaker, object and role retention on held-out exchanges before adding persistent entity state. For XSum, check factual support separately from overlap. |
 
 Report both words per second and single-request latency. A useful
@@ -187,6 +187,18 @@ clean stories flagged, exact repeat agreement and pairwise absolute score
 differences by field. Inspect whether quotations support each claim.
 String matching alone cannot establish that. Keep all judges visible.
 This pilot is too small to rank generators or establish human preference.
+
+**After the [December 30 audit](TINYSTORIES.md#model-evaluation-pilot).**
+All three judges detected all 14 alterations. Exact repeat agreement
+ranged from 5/8 to 6/8. A binary substantial-error flag was stable on
+repeats but unanimous for both versions in 8 of 10 complete allocation
+pairs. Keep all three judges. For the next calibration, vary one local
+error while holding a second substantial error fixed. Include unchanged
+pairs and meaning-preserving rewrites. Blind the order, reverse it in
+fresh contexts, and ask which errors disappeared, persisted or appeared,
+with quotations and an explicit tie or uncertain option. Measure false
+repairs, missed repairs and order sensitivity before using paired judgments.
+Reserve this comparison for versions of the same draft.
 
 Before the main evaluation, lock fresh controls, model versions, prompts,
 handling of missing scores, sample size, margins and uncertainty analysis.
