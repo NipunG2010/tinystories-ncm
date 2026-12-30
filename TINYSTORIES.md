@@ -6,6 +6,28 @@ under GPT-2, diversity and repeated words. The Sudoku runs
 remain archived separately. There is no unique correct completion to verify
 here, so neither system retries, reranks, or sees a reference story.
 
+### Paired decoder adaptation
+
+**December 30, 2026.** Prepared a two-T4 [notebook builder](kaggle/package_identity.py)
+for the [paired decoder study](JMLR_PLAN.md#paired-decoder-adaptation).
+No training results yet. The [runner](kaggle/identity.py) updates only
+the token decoder. Both trained copies minimize token cross-entropy.
+One also minimizes four times the negative log probability of the
+correct token conditional on its name or pronoun group, summed over
+eligible positions and divided by all positions. This targets confusions
+within a group. The extra computation is confined to training.
+
+With the private coupling and editor checkpoints available, install
+`nbformat` and run `python kaggle/package_identity.py` followed by
+`python tests/check_identity.py`. Import `NCM-identity-T4x2.ipynb` from
+`results/tinystories/identity-kit` and attach `ncm-identity-input.zip`
+privately. Enable Internet and two T4s. The notebook checks both hashes
+before loading the weights and verifies graph replay before training.
+The training deadline is 9 h 45 min from setup, with a worker time limit
+of 11 h 30 min including evaluation. Keep `identity-v1.zip` for audit.
+It contains the fitted weights, histories, controlled outputs, free
+passages, timing records and per-replica estimates.
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

@@ -21,7 +21,7 @@ def story_starts(tokens, eos):
     return starts[ends-starts >= ts.LENGTH]
 
 
-def training_data(eos):
+def training_data(eos, *, exclude=()):
     """Deduplicate full first windows and exclude every complete validation window."""
     def stream(split):
         path = ts.fetch("hazyresearch/ncm-datasets", f"tinystories/{split}_bpe_8192.bin")
@@ -32,6 +32,7 @@ def training_data(eos):
         return hashlib.blake2b(row, digest_size=16).digest()
 
     seen = {fingerprint(valid[i:i+ts.LENGTH]) for i in story_starts(valid, eos)}
+    seen.update(fingerprint(np.asarray(row, dtype="<u2")) for row in exclude)
     starts = []
     for i in story_starts(train, eos):
         key = fingerprint(train[i:i+ts.LENGTH])

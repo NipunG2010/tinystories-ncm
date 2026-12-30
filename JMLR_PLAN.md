@@ -290,6 +290,42 @@ has no known correct target. Neither diagnostic measures speaker or
 pronoun correctness, reader preference or throughput. Reserve a fresh
 timed and blinded comparison for any proposed fix.
 
+### Paired decoder adaptation
+
+**December 30, prepared before training.** Can additional supervision
+for distinguishing names and pronouns improve reconstruction without
+adding inference work? The [notebook](TINYSTORIES.md#paired-decoder-adaptation)
+compares frozen nine-level decoding, ordinary decoder fine-tuning, and
+fine-tuning with the additional loss. Each T4 fits both objectives on
+the same sampled latents with the same update count. The two cards use
+independent shuffles and suffix draws. Each fit uses the final weights
+at the time budget. Report steps, skipped updates and elapsed time for
+each card. Do not select checkpoints or hyperparameters on the test set.
+
+The primary comparison is additional loss minus ordinary fine-tuning
+on the proportion of 1,024 validation pairs retaining both ordered name
+lists after six encoded levels, three sampled levels, two edits and
+cleanup. A pair contains the original and a version with all occurrences
+of one name changed. Keep sampling draws matched across versions. Omit
+the earlier semantics panel, exclude exact original and modified test
+windows from decoder training, and reuse the same panel on both cards.
+Report paired 95% percentile intervals from 10,000 resamples of source
+pairs separately for each fit. Report five and seven encoded levels,
+raw decoding, pronoun sequences and the frozen arm as secondary checks.
+
+On each card time 4,096 fresh attempts per system at batch 16, including
+cached GPT-Neo. Rotate order across 16 blocks. Use 10,000 within-card
+block resamples. Advance the candidate to blinded review only if both
+replicas improve the primary point estimate, neither loses to the
+frozen decoder on that endpoint, and both meet these engineering checks:
+the lower 95% throughput ratio against GPT-Neo exceeds 3.5, the upper
+GPT-2 perplexity ratio against frozen is at most 1.03, the lower
+block Distinct-3 difference is at least −0.01, the upper space-repeat
+rate difference is at most 0.0005, and score coverage is at least 99%.
+Report uncertainty even when the point estimates qualify. Two fits on
+the same stories do not double the effective test size. These checks
+cannot establish a gain in narrative continuity.
+
 ### Completed work and submission
 
 The remaining submission work is the manuscript and supporting materials.
