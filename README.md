@@ -35,6 +35,14 @@ GPT-2 perplexity and higher lexical diversity. SNCM was fastest.
 [All six results and reproduction instructions](TINYSTORIES.md#six-system-results)
 include the differences in runtime configuration and the limits of this test.
 
+**What changed in the stories?** In a [blinded comparison](TINYSTORIES.md#six-system-judge-results)
+of 32 excerpts per system, three AI judges flagged fewer substantial
+error categories for revised nine than for original NCM or SNCM.
+GPT-Neo did better, averaging **0.60** categories per excerpt against
+**0.94** for revised nine. The largest gap involved tracking characters
+and speakers. This exploratory comparison used the pilot's formatting
+recovery for one judge. Both other judges also favored GPT-Neo.
+
 **Generation speed.** [CUDA graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput **19.2%** and reproduced all 2,048 measured excerpts
 of the eight-level system. In a separate [matched depth test](TINYSTORIES.md#eight-versus-twelve-levels),

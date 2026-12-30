@@ -127,7 +127,7 @@ the paper. Queue status does not advance the submission checklist.
 | 1 | [Same-session comparison](TINYSTORIES.md#six-system-results) on two T4s | Audited December 30. Revised nine cleared the speed floor at 4.565× cached GPT-Neo and passed the depth margins against edited twelve. Both stretch goals remained unmet. |
 | 2 | Two 4B training experiments on separate eight-chip TPU sessions | First compare [recomputed versus original targets](TINYSTORIES.md#can-six-predictions-replace-eleven) on a fixed short path. Then test whether one generator can support two exits from the same prefix. Compare training arms only within each session at equal updates. |
 | 3 | Predict which stories benefit from extra levels | Estimate the benefit from prefix features alone. Lock the budget and prediction before scoring held-out generations. Compare against random allocation, entropy and the best calibrated fixed mixture. Include routing and batching costs in any speed claim. |
-| 4 | [Validate model judges](#model-judge-pilot) | Pilot audited. Test sensitivity to local repairs before freezing the main comparison. Keep the six systems and TPU experiments separate. |
+| 4 | [Validate model judges](#model-judge-pilot) | Pilot and [six-system comparison](TINYSTORIES.md#six-system-judge-results) audited. Test sensitivity to local repairs separately. Keep TPU results separate. |
 | 5 | Test transfer and explain failures | Predict the best budget from calibration costs and expected gains on a new checkpoint before the test. Report frozen transfer separately from refitting. Test speaker, object and role retention on held-out exchanges before adding persistent entity state. For XSum, check factual support separately from overlap. |
 
 Report both words per second and single-request latency. A useful
@@ -247,12 +247,16 @@ duplicates and interpret differences on that contrast cautiously. Use
 the full 8,192 excerpts per arm for the repetition comparison. Each
 judge receives 29 fresh contexts of eight items, including 14 new
 clean/altered pairs and 12 hidden repeats (two per system). The private
-packets passed layout checks. First responses and their audit are pending.
-Verify the layout with `python tests/score_systems_judges.py results/tinystories/judges-v2`.
-After collection, append `--responses PATH` pointing to the returned
-directory containing the three judge folders. Review the run log,
-response hashes, missingness, evidence and controls before reporting
-any result. Negative differences favor revised nine.
+packets passed layout checks.
+
+**December 30, after collection.** The [audit](TINYSTORIES.md#six-system-judge-results)
+matched all 87 prompts and all 696 response IDs. Strict JSON parsing
+left no complete three-judge contrasts. With the pilot's paste recovery,
+revised nine averaged 0.333 more substantial error categories than
+GPT-Neo per excerpt [0.042, 0.615]. The two unaffected judges alone
+also favored GPT-Neo. Revised nine scored better than original NCM and
+SNCM. Treat these estimates as exploratory. The clearest follow-up is
+to test character tracking on fresh excerpts with a fixed latency budget.
 
 ### Completed work and submission
 

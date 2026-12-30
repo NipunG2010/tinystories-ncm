@@ -78,6 +78,14 @@ def validate(row, uid, story, *, mismatches=None):
     return {f:row[f] for f in FIELDS}
 
 
+def recover_paste(line, uid):
+    """Pilot rule for malformed A lines only. Preserve the entire score prefix."""
+    restored = line.removesuffix("\\").replace(r'\\"', r'\"')
+    require(line.partition('"evidence"')[0] == restored.partition('"evidence"')[0]
+            and '"evidence"' in line, f"Unexpected score escaping for {uid}")
+    return json.loads(restored, object_pairs_hook=unique)
+
+
 def analyze(key, layout, folder, *, audit_return=False):
     ratings = {j:{} for j in JUDGES}
     mismatches = []
@@ -104,10 +112,7 @@ def analyze(key, layout, folder, *, audit_return=False):
                 audit["malformed_json"] += 1
                 audit["trailing_slashes"] += line.endswith("\\")
                 audit["doubled_escapes"] += line.count(r'\\"')
-                restored = line.removesuffix("\\").replace(r'\\"', r'\"')
-                require(line.partition('"evidence"')[0] == restored.partition('"evidence"')[0]
-                        and '"evidence"' in line, f"Unexpected score escaping for {uid}")
-                row = json.loads(restored, object_pairs_hook=unique)
+                row = recover_paste(line, uid)
             before = len(mismatches)
             ratings[packet[0]][item] = validate(
                 row, uid, k["story"], mismatches=mismatches if audit_return else None)

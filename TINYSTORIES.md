@@ -162,14 +162,119 @@ Reproduce the block measures, intervals and decisions with
 The [audit](results/tinystories/systems-v2/audit.json) also includes
 pooled diversity, long runs and affected excerpts. Recomputing those
 requires the private worker texts and the same command with the directory
-instead of the NPZ file. The [blinded comparison](JMLR_PLAN.md#six-system-judge-comparison)
-is pending. No reader or model-judge ranking follows from these results.
+instead of the NPZ file. The [blinded comparison](#six-system-judge-results)
+below uses a fixed subsample of these outputs.
 
 | Version 2 artifact | SHA-256 |
 |---|---|
 | Normalized script | `012eb425235f887c76120303b16cdbb9387a32141eefb65921dcbe5ff249c9ab` |
 | Worker 0 ZIP | `9a7b70f7d4ba53c165e830cc2492367a0e3128825ee06e5e6b0d5e48122c65c4` |
 | Worker 1 ZIP | `27e4d0548c2553bb7ec75071b5220f6a5cc63ac86eff096224a2180a76ca8922` |
+
+### Six-system judge results
+
+**December 30, 2026.** In this exploratory AI evaluation, revised nine
+averaged **0.938 substantial error categories per excerpt**, compared
+with **0.604 for cached GPT-Neo**. All three judges favored GPT-Neo on
+average. Revised nine had fewer flagged categories than original NCM
+and SNCM. These scores measure the judgments of three models. The
+[human study](#reader-study-results) tested a different intervention.
+
+We verified the [frozen draw](JMLR_PLAN.md#six-system-judge-comparison)
+against both original worker archives. All 192 excerpts matched, with
+162 distinct texts and no empty outputs. Each judge scored seven fields
+from 0 to 3. We counted fields at severity 2 or 3, then averaged the
+three counts within each excerpt. The same row offset aligns generation
+blocks across systems. Different generators can tell unrelated stories
+at that offset.
+
+**Audit and sensitivity.** All 87 returned prompts matched the original
+archive byte for byte. Each concatenated file contained 232 IDs in the
+expected order. The packet log was blank. The operator confirmed the
+assigned settings, fresh chats and unedited first replies retrospectively.
+Backend versions and chat isolation cannot be verified from the files.
+
+Strict parsing and quotation checks retained **481/696** ratings and
+left **zero** complete three-judge blocks for any contrast. The estimates
+below use the [pilot](#model-evaluation-pilot) paste rule on A alone.
+It removed 203 trailing backslashes and 59 doubled quote escapes in
+memory across 208 malformed lines. Each score prefix was byte-identical.
+Ten of 2,421 quoted spans failed exact matching, excluding eight ratings
+(one A, five B, two C), including two hidden repeats. This left **688/696**
+ratings, including 570/576 on generated originals. No ratings were retried
+or imputed in the point estimates. With only B and C, the primary
+difference was +0.453 [0.109, 0.781] across all 32 blocks.
+
+The table shows revised nine minus each comparator. Negative values
+favor revised nine. Intervals use 10,000 paired block resamples within
+the two T4s, conditional on these judges. The final column bounds the
+full 32-block mean by assigning each missing rating zero or seven.
+These bounds describe missingness alone, separate from sampling uncertainty.
+
+| Comparator | Complete blocks | A | B | C | Pooled | 95% interval | Full-sample bounds |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cached GPT-Neo | 32 | +0.094 | +0.344 | +0.563 | +0.333 | +0.042 to +0.615 | +0.333 |
+| Previous nine | 31 | −0.097 | −0.031 | −0.188 | −0.108 | −0.204 to −0.011 | −0.177 to −0.104 |
+| Edited twelve | 30 | 0.000 | −0.129 | +0.032 | 0.000 | −0.222 to +0.222 | −0.156 to −0.010 |
+| Original NCM | 32 | −0.594 | −0.563 | −0.406 | −0.521 | −0.875 to −0.156 | −0.521 |
+| SNCM K=6 | 29 | −2.156 | −1.931 | −2.281 | −2.126 | −2.402 to −1.862 | −2.240 to −2.021 |
+
+Individual estimates use each judge's own complete pairs. Pooled
+estimates require all three. The secondary intervals are unadjusted.
+The zero estimate against twelve leaves appreciable uncertainty.
+Revised and previous nine produced identical text in 30/32 blocks.
+In the 29 complete identical pairs, judges assigned seven fewer flags
+to the revised label out of a net ten fewer across all complete pairs.
+The labels were hidden. Rating variation on unchanged text therefore
+accounts for most of that apparent advantage. Use the full generation
+sample to assess repeat removal.
+
+**Where GPT-Neo led.** In a post hoc breakdown, judges flagged character
+or speaker errors in 40/96 revised ratings and 14/96 GPT-Neo ratings.
+At least two judges flagged this field on 14/32 versus 5/32 excerpts.
+They flagged cause and effect in 21/96 versus 7/96 ratings, though
+judge A assigned just one such flag to each system. No judge assigned
+a substantial repetition flag to either system in this sample.
+Exact quotations can support different readings. In one revised excerpt
+all three flagged a shift from a male speaker to the dog listening to
+the woman. Only two also treated the dog's wishes to destroy things
+and help a child as conflicting.
+
+**Controls and consistency.** A and B each detected 14/14 alterations
+in the intended field. C detected 13/14, missing one timing change.
+No judge flagged a clean control. Exact agreement on all seven scores
+for valid hidden repeats was 9/12, 4/11 and 6/11 for A, B and C.
+All three agreed exactly on 19/186 fully rated generated originals.
+
+Each field below gives the numerator of the substantial-error rate
+with denominator **n**. The mean counts flagged categories per excerpt.
+A used ChatGPT 6.2 Sol Medium, B Claude 5.6 Sonnet Medium and C Gemini
+Helium High, as reported by the operator.
+
+| Judge | System | n | Mean | Actor | Object | Cause | Time | Grammar | Repeat | Plot |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | Nine, revised | 32 | 0.625 | 11 | 5 | 1 | 0 | 3 | 0 | 0 |
+| A | GPT-Neo | 32 | 0.531 | 5 | 5 | 1 | 1 | 3 | 0 | 2 |
+| A | Nine, previous | 31 | 0.742 | 13 | 6 | 1 | 0 | 3 | 0 | 0 |
+| A | Twelve, edited | 32 | 0.625 | 8 | 4 | 2 | 0 | 6 | 0 | 0 |
+| A | Original NCM | 32 | 1.219 | 11 | 8 | 1 | 1 | 16 | 0 | 2 |
+| A | SNCM | 32 | 2.781 | 26 | 0 | 0 | 0 | 32 | 16 | 15 |
+| B | Nine, revised | 32 | 1.000 | 14 | 3 | 11 | 0 | 3 | 0 | 1 |
+| B | GPT-Neo | 32 | 0.656 | 4 | 7 | 4 | 1 | 3 | 0 | 2 |
+| B | Nine, previous | 32 | 1.031 | 13 | 5 | 8 | 0 | 4 | 0 | 3 |
+| B | Twelve, edited | 31 | 1.161 | 11 | 6 | 11 | 1 | 6 | 0 | 1 |
+| B | Original NCM | 32 | 1.562 | 13 | 12 | 8 | 2 | 12 | 0 | 3 |
+| B | SNCM | 29 | 2.897 | 19 | 0 | 0 | 0 | 29 | 7 | 29 |
+| C | Nine, revised | 32 | 1.188 | 15 | 7 | 9 | 1 | 4 | 0 | 2 |
+| C | GPT-Neo | 32 | 0.625 | 5 | 9 | 2 | 1 | 1 | 0 | 2 |
+| C | Nine, previous | 32 | 1.375 | 16 | 8 | 9 | 1 | 6 | 2 | 2 |
+| C | Twelve, edited | 31 | 1.129 | 10 | 5 | 13 | 0 | 6 | 0 | 1 |
+| C | Original NCM | 32 | 1.594 | 12 | 14 | 6 | 3 | 12 | 1 | 3 |
+| C | SNCM | 32 | 3.469 | 25 | 2 | 0 | 0 | 32 | 22 | 30 |
+
+Reproduce both parsing modes, response hashes and diagnostics with the
+private inputs and `python tests/score_systems_judges.py results/tinystories/judges-v2 --combined results/tinystories/judges-v2/NCM-judge-systems`.
+The per-packet `--responses` mode remains strict.
 
 ### Depth studies
 

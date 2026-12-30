@@ -3,10 +3,11 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 
-from score_judges import FIELDS, JUDGES, packets, require, unique, validate
+from score_judges import FIELDS, JUDGES, packets, recover_paste, require, unique, validate
 
 
 ARMS = ("9-whole-runs", "0-cached-neo", "9-graph-direct-first2t100-fold",
@@ -67,6 +68,75 @@ def responses(folder, key, layout):
     return scores, dict(issues=issues, sha256=hashes, valid=len(scores))
 
 
+def combined(root, folder, key, layout):
+    """Audit the December 30 concatenations. Keep strict and recovered sets separate."""
+    strict, recovered, audit = {}, {}, {}
+    archive = root/"NCM-judge-systems.zip"
+    require(sha256(archive.read_bytes()).hexdigest() ==
+            "0784a88757f0a0343636a45005c2ca2002a4da63b672f73e6b1a1488c8a2eb81",
+            "Unexpected packet archive")
+    with ZipFile(archive) as bundle:
+        for j in JUDGES:
+            with ZipFile(root/f"Judge-{j}.zip") as prompts:
+                for name in prompts.namelist():
+                    path = f"Judge-{j}/{name}"
+                    require(prompts.read(name) == bundle.read(path) == (folder/path).read_bytes(),
+                            f"Changed prompt {path}")
+    for j in JUDGES:
+        raw = (folder/f"Judge-{j}/{j}.jsonl").read_bytes()
+        lines = raw.decode("utf-8-sig").splitlines()
+        ids = [uid for packet in layout if packet.startswith(j) for uid in layout[packet]]
+        require(len(lines) == len(ids), f"Unexpected line count for {j}")
+        info = audit[j] = dict(sha256=sha256(raw).hexdigest(), malformed=0, trailing=0,
+                               doubled=0, spans=0, inexact=[])
+        for uid, line in zip(ids, lines, strict=True):
+            try:
+                row = json.loads(line, object_pairs_hook=unique)
+                original = True
+            except json.JSONDecodeError:
+                if j != "A":
+                    raise
+                row = recover_paste(line, uid)
+                original = False
+                info["malformed"] += 1
+                info["trailing"] += line.endswith("\\")
+                info["doubled"] += line.count(r'\\"')
+            k = key[uid]
+            item = j, k["group"], k["arm"]
+            mismatches = []
+            score = validate(row, uid, k["story"], mismatches=mismatches)
+            info["spans"] += sum(map(len, row["evidence"].values()))
+            if mismatches:
+                info["inexact"].extend(mismatches)
+                continue
+            recovered[item] = score
+            if original:
+                strict[item] = score
+    return strict, recovered, audit
+
+
+def diagnostics(scores, key):
+    """Post hoc checks for the complete revised/Neo panel and duplicate texts."""
+    texts = {(k["group"], k["arm"]): k["story"] for k in key.values()}
+    revised, neo, previous = ARMS[:3]
+    if not all((j,g,a) in scores for j in JUDGES for g in GROUPS for a in (revised,neo)):
+        return {"unavailable": "Incomplete revised/Neo panel"}
+    complete = [[scores[j,g,a] for j in JUDGES] for g in GROUPS for a in ARMS
+                if all((j,g,a) in scores for j in JUDGES)]
+    flags = {a: np.array([[[scores[j,g,a][f] >= 2 for f in FIELDS] for j in JUDGES]
+                          for g in GROUPS]) for a in (revised, neo)}
+    same = [g for g in GROUPS if texts[g,revised] == texts[g,previous]]
+    eligible = [g for g in same if all((j,g,a) in scores for j in JUDGES
+                                       for a in (revised, previous))]
+    return dict(complete=len(complete), exact=sum(x == y == z for x,y,z in complete),
+                field_counts={a: x.sum(axis=(0,1)).tolist() for a,x in flags.items()},
+                majority_counts={a: (x.sum(axis=1)>=2).sum(axis=0).tolist() for a,x in flags.items()},
+                without_a=contrast(*(flags[a][:,1:].sum(axis=2).astype(float) for a in (revised,neo))),
+                identical=len(same), identical_complete=len(eligible),
+                identical_net=sum((scores[j,g,revised][f]>=2) - (scores[j,g,previous][f]>=2)
+                                  for g in eligible for j in JUDGES for f in FIELDS))
+
+
 def contrast(left, right):
     # Each side holds 32 blocks by judge. Keep a block only with every score.
     low = np.nan_to_num(left, nan=0.) - np.nan_to_num(right, nan=7.)
@@ -116,10 +186,19 @@ def summarize(scores, controls, repeats):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--responses", type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--responses", type=Path)
+    source.add_argument("--combined", type=Path, help="Audit the original A/B/C concatenated files")
     args = parser.parse_args()
     key, layout, controls, repeats = panel(args.root)
-    if args.responses:
+    if args.combined:
+        strict, recovered, audit = combined(args.root, args.combined, key, layout)
+        print(json.dumps(dict(audit=audit, strict_valid=len(strict), recovered_valid=len(recovered),
+                              strict=summarize(strict, controls, repeats),
+                              post_hoc=diagnostics(recovered, key),
+                              recovered=summarize(recovered, controls, repeats)),
+                         indent=2, allow_nan=False))
+    elif args.responses:
         scores, audit = responses(args.responses, key, layout)
         require(scores, "No valid responses")
         print(json.dumps(dict(audit=audit, results=summarize(scores, controls, repeats)),
