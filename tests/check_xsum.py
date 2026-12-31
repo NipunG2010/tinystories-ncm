@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"kaggle"))
 import xsum
+import xsum_subsets as subsets
 import gain
 from models.next_concept import NextConceptTransformer
 from models.vqvae import VQVAE
@@ -55,6 +57,24 @@ def offline():
         expected = direct.clone()
         expected[selected] = full[selected]
         assert torch.equal(actual, expected)
+    for invalid in (0, -1, 16, True, 1.5):
+        with np.testing.assert_raises(ValueError):
+            xsum.generate(runtime, prefix, "entropy", count=invalid)
+    runtime.decode = lambda row: " ".join(map(str, row))
+    params = torch.stack((torch.zeros(73), torch.ones(73), torch.randn(73)))
+    rules = {k: gain.Predictor(params) for k in ("gain", "difficulty")}
+    metrics = {p: [2., .1] for p in subsets.ARMS}
+    metrics[7], metrics["entropy",12] = [1.,.2], [3.,.8]
+    mix, schedules = subsets.lock(metrics, [10,11], 0)
+    assert all(dict(v) == {7: .5, ("entropy",12): .5} for v in mix.values())
+    assert all(set(v.values()) == {7, ("entropy",12)} for v in schedules.values())
+    with TemporaryDirectory() as folder:
+        path = Path(folder)/"test"
+        result = subsets.phase(path, runtime, prefix.numpy(), ["1 2 3"]*16,
+            np.tile(np.arange(16), (2,1)), [10,11], 0, "cpu", rules, schedules)
+        assert len(result) == 38
+        with np.load(path.with_suffix(".npz")) as saved:
+            assert saved["tokens"].shape == (2,38,16,48)
     print("Verified XSum fixed depths, training pairs, routing, stable ties and invalid inputs")
 
 

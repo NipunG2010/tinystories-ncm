@@ -1,0 +1,100 @@
+"""Rehearse both batch-32 notebooks offline using their actual embedded sources."""
+import base64
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import zipfile
+
+import nbformat
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_optimized import ROOT, tiny
+
+
+def unpack(work):
+    for s in (1,2):
+        path = ROOT/f"results/tinystories/batch32-kit/NCM-batch32-s{s}-T4x2.ipynb"
+        book = nbformat.read(path, as_version=4)
+        nbformat.validate(book)
+        for cell in book.cells[1:]:
+            compile(cell.source, cell.id, "exec")
+        scope = dict(base64=base64, hashlib=hashlib, io=io, zipfile=zipfile, work=work, folder=work)
+        exec(book.cells[2].source, scope)
+        assert f'batch32-s{s}' in book.cells[3].source and f'str(gpu), "{s}"' in book.cells[3].source
+        with zipfile.ZipFile(work/"support.zip") as archive:
+            for name in archive.namelist():
+                assert Path(name).suffix in (".py", ".yaml") or name == "runtime/LICENSE"
+                assert archive.read(name) == (ROOT/name).read_text(encoding="utf8").encode()
+
+
+def exercise(m, worker, chosen):
+    n = len(m.ARMS)
+    assert n == 131 and len(m.CONTROLS) == 100
+    table = np.full((n, n, 2), [3., 5.])
+    table[:, m.ARMS.index("direct")] = [1., 4.]
+    table[:, m.ARMS.index("mean12")] = [2., 3.]
+    for k in m.WIDTHS:
+        table[:, m.ARMS.index(f"gain_{k}"), 0] = 1+k/32
+    scores = np.tile(np.arange(32.), (n,1))
+    gains = np.tile([.75]*(32-chosen)+[.75+8/chosen]*chosen, (n,1))
+    pred, plan, counts, schedules = m.lock(table, gains, scores, worker, worker+1, 1)
+    assert pred["best"] == chosen and len(schedules) == (1 if chosen == 24 else 2)
+    assert json.dumps([pred, schedules], allow_nan=False)
+    assert all(len(set(c)) == plan.test for c in zip(*(plan.order(worker, i) for i in range(plan.test))))
+    o = m.o
+    runtime = tiny(o, worker)
+    params = {r: torch.stack((torch.zeros(d),torch.ones(d),torch.randn(d)))
+              for r,d in (("latent",72),("gain",73))}
+    run = o.pipeline(runtime, params, False, batch=32, routes=m.ROUTES)
+    initial = torch.arange(32).view(-1,1)
+    short = m.Plan(plan.policies, plan.starts, 0, 1)
+    with TemporaryDirectory() as folder, patch.object(o.t,"initial_codes",return_value=initial), \
+            patch.object(torch.cuda,"synchronize"):
+        path = Path(folder)
+        o.measure(path, runtime, run, worker, short, schedules, batch=32, routes=m.ROUTES)
+        with np.load(path/"measurements.npz") as a:
+            tokens = a["tokens"][0]
+            orders = np.argsort(-a["rankings"][0], kind="stable")
+        for p,(r,k) in m.ROUTES.items():
+            rows = orders[m.RULES.index(r),:k]
+            expected = tokens[m.ARMS.index("direct")].copy()
+            expected[rows] = tokens[m.ARMS.index("mean12")][rows]
+            np.testing.assert_array_equal(tokens[m.ARMS.index(p)], expected)
+    panel = np.full((plan.test, plan.test, 3), [3.,5.,5.])
+    for i,p in enumerate(m.ARMS):
+        panel[:,i] = table[0,i,[0,1,1]]
+        if p.startswith("gain_"):
+            k = int(p.split("_")[1])
+            panel[:,i,1:] = pred["curve"][k]["loss"]
+    for k in counts:
+        panel[:,plan.policies.index(f"schedule_{k}")] = [1+k/32,4-k/32,4-k/32]
+    result = m.evaluate(panel, plan, counts, worker, worker+1, pred, 120.)
+    assert result[str(chosen)]["passed"] and result["widths"]["pythia"]["hit"]
+    assert (result["difference"]["gpt2"][1] > 0) == (chosen != 24)
+    json.dumps(result, allow_nan=False)
+    print(worker, "verified count", chosen, "paths", plan.test, flush=True)
+
+
+if __name__ == "__main__":
+    torch.set_num_threads(2)
+    with TemporaryDirectory() as folder, torch.inference_mode():
+        work = Path(folder).resolve()
+        unpack(work)
+        sys.path.insert(0, str(work/"kaggle"))
+        import batch32 as m
+        assert m.o.ts.ROOT == work
+        used = set()
+        for s in (1,2):
+            for w in (0,1):
+                for stage in ("fit","calibration","test"):
+                    seeds = m.plan(s,stage,("schedule_24","schedule_1"),3).seeds(w)
+                    assert used.isdisjoint(seeds)
+                    used.update(seeds)
+        exercise(m,0,7)
+        exercise(m,1,24)

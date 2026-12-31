@@ -140,7 +140,9 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    on both corpora and both scorers before claiming an optimized advantage.
    If this fails, report where scheduling wins. Keep FP32 evidence scoped.
 3. **Replicate at batch 32.** Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
-   with fresh fits, calibration and test data. Report between-session
+   with fresh fits, calibration and test data. The two uploads passed
+   CPU rehearsal. Size the test from audited optimized timings before
+   running either session. Report between-session
    spread, within-session intervals and label amortization.
 4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
    picked 12/16 on both archived checkpoints, tying a fixed three-quarter
@@ -149,10 +151,13 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    the default comparison for the frozen forecast. Neither
    the regrouped drafts nor past timings establish the best width at 32.
 5. **Check scope.** The [XSum overlap audit](TINYSTORIES.md#xsum-near-duplicate-audit)
-   retained a positive gain under both screens. Repeat with subset-capable
-   schedules at 8 and 12, including source-cache movement.
-   For TinyStories compare reference-distribution statistics or loss at
-   matched diversity. Defer further readers until oversight and consent
+   retained a positive gain under both screens. The [subset schedules](TINYSTORIES.md#xsum-subset-schedules)
+   are implemented for 8 and 12. GPU timing remains open.
+   The [TinyStories replay](TINYSTORIES.md#matching-tinystories-diversity-and-time)
+   retained the advantage under a tighter time limit alone. Requiring
+   at least the entropy baseline's lexical diversity removed evidence
+   of an advantage. Preserve that comparison in the paper.
+   Defer further readers until oversight and consent
    records are verified. A new continuity claim needs isolated graded
    ratings against the strongest timed schedule.
 6. **Before submission.** Verify reader provenance, instructions, compensation

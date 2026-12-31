@@ -157,15 +157,15 @@ def generate(runtime, initial, policy, predictor=None, *, adjust=None, fallback=
     return ids, codes, selected, ranking
 
 
-def initial_codes(runtime):
-    return torch.multinomial(runtime.initial_probabilities, BATCH, replacement=True).view(BATCH, 1).cuda()
+def initial_codes(runtime, batch=BATCH):
+    return torch.multinomial(runtime.initial_probabilities, batch, replacement=True).view(batch, 1).cuda()
 
 
 def draft_hash(codes):
     return hashlib.sha256(codes.contiguous().cpu().numpy().tobytes()).hexdigest()
 
 
-def training_pairs(runtime, worker, seeds, reference=None, *, alternate_picker=None):
+def training_pairs(runtime, worker, seeds, reference=None, *, alternate_picker=None, batch=BATCH):
     """Label direct and refined branches, optionally decoding the same logits twice."""
     pickers = {"": runtime.pick_tokens}
     if alternate_picker is not None:
@@ -174,7 +174,7 @@ def training_pairs(runtime, worker, seeds, reference=None, *, alternate_picker=N
     features, hashes = [], []
     for i, seed in enumerate(seeds):
         torch.manual_seed(seed)
-        codes, z, entropy = draft(runtime, initial_codes(runtime), 8, "entropy")
+        codes, z, entropy = draft(runtime, initial_codes(runtime, batch), 8, "entropy")
         hashes.append(draft_hash(codes))
         features.append(g.features(z, entropy).cpu().numpy())
         full = refine(runtime.model, runtime.tokenizer.vqvae, runtime.eos, z, 11, "mean")

@@ -65,15 +65,17 @@ def text_hash(texts):
     return hashlib.sha256(json.dumps(texts, ensure_ascii=False).encode()).hexdigest()
 
 
-def measure(runtime, sources, policy, rules, seed, device):
-    rng = torch.Generator(device=device).manual_seed(seed) if policy == "random" else None
+def measure(runtime, sources, policy, rules, seed, device, *, schedule=None):
+    rng = torch.Generator(device=device).manual_seed(seed) if policy == "random" or isinstance(policy, tuple) or schedule is not None else None
     if device == "cuda":
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
+    chosen = schedule[seed] if schedule is not None else policy
+    rule, count = chosen if isinstance(chosen, tuple) else (chosen, None)
     prefix = torch.as_tensor(sources, device=device)
     tokens, codes, selected, scores = xs.generate(
-        runtime, prefix, policy, predictor=rules["gain"], rng=rng)
+        runtime, prefix, rule, predictor=rules["gain"], rng=rng, count=count)
     ids = tokens.tolist()
     texts = [runtime.decode(row) for row in ids]
     if device == "cuda":
@@ -86,7 +88,9 @@ def measure(runtime, sources, policy, rules, seed, device):
                   draft_sha256=timing.draft_hash(codes[:, :width]))
     if selected is not None:
         record.update(selected=selected.tolist(), scores=scores.tolist())
-    if policy == "gain":
+    if schedule is not None:
+        record["executed"] = chosen
+    if rule == "gain":
         x = rules["gain"].last
         p = rules["difficulty"]
         record["difficulty"] = (((x-p.mean)/p.scale) @ p.coef).tolist()

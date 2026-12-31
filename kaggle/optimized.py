@@ -54,7 +54,7 @@ def assignments(worker, table, plan=TEST):
     return mixes, schedules
 
 
-def pipeline(runtime, params, graphs):
+def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
     """Share shape-specific graphs across rules. Consume static outputs before reuse."""
     def stage(fn):
         if not graphs:
@@ -94,13 +94,13 @@ def pipeline(runtime, params, graphs):
         return stage(apply)
 
     drafts = {(d, obs): sample(d, obs) for d, obs in ((8, False), (8, True), (9, False), (12, False))}
-    rankings = {r: rank(r) for r in RULES}
-    subsets = {k: update(12, k) for k in range(1, B)}
-    whole = {p: update(level, B) for p, level in t.MEAN_LEVELS.items()}
+    rankings = {r: rank(r) for r in dict.fromkeys(r for r, _ in routes.values())}
+    subsets = {k: update(12, k) for k in range(1, batch)}
+    whole = {p: update(level, batch) for p, level in t.MEAN_LEVELS.items()}
     decode = stage(lambda z, unused=None: runtime.pick_tokens(runtime.decoder(z)))
 
     def run(initial, name):
-        rule, count = ROUTES.get(name, (None, None))
+        rule, count = routes.get(name, (None, None))
         depth = {"sample9": 9, "sample12": 12}.get(name, 8)
         codes, z, entropy = drafts[depth, rule in ("entropy", "gain", "tuned")](initial)
         scores = selected = None
@@ -116,17 +116,17 @@ def pipeline(runtime, params, graphs):
     return run
 
 
-def verify(runtime, run, params, worker):
-    eager = pipeline(runtime, params, False)
+def verify(runtime, run, params, worker, *, batch=B, routes=ROUTES, start=2250000):
+    eager = pipeline(runtime, params, False, batch=batch, routes=routes)
     previous = {}
     for offset in (0, 1, 0):
-        seed = 2250000+worker*2+offset
-        for name in ARMS:
+        seed = start+worker*2+offset
+        for name in (*t.EXPANDED_FIXED, *routes):
             torch.manual_seed(seed)
             with torch.autocast("cuda", dtype=torch.float16):
-                expected = eager(t.initial_codes(runtime), name)
+                expected = eager(t.initial_codes(runtime, batch), name)
             torch.manual_seed(seed)
-            actual = run(t.initial_codes(runtime), name)
+            actual = run(t.initial_codes(runtime, batch), name)
             for left, right in zip(expected, actual, strict=True):
                 if left is not right and not torch.equal(left, right):
                     raise RuntimeError(f"Graph mismatch {name} seed {seed}")
@@ -138,14 +138,15 @@ def verify(runtime, run, params, worker):
         raise RuntimeError("Mismatched preflight drafts")
 
 
-def measure(out, runtime, run, worker, plan, schedules):
+def measure(out, runtime, run, worker, plan, schedules, *, batch=B, routes=ROUTES):
     """Rows are indexed by seed, canonical policy and original draft position."""
     seeds = plan.seeds(worker)
     shape = (len(seeds), len(plan.policies))
     seconds = np.empty(shape)
-    tokens = np.empty((*shape, B, ts.LENGTH), dtype=np.int32)
-    scores = np.empty((len(seeds), len(RULES), B), np.float32)
-    indices = np.empty((*shape, B), np.int32)
+    rules = tuple(dict.fromkeys(r for r, _ in routes.values()))
+    tokens = np.empty((*shape, batch, ts.LENGTH), dtype=np.int32)
+    scores = np.empty((len(seeds), len(rules), batch), np.float32)
+    indices = np.empty((*shape, batch), np.int32)
     hashes, unique = [], {}
     start = time.perf_counter()
     for i, seed in enumerate(seeds):
@@ -156,16 +157,16 @@ def measure(out, runtime, run, worker, plan, schedules):
             torch.cuda.synchronize()
             before = time.perf_counter()
             name = schedules[label][seed] if label in schedules else label
-            ids, codes, values, selected = run(t.initial_codes(runtime), name)
+            ids, codes, values, selected = run(t.initial_codes(runtime, batch), name)
             rows = ids.tolist()
             texts = [runtime.decode(row).strip() for row in rows]
             seconds[i, j] = time.perf_counter()-before
             digests.add(t.draft_hash(codes))
             tokens[i, j] = rows
             indices[i, j] = [unique.setdefault(s, len(unique)) for s in texts]
-            if name in ROUTES:
-                rule, k = ROUTES[name]
-                r = RULES.index(rule)
+            if name in routes:
+                rule, k = routes[name]
+                r = rules.index(rule)
                 ranking = values.cpu().numpy()
                 if (not np.isfinite(ranking).all()
                         or selected.tolist() != np.argsort(-ranking, kind="stable")[:k].tolist()
@@ -173,7 +174,7 @@ def measure(out, runtime, run, worker, plan, schedules):
                     raise RuntimeError(f"Inconsistent selection {seed} {label}")
                 scores[i, r] = ranking
                 seen.add(r)
-        if len(digests) != 1 or len(seen) != len(RULES):
+        if len(digests) != 1 or len(seen) != len(rules):
             raise RuntimeError(f"Inconsistent draft or incomplete rankings {seed}")
         hashes.append(digests.pop())
         for label, schedule in schedules.items():
@@ -241,37 +242,42 @@ def describe(texts, indices, table, names):
     return results
 
 
-def analyze(table, worker):
+def analyze(table, worker, *, plan=TEST, controls=CONTROLS, counts=COUNTS, seed=2260000,
+            compare_to=None):
     """Conditional on calibration. Resample paired seed batches, including all policies."""
-    if (table.shape != (TEST.test, len(TEST.policies), 3) or not np.isfinite(table).all()
+    if (table.shape != (plan.test, len(plan.policies), 3) or not np.isfinite(table).all()
             or table.min() <= 0):
         raise ValueError("Incomplete or invalid test panel")
     n = len(table)
-    rng = np.random.default_rng(2260000+worker)
+    rng = np.random.default_rng(seed+worker)
     w = np.vstack([np.ones(n), rng.multinomial(n, np.full(n, 1/n), 10000)])/n
-    means = (w @ table.reshape(n, -1)).reshape(len(w), len(TEST.policies), 3)
-    menu = means[:, [TEST.policies.index(p) for p in CONTROLS]]
-    results = {}
+    means = (w @ table.reshape(n, -1)).reshape(len(w), len(plan.policies), 3)
+    menu = means[:, [plan.policies.index(p) for p in controls]]
+    results, advantages = {}, {}
 
     def interval(values):
         if not np.isfinite(values).all():
             return None
         return [float(values[0]), *np.quantile(values[1:], [.025, .975]).tolist()]
 
-    for k in COUNTS:
-        primary = means[:, TEST.policies.index(f"gain_{k}")]
-        schedule = means[:, TEST.policies.index(f"schedule_{k}")]
+    for k in counts:
+        primary = means[:, plan.policies.index(f"gain_{k}")]
+        schedule = means[:, plan.policies.index(f"schedule_{k}")]
         ratio = float(primary[0, 0]/schedule[0, 0])
         row = dict(time_ratio=ratio, passed=.98 <= ratio <= 1.02)
         for j, scorer in enumerate(SCORERS, 1):
             cost = fastest(menu[:, :, 0], menu[:, :, j], primary[:, j])
             loss = fastest(menu[:, :, j], menu[:, :, 0], primary[:, 0])
+            advantages[k, scorer] = loss-primary[:, j]
             effects = dict(margin_ms=interval(1000*(cost-primary[:, 0])),
                            gain_at_time=interval(loss-primary[:, j]),
                            gain_vs_executed=interval(schedule[:, j]-primary[:, j]))
             row[scorer] = effects
             row["passed"] &= all(v is not None and v[1] > 0 for v in effects.values())
         results[str(k)] = row
+    if compare_to is not None:
+        results["difference"] = {
+            s: interval(advantages[counts[0], s]-advantages[compare_to, s]) for s in SCORERS}
     return results
 
 

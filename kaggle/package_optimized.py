@@ -46,11 +46,12 @@ def rankings(worker):
     return stream.getvalue()
 
 
-def bundle():
+def bundle(*, extra=(), frozen=True):
     paths = [ROOT/f"kaggle/{m}.py" for m in
              "tinystories transfer transfer_timing gain adaptive refinement rescore".split()]
     paths.extend(ROOT/f"reproduction/{m}.py" for m in ("break_even", "main_table", "selection"))
     paths.append(ROOT/"runtime/LICENSE")
+    paths.extend(ROOT/path for path in extra)
     paths.extend(ROOT/f"runtime/config/eval/{m}.yaml" for m in ("tinystories", "lm1b-small"))
     for folder in ("models", "utils", "kernels", "evaluation", "tokenization"):
         paths.extend(sorted((ROOT/"runtime"/folder).glob("*.py")))
@@ -61,8 +62,9 @@ def bundle():
             if path.suffix == ".py":
                 compile(data, str(path), "exec")
             archive.writestr(zipfile.ZipInfo(path.relative_to(ROOT).as_posix()), data, zipfile.ZIP_DEFLATED)
-        for worker in (0, 1):
-            archive.writestr(zipfile.ZipInfo(f"kaggle/ranking{worker}.npz"), rankings(worker), zipfile.ZIP_DEFLATED)
+        if frozen:
+            for worker in (0, 1):
+                archive.writestr(zipfile.ZipInfo(f"kaggle/ranking{worker}.npz"), rankings(worker), zipfile.ZIP_DEFLATED)
     return stream.getvalue()
 
 
@@ -122,7 +124,7 @@ try:
         if manifest["worker"] != gpu or not manifest["graphs_verified"]:
             raise RuntimeError("Invalid worker or replay verification")
         reports.append(json.loads((path/"summary.json").read_bytes()))
-    passed = all(report["12"]["passed"] for report in reports)
+    passed = all(report[report.get("primary", "12")]["passed"] for report in reports)
     (folder/"screen.json").write_text(json.dumps({"joint_pass": passed, "results": reports}, indent=2))
     complete = True
 finally:
@@ -140,7 +142,7 @@ finally:
         if saved.testzip() is not None:
             raise RuntimeError("Damaged output archive")
     print("Download", archive)
-print("Joint 12/16 screen", "PASS pending audit" if passed else "HOLD")
+print("Joint screen", "PASS pending audit" if passed else "HOLD")
 print(json.dumps(reports, indent=2))'''
 
 METHOD = """## Locked comparison

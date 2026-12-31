@@ -35,6 +35,37 @@ check for a fixed policy with both lower mean loss and lower mean time.
 Each fit, calibration and measurement session is held fixed in this
 analysis. Intervals cover variation across batches within a session.
 
+## Offline analysis suite
+
+For all 15 archived analyses and checks, use a clean checkout with
+CPython 3.13.0 and the [two pinned dependencies](requirements.txt).
+
+```sh
+python -m pip install -r reproduction/requirements.txt
+python -I reproduction/check_tables.py
+```
+
+The suite stops on a failed command. It includes unfavorable results.
+It checks measurements, replays schedules and recomputes intervals.
+It does not regenerate passages, validate timings on new hardware,
+reconstruct reader votes or download articles for the XSum overlap
+screen. Those require the separate procedures below.
+
+## Matching diversity
+
+Run `python reproduction/diversity.py` to reconstruct the
+[TinyStories comparison](../TINYSTORIES.md#matching-tinystories-diversity-and-time).
+The companion `diversity.npz` contains 640 unsigned 16-bit counts per
+policy in the same test order as `budgets.npz`. Each count is the number
+of distinct triples among 1,248 within-passage triples. The bootstrap
+uses the original paired draws with seed 20261227. The solver enumerates
+single settings, pairs at a binding constraint and triples satisfying
+both constraints. `python -I tests/check_matched_diversity.py` compares
+its output to SciPy linear programming on the original panel, every
+hundredth resample and synthetic boundary cases. To rebuild the counts
+with the private raw generation archive and project dependencies, run
+`python -I tests/export_diversity.py results/tinystories/budgets-v1 new.npz`.
+
 ## Measurements and splits
 
 The CSV contains 12,000 unique (corpus, policy, seed) rows. Each

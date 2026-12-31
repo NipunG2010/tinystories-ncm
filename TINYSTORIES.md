@@ -113,6 +113,48 @@ schedule. The pooled interval widens to [0.176, 0.515]. Calibration chose
 the 7/9 mix in 85.49% and 64.41% of draws. The controls still lack subsets.
 Run `python reproduction/timing_sensitivity.py` with the public aggregates.
 
+### Matching TinyStories diversity and time
+
+**December 31, retrospective.** Does the FP32 advantage survive a
+requirement to preserve word variety? We used the same 640 held-out
+TinyStories batches as the [three-count comparison](#refinement-budget-results).
+For each batch, take the first 80 words of each passage and divide the
+number of unique word triples by 1,248 (16 × 78). Never form triples
+across passages. All 10,240 passages reached 80 words under every policy.
+The [exporter](tests/export_diversity.py) verified paired seeds, draft
+hashes, timings, GPT-2 losses and the original pooled Distinct-3 values.
+The new measure averages within-batch fractions, so schedule weights
+combine them linearly. The earlier pooled statistic counts a triple
+shared by two batches only once.
+
+Entropy at twelve reached 89.1648% mean batch Distinct-3 in 383.52 ms.
+The corresponding learned rule reached 89.1548% in 384.04 ms. We held
+the entropy time cap fixed across three comparisons. Both menus
+included the same seven whole-batch policies. Controls added random
+and entropy at 4, 8 and 12. The learned menu added predicted gain at
+those counts. We also tested the union of both menus. We allowed
+each menu to optimize its mixture on the test means separately per
+scorer. This estimates achievable tradeoffs in the recorded session.
+It gives no prospective policy or reader preference estimate.
+
+| Diversity requirement | GPT-2 gain (95%) | Pythia gain (95%) |
+|---|---:|---:|
+| None | +0.00390 [0.00107, 0.00674] | +0.00472 [0.00190, 0.00759] |
+| At least entropy at twelve | −0.00548 [−0.02191, 0.00506] | −0.00488 [−0.02145, 0.00587] |
+| Exactly entropy at twelve | −0.00548 | −0.00488 |
+
+Positive numbers mean lower learned loss in nats per token. In 10,000
+paired draws, recompute the reference budget, diversity and both optima.
+The time and diversity constraints permit solutions with up to three
+settings. Exact equality was infeasible for the learned menu in 961
+draws, so no interval is reported for that row. All draws supported the
+minimum. At either diversity target, adding learned selection to the
+entire control menu left its optimum unchanged at entropy with twelve
+passes. The stricter time cap alone preserved the advantage. Requiring
+lexical variety removed the evidence for it. Neither a causal explanation
+nor a reliable advantage for the reverse comparison follows from the data.
+See the [reproduction instructions](reproduction/README.md#matching-diversity).
+
 ### Predicting the refinement budget
 
 **December 31, 2026.** Which width gives the largest advantage over
@@ -224,6 +266,27 @@ evidence of an improvement. Report incremental fitting and calibration
 seconds F relative to the comparator. With a positive matched-loss
 time saving d seconds per batch, recovering F costs ceil(F/d) batches.
 If d is nonpositive there is no positive time saving to amortize.
+
+**Implementation status.** The [builder](kaggle/package_batch32.py)
+creates a separate upload for each session. Build both with
+`python kaggle/package_batch32.py --rotations 1` and exercise their
+embedded code with `python -I tests/check_batch32.py`. One rotation
+is the rehearsal setting. Choose a common number of test rotations
+from the earlier optimized run's measured costs before GPU execution.
+Each rotation has 132 batches when the prediction is 24 and 133 when
+two schedules are needed. Each session uses 128 FP32 fit batches and
+131 calibration batches per checkpoint. Generation for calibration
+and test uses FP16 autocast. One GPU processes each checkpoint.
+Session two swaps their assignments. In each session and worker,
+fit, calibration and test start at 3,300,000 plus 100,000 per preceding
+session, 10,000 per worker index and 0, 20,000 or 40,000 by phase.
+The preflight, permutation and bootstrap seeds are separate.
+The [CPU rehearsal](tests/check_batch32.py) passed on reduced models
+at widths 7 and 24, including shared schedules, all subset sizes and
+the paired comparison. No batch-32 hardware result is available.
+The summary's full setup cost includes fitting and the entire calibration
+panel. Use incremental costs when reporting amortization against a
+comparator that also requires calibration.
 
 ### Ranking controls for optimized execution
 
@@ -4154,7 +4217,28 @@ The original 0.235-point gain over the fixed mixture stayed positive
 under both screens. This sensitivity analysis cannot rule out reporting
 on the same event in different words, overlap with generator training
 data or factual errors. It reuses the original timings and fitted models.
-The planned subset-capable controls remain untested.
+The stronger timed comparison is pending.
+
+### XSum subset schedules
+
+The [extended driver](kaggle/xsum_subsets.py) keeps the original split,
+fitting shards, decoder and timing boundary. Four fixed depths and
+random and entropy at every width 1–15 give 34 controls. At each of 8
+and 12 selected rows, maximize mean calibration ROUGE-L over mixtures
+of at most two controls within the corresponding learned mean time.
+Lock assignments independently of test articles. Time the actual lookup,
+source transfer, encoding, cache and mask gathering, continuation,
+scatter, decoding and synchronization. Require identical routed tokens
+to the two underlying exits and exact replay of scheduled policies.
+Report per-device timing ratios and paired ROUGE-L intervals over the
+same 189 test batches per T4, resampling independently within device.
+These are new controls on a previously examined split.
+
+Use `python -I tests/check_xsum.py` for reduced-model checks, including
+all widths and both schedule branches. For a development rehearsal,
+first create shards with `python kaggle/xsum_timing.py DEV --dev`.
+Use `python kaggle/xsum_subsets.py DEV OUT0 0 --dev` and a separate
+OUT1 for worker 1. Keep CPU timings out of GPU comparisons.
 
 ### Compact selector replay
 

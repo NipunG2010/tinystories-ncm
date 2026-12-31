@@ -107,9 +107,13 @@ def entropy(runtime, logits):
 
 
 @torch.inference_mode()
-def generate(runtime, prefix, policy, *, predictor=None, rng=None):
-    """Run a fixed depth or continue eight drafts. Decode the assembled latent once."""
+def generate(runtime, prefix, policy, *, predictor=None, rng=None, count=None):
+    """Run a fixed depth or continue selected drafts. Decode the assembled latent once."""
     check_prefix(prefix)
+    if count is not None and (policy not in ROUTES or type(count) is not int or not 0 < count < BATCH):
+        raise ValueError("A subset count requires a routed policy and 1 to 15 rows")
+    if count is None:
+        count = BATCH//2
     selected = ranking = None
 
     def choose(z, logits):
@@ -120,7 +124,7 @@ def generate(runtime, prefix, policy, *, predictor=None, rng=None):
             ranking = entropy(runtime, logits)
             if policy == "gain":
                 ranking = predictor(z, ranking)
-        selected = ranking.argsort(descending=True, stable=True)[:BATCH//2]
+        selected = ranking.argsort(descending=True, stable=True)[:count]
         return selected
 
     if policy in DEPTHS:
