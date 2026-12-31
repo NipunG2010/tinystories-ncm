@@ -141,6 +141,63 @@ Dropping entropy need not reduce latency. Time actual feature collection.
 Run `python tests/calibrate_rankings.py` with both private worker folders
 under each of `gain-repeat-v1` and `budgets-v1` in `results/tinystories`.
 
+### Optimized allocation protocol
+
+**December 31, 2026. Prepared for a manual run.** The
+[two-T4 benchmark](kaggle/optimized.py) tests whether ranking survives
+faster inference. One T4 runs TinyStories, the other LM1B small. The unit
+is a batch of 16 unedited drafts. The two cards represent different
+checkpoints and cannot serve as independent replications of one model.
+The primary policy refines 12 rows with the original full predictor.
+Eight rows and the retuned full predictors are diagnostics.
+
+The 52 alternatives comprise direct decoding, four whole-batch mean
+passes at levels 9 through 12, sampling through 9 or 12, and random,
+entropy or latent-only ranking at each width from 1 through 15. The
+latent-only path skips entropy collection. Run all paths with FP16
+autocast and verify CUDA graph replay against eager autocast. Retain
+actual token IDs and rankings, including any rounding differences
+between subset widths. Compare first-eight-level hashes on every batch.
+Time from the root draw through text decoding, including dispatch,
+ranking, gathering and scattering. Exclude warmup, scoring and file I/O.
+
+| Split | TinyStories first seed | LM1B small first seed | Batches per card | Paths per batch |
+|---|---:|---:|---:|---:|
+| Calibration | 2200000 | 2210000 | 168 | 56 |
+| Test | 2220000 | 2230000 | 1044 | 58 |
+
+Use consecutive seeds and rotate the order one position per batch,
+reversing it on the second card. For each budget pick the lowest
+calibration GPT-2 loss attainable by mixing at most two alternatives
+within the selector's mean time. Round the expensive component to the
+nearest whole batch. Assign it by a shared random permutation seeded
+2240000 plus card index. Save both schedules before testing and execute
+them separately. Verify each scheduled output against its source path.
+
+Score actual stripped passages once per split in FP32. Average per-text
+loss per scored token, with GPT-2 capped at 128 tokens and Pythia-410M
+using its full context. Report coverage, p95 latency, word-triple
+diversity and adjacent repeats. With schedules held fixed, resample
+paired test batches 10,000 times per card (seed 2260000 plus card
+index). Recompute the optimal 52-control mixture for each scorer and
+resample, once minimizing loss at the selector's measured mean time and
+once minimizing time at its measured loss. This test-set frontier is a
+sensitivity analysis distinct from the deployed schedules.
+
+Require complete scoring, a selector/schedule mean time ratio in
+[0.98, 1.02] and strictly positive lower 95% percentile bounds for
+loss reduction versus the executed schedule, loss reduction at matched
+time and time saved at matched loss. Require all checks at 12/16 on
+both corpora and scorers. An infeasible frontier cannot pass. A failed
+replay, incomplete panel or timeout provides no positive evidence.
+Intervals describe one session conditional on the frozen calibration.
+
+Build with `python kaggle/package_optimized.py` from the private
+`gain-repeat-v1` training archives. Run `python tests/check_optimized.py`
+to rehearse the packaged notebook on CPU. The private notebook embeds
+the fitted matrices and downloads the pinned public checkpoints. Return
+`optimized-v1.zip` for audit before interpreting the screen.
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

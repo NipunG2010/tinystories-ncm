@@ -13,7 +13,9 @@ def training_seeds(worker, repeat=False):
 
 def features(z, entropy, *, compact=False):
     """Keep the first two moments in both fits, in the original archive order."""
-    blocks = [entropy[:, None], z.mean(1), z.square().mean(1)]
+    blocks = [z.mean(1), z.square().mean(1)]
+    if entropy is not None:
+        blocks.insert(0, entropy[:, None])
     if not compact:
         blocks.append(z.diff(dim=1).square().mean(1))
     return torch.cat(blocks, dim=1)
