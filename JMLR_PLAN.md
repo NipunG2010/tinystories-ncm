@@ -127,9 +127,9 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    selected latent-only ridge penalties 4 on TinyStories and 1 on LM1B
    small. Freeze these controls for fresh drafts. Keep the original
    selector primary and the separately tuned full fits exploratory.
-2. **Run the decisive two-T4 comparison.** Before launch lock seeds,
-   arm order, calibration, sample size, failure handling and decision
-   rules. Primary comparison at 12/16, diagnostic at 8/16, on TinyStories
+2. **Run the decisive two-T4 comparison.** The [protocol and notebook](TINYSTORIES.md#optimized-allocation-protocol)
+   are prepared for manual execution. Audit both workers before drawing
+   conclusions. Primary comparison at 12/16, diagnostic at 8/16, on TinyStories
    and LM1B small. Time FP16 autocast and verified graph replay wherever
    supported. Include full twelve-level sampling, whole-batch alternatives,
    random and entropy subsets at every width 1–15 and the calibrated
@@ -139,17 +139,21 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    Require positive lower bounds for both loss gains and time margins
    on both corpora and both scorers before claiming an optimized advantage.
    If this fails, report where scheduling wins. Keep FP32 evidence scoped.
-3. **Test a prediction out of sample.** Refit and recalibrate in independent
-   sessions. Predict the best count at batch 32 from calibration ranking
-   gains and the cost curve before evaluating fresh test batches. Report
-   between-session spread, within-session intervals and label amortization.
-4. **Check scope.** For XSum audit near-duplicates and repeat with
-   subset-capable schedules at 8 and 12, including source-cache movement.
+3. **Replicate at batch 32.** Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
+   with fresh fits, calibration and test data. Report between-session
+   spread, within-session intervals and label amortization.
+4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
+   picked 12/16 on both archived checkpoints, tying a fixed three-quarter
+   rule. Compare the frozen forecast with always choosing 24/32. Neither
+   the regrouped drafts nor past timings establish the best width at 32.
+5. **Check scope.** The [XSum overlap audit](TINYSTORIES.md#xsum-near-duplicate-audit)
+   retained a positive gain under both screens. Repeat with subset-capable
+   schedules at 8 and 12, including source-cache movement.
    For TinyStories compare reference-distribution statistics or loss at
    matched diversity. Defer further readers until oversight and consent
    records are verified. A new continuity claim needs isolated graded
    ratings against the strongest timed schedule.
-5. **Before submission.** Verify reader provenance, instructions, compensation
+6. **Before submission.** Verify reader provenance, instructions, compensation
    and oversight status. Inventory public reconstruction versus private
    artifacts, pin dependencies, verify related work and finalize disclosures.
    Keep negative studies and exploratory analyses identifiable.

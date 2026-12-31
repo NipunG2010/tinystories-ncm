@@ -113,6 +113,106 @@ schedule. The pooled interval widens to [0.176, 0.515]. Calibration chose
 the 7/9 mix in 85.49% and 64.41% of draws. The controls still lack subsets.
 Run `python reproduction/timing_sensitivity.py` with the public aggregates.
 
+### Predicting the refinement budget
+
+**December 31, 2026.** Which width gives the largest advantage over
+the competing schedules available at its own mean time? This objective
+differs from minimizing loss under one externally specified deadline.
+The [prediction rule](reproduction/predict_budget.py) uses GPT-2 for
+calibration. Each passage contributes its mean loss per scored token.
+
+For a batch of B drafts, let g be the direct loss minus the loss after a
+level-twelve mean pass. Sort by the frozen selector score, highest first,
+breaking ties by input order. Let m_j be the calibration mean of g at
+rank j. The predicted loss at width k is
+
+    L(k) = mean direct loss − (m_1 + ... + m_k) / B.
+
+This follows by summing the changes on the k selected rows and assigning
+zero change to skipped rows. It assumes the subset pass reproduces the
+full-pass branch on those rows. Precision and batch shape can violate
+this assumption. Use actual decoded text for all test losses.
+
+Let C(t) be the minimum calibration loss of a content-independent mixture
+of controls taking at most t on average. One probability constraint and
+one time limit suffice, so an optimum uses at most two controls. Measure
+the complete routed time T(k) separately at every width. Define
+
+    A(k) = C(T(k)) − L(k).
+    A(k+1) − A(k) = m_(k+1) / B − [C(T(k)) − C(T(k+1))].
+
+An extra row helps when its expected contribution exceeds the improvement
+the controls can buy with the change in time. GPU times can be irregular.
+Enumerate all widths, choose the largest A, and break ties toward the
+smaller width. Recommend using the selector only if this maximum is
+positive. Keep the best width for testing even after a negative forecast.
+
+**Retrospective check.** The [FP32 results](#refinement-budget-results)
+were already known. We used only the 80 calibration batches to forecast
+the three widths against 13 controls. We then recomputed C separately
+for each scorer on the 640 test batches using actual times and losses.
+These are test-frontier comparisons in nats per token. The earlier
+frozen-mixture comparison uses different weights.
+
+| Checkpoint | k/16 | Forecast GPT-2 | Test GPT-2 (95%) | Test Pythia (95%) |
+|---|---:|---:|---:|---:|
+| TinyStories | 4 | 0.00372 | 0.00341 [0.00094, 0.00581] | 0.00126 [−0.00124, 0.00367] |
+| TinyStories | 8 | 0.00020 | −0.00697 [−0.00967, −0.00428] | −0.00813 [−0.01087, −0.00543] |
+| TinyStories | 12 | 0.00474 | 0.00465 [0.00211, 0.00721] | 0.00544 [0.00294, 0.00802] |
+| LM1B small | 4 | 0.01019 | 0.00503 [0.00276, 0.00725] | 0.00590 [0.00347, 0.00828] |
+| LM1B small | 8 | 0.01128 | 0.00148 [−0.00144, 0.00432] | 0.00304 [−0.00006, 0.00604] |
+| LM1B small | 12 | 0.03209 | 0.01852 [0.01557, 0.02138] | 0.02224 [0.01914, 0.02533] |
+
+Both forecasts picked 12, the best observed width on both scorers.
+Always choosing three quarters would have done equally well. The rule
+missed the sign at TinyStories 8 and overstated every LM1B gain.
+In 10,000 paired calibration resamples, TinyStories chose 12 in 65.84%,
+4 in 29.27%, 8 in 2.88% and no selector in 2.01%. LM1B chose 12 in
+all draws. These frequencies condition on one fitted model per corpus.
+
+**Planning for 32.** We paired consecutive batches from the earlier
+[replication](#smaller-fit-results) and reranked their 32 rows together,
+giving 260 groups per corpus. The largest GPT-2 gain over *equal-count
+random* occurred at 18 on TinyStories and 19 on LM1B. At 24 the gains
+were 0.02907 and 0.02266. A schedule mixing only direct and mean12
+would match this ranked loss by refining 79.84% [79.46%, 80.21%] and
+80.24% [79.73%, 80.77%] of batches respectively. This ratio divides
+the captured gain by the positive full gain. A larger control menu
+can reach that loss sooner. No 32-row execution time enters this replay.
+
+#### Prospective batch 32 test
+
+Freeze the rule above before observing fresh results. Use two separate
+T4×2 sessions with new independent 4,096-pair fits and calibration sets
+per checkpoint and session. Swap checkpoint assignments in session two.
+Use the original full ridge penalties and the fixed latent penalties
+[below](#ranking-controls-for-optimized-execution). Use the optimized
+timing boundary, FP16 and verified graph replay. Measure all widths
+1–31 and 100 controls (seven whole-batch and 31 each for random,
+entropy and latent-only). Freeze seeds, batch counts and order in the
+run manifest before launch. Size the sessions from the optimized run.
+
+Before test generation, save the calibration hashes, rankings, paired
+gains, control means, times, all 31 predictions and mixtures, chosen
+width and use decision. Reject incomplete or infeasible panels. Execute
+the frozen comparison schedule for the predicted width and for 24,
+sharing the comparison when identical. Keep every actual routed width
+for a test-frontier check. Report exact best-width hits, forecast sign,
+loss regret (best observed A minus chosen A) and the difference in A
+versus always choosing 24. Report GPT-2 first and Pythia separately.
+These test maxima are noisy and can overstate regret.
+
+Use 10,000 paired batch resamples within each session, recomputing the
+frontier per draw. Show both sessions and their spread separately.
+Apply the [optimized gate](#optimized-allocation-protocol) at the locked
+width in each session. Claim an advantage for predicting the width over
+always using 24 only if the paired lower 95% bound on that difference
+is positive in every checkpoint, session and scorer. A tie gives no
+evidence of an improvement. Report incremental fitting and calibration
+seconds F relative to the comparator. With a positive matched-loss
+time saving d seconds per batch, recovering F costs ceil(F/d) batches.
+If d is nonpositive there is no positive time saving to amortize.
+
 ### Ranking controls for optimized execution
 
 **December 31, development only.** The [CPU calibration](tests/calibrate_rankings.py)
@@ -4008,6 +4108,41 @@ mean / median / p95 batch times were 908 / 909 / 914 ms and
 Peak allocated memory was 2.18 GiB per device. See the [full audit](results/tinystories/xsum-v1/analysis.json)
 for all seven timing distributions, mention rates and lexical checks,
 and the [CPU reproduction](reproduction/README.md#xsum-summarization).
+
+### XSum near-duplicate audit
+
+**December 31, post hoc.** We checked the 11,168 articles assigned to
+development, fitting, calibration or test against one another. The
+[audit](tests/check_xsum_overlap.py) verified the published split hashes.
+It compares the decoded 512-position source visible to the generator
+and, separately, the reference summary. Normalize with Unicode NFKC
+and case folding, then extract runs of letters and numbers. Use sets
+of consecutive five-word sequences for sources and three-word sequences
+for references, taking the entire sequence for shorter texts. Compute
+the exact Jaccard similarity (intersection size divided by union size).
+Flag a pair when either similarity reaches the threshold.
+
+| Threshold | Source pairs | Reference pairs | Test articles linked to earlier splits | All flagged test articles | Test batches retained |
+|---|---:|---:|---:|---:|---:|
+| 0.50 | 2 | 4 | 2 | 6 | 372/378 |
+| 0.30 | 6 | 46 | 22 | 44 | 336/378 |
+
+Pair counts include within-split matches and can overlap across fields.
+Remove every test batch containing a flagged article, including both
+ends of within-test matches. Preserve the original selector, calibrated
+mixtures and equal weight per device. Resample retained batches in
+pairs across policies 10,000 times independently within each device.
+
+| Threshold | ROUGE-L gain over random (95%) | Over entropy | Over fixed mixture |
+|---|---:|---:|---:|
+| 0.50 | 0.2154 [0.1224, 0.3090] | 0.4133 [0.3163, 0.5126] | 0.2309 [0.1684, 0.2931] |
+| 0.30 | 0.1990 [0.0984, 0.2982] | 0.4023 [0.2980, 0.5055] | 0.2196 [0.1517, 0.2861] |
+
+The original 0.235-point gain over the fixed mixture stayed positive
+under both screens. This sensitivity analysis cannot rule out reporting
+on the same event in different words, overlap with generator training
+data or factual errors. It reuses the original timings and fitted models.
+The planned subset-capable controls remain untested.
 
 ### Compact selector replay
 

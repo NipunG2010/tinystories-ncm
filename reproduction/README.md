@@ -208,6 +208,12 @@ any mismatches with the full-batch branches.
 
 ## XSum summarization
 
+For the [near-duplicate audit](../TINYSTORIES.md#xsum-near-duplicate-audit)
+run `python -I tests/check_xsum_overlap.py` with the project dependencies
+and SciPy (tested with 1.18.1). It uses the pinned public dataset, GPT-2
+tokenizer, split manifest and batch archive. No generator is loaded.
+The paired bootstrap uses seeds 2026123110 and 2026123111.
+
 Run `python reproduction/xsum_table.py --check` with NumPy. The
 [measurements](xsum.npz) contain seven timed policies and five replays.
 Each array has two devices, 217 batches and nine batch means, in order
@@ -307,6 +313,27 @@ mean time. Report marginal percentile intervals conditional on the
 session and trained selectors. This retrospective comparison reuses
 test outcomes to estimate the boundary. It does not replace the main
 test with frozen calibration weights.
+
+## Predicting the refinement budget
+
+Run `python reproduction/predict_budget.py` and
+`python -I tests/check_forecast.py` with NumPy. The [study record](../TINYSTORIES.md#predicting-the-refinement-budget)
+separates the FP32 backtest, regrouped drafts and future hardware test.
+The code verifies digests for `budgets.npz`, `selection.npz` and
+[forecast.npz](forecast.npz). The last contains two arrays per corpus.
+`ordered` is 80 × 16 direct-minus-mean12 GPT-2 loss differences from
+budget calibration in predicted order. `pooled` is 260 × 32 row indices
+sorted by original predictor scores across consecutive replication
+batches. It preserves every within-batch rank. No text is included.
+
+The test bootstrap uses the original three-budget seeds. Calibration
+resamples use 2026123102 plus device index and recompute both curves.
+The separate regrouping resamples pairs of batches using 2026123100
+plus device index. Each calculation uses 10,000 draws. Rebuild the
+companion with `python tests/export_forecast.py ROOT new-forecast.npz`
+using extracted `budgets-v1` and `gain-repeat-v1` worker folders under
+ROOT. The exporter checks calibration means, row alignment, draft
+hashes and rank agreement with the public data.
 
 ## Difficulty and improvement
 
