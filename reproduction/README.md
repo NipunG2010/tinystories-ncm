@@ -328,6 +328,10 @@ batches. It preserves every within-batch rank. No text is included.
 
 The test bootstrap uses the original three-budget seeds. Calibration
 resamples use 2026123102 plus device index and recompute both curves.
+For the width comparison, each calibration draw picks a count even if
+it recommends against selection. Look up the chosen count's advantage
+on the unchanged test panel, then average and subtract the advantage
+of twelve. Each count faces its own matched-time control mixture.
 The separate regrouping resamples pairs of batches using 2026123100
 plus device index. Each calculation uses 10,000 draws. Rebuild the
 companion with `python tests/export_forecast.py ROOT new-forecast.npz`

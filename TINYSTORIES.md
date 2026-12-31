@@ -170,6 +170,18 @@ In 10,000 paired calibration resamples, TinyStories chose 12 in 65.84%,
 4 in 29.27%, 8 in 2.88% and no selector in 2.01%. LM1B chose 12 in
 all draws. These frequencies condition on one fitted model per corpus.
 
+**Cost of choosing the width.** We held the 640 test batches fixed
+and looked up each resample's best forecast width, including the
+2.01% of TinyStories draws that advised against using the selector.
+This isolates the width decision. Each width competes with its own
+matched-time frontier. On TinyStories the mean advantage fell from
+0.004654 to 0.003941 nats per token under GPT-2 and from 0.005436 to
+0.003783 under Pythia compared with always selecting twelve.
+The width lost to its frontier in 2.93% of draws under both scorers.
+On LM1B small all draws tied the fixed rule. These are conditional
+replays of one session per checkpoint. They give no evidence yet
+that tuning the width improves on three quarters.
+
 **Planning for 32.** We paired consecutive batches from the earlier
 [replication](#smaller-fit-results) and reranked their 32 rows together,
 giving 260 groups per corpus. The largest GPT-2 gain over *equal-count

@@ -68,8 +68,8 @@ def stability(ordered, cal, times, prediction, seed):
     # Independent check of the single-policy and mixture optimization.
     np.testing.assert_allclose(delta[0], [prediction["curve"][k]["advantage"] for k in widths],
                                atol=1e-10, rtol=0)
-    winners = np.where(delta[1:].max(1) > 0, np.asarray(widths)[delta[1:].argmax(1)], 0)
-    return {k: float(np.mean(winners == k)) for k in [0, *widths]}
+    best = np.asarray(widths)[delta[1:].argmax(1)]
+    return best, delta[1:].max(1) > 0
 
 
 def backtest(data, task, ordered, worker):
@@ -79,7 +79,9 @@ def backtest(data, task, ordered, worker):
     times = {k: table[f"gain12_{k}"][:b.CAL, 0] for k in b.COUNTS}
     prediction = forecast(ordered, cal, times)
     print(task, "predicted", prediction["best"], "use selector", prediction["use_selector"])
-    print("calibration frequencies", stability(ordered, cal, times, prediction, 2026123102+worker))
+    widths, use = stability(ordered, cal, times, prediction, 2026123102+worker)
+    choices = np.where(use, widths, 0)
+    print("calibration frequencies", {k: float(np.mean(choices == k)) for k in [0, *times]})
     draws = weights(np.random.default_rng(20261227 + worker), b.TEST)
     means = {p: draws @ v[b.CAL:] for p, v in table.items()}
     menu = np.stack([means[p] for p in b.CONTROLS], axis=1)
@@ -97,6 +99,12 @@ def backtest(data, task, ordered, worker):
         winner = max(actual, key=lambda k: actual[k][0])
         regret = actual[winner][0] - actual[prediction["best"]][0]
         print(scorer, "observed best", winner, "regret", f"{regret:.5f}")
+        # Isolate width choice. Hold the test panel fixed, including when
+        # the calibration rule would decline to use the selector.
+        selected = np.array([actual[k][0] for k in widths])
+        print(scorer, "mean advantage after recalibration", f"{selected.mean():.6f}",
+              "minus fixed 12", f"{selected.mean()-actual[12][0]:+.6f}",
+              "negative advantage", f"{np.mean(selected < 0):.2%}")
 
 
 def regroup(task, selection, order, worker):

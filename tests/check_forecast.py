@@ -38,6 +38,20 @@ class Forecast(unittest.TestCase):
         self.menu["latent_3"][:] = [1., 2.9]
         self.assertFalse(self.predict()["use_selector"])
 
+    def test_recalibration_keeps_width_separate_from_use_decision(self):
+        ordered = p.ordered_gains(self.gains, self.scores)
+        times = {k: self.times[k] for k in (7, 31)}
+        menu = {k: self.menu[k] for k in ("direct", "mean12", "latent_3")}
+        for expected_k, expected_use in ((7, True), (31, False)):
+            if not expected_use:
+                # A dominant control makes every width unattractive. Its
+                # constant frontier now favors the widest selector.
+                menu["latent_3"][:] = [1., 2.9]
+            prediction = p.forecast(ordered, menu, times)
+            best, use = p.stability(ordered, menu, times, prediction, 19)
+            np.testing.assert_array_equal(best, np.full(10000, expected_k))
+            np.testing.assert_array_equal(use, np.full(10000, expected_use))
+
     def test_nonmonotone_times(self):
         self.times[21][:] = 1.
         self.assertEqual(self.predict()["best"], 21)

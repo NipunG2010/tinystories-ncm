@@ -144,7 +144,9 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    spread, within-session intervals and label amortization.
 4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
    picked 12/16 on both archived checkpoints, tying a fixed three-quarter
-   rule. Compare the frozen forecast with always choosing 24/32. Neither
+   rule. Resampling calibration reduced the average advantage on
+   TinyStories and left it unchanged on LM1B small. Keep 24/32 as
+   the default comparison for the frozen forecast. Neither
    the regrouped drafts nor past timings establish the best width at 32.
 5. **Check scope.** The [XSum overlap audit](TINYSTORIES.md#xsum-near-duplicate-audit)
    retained a positive gain under both screens. Repeat with subset-capable
