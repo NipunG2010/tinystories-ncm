@@ -95,6 +95,13 @@ Qwen-training experiment are outside this six-row table.
 
 ## Refinement budgets
 
+Run `python reproduction/timing_sensitivity.py` to reproduce the
+[post hoc timing checks](../TINYSTORIES.md#timing-sensitivity-after-review).
+The script checks both archive hashes. Each expanded mixture can use
+test means to match learned loss separately for each scorer. XSum instead
+resamples the calibration and test splits independently within each T4
+and uses calibration alone to choose the whole-batch schedule.
+
 Run `python reproduction/budget_table.py --check` with NumPy to
 reproduce the [three-budget results](../TINYSTORIES.md#refinement-budget-results).
 The [numeric inputs](budgets.npz) contain 32 arrays, one per checkpoint

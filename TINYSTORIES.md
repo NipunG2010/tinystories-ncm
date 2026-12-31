@@ -10,7 +10,7 @@ here, so neither system retries, reranks, or sees a reference story.
 
 **December 30, 2026.** Prepared a two-T4 [notebook builder](kaggle/package_identity.py)
 for the [paired decoder study](JMLR_PLAN.md#paired-decoder-adaptation).
-No training results yet. The [runner](kaggle/identity.py) updates only
+The [runner](kaggle/identity.py) updates only
 the token decoder. Both trained copies minimize token cross-entropy.
 One also minimizes four times the negative log probability of the
 correct token conditional on its name or pronoun group, summed over
@@ -27,6 +27,119 @@ The training deadline is 9 h 45 min from setup, with a worker time limit
 of 11 h 30 min including evaluation. Keep `identity-v1.zip` for audit.
 It contains the fitted weights, histories, controlled outputs, free
 passages, timing records and per-replica estimates.
+
+### Paired decoder results
+
+**December 31 audit. Keep frozen nine.** On the same 1,024 validation
+openings, each pair required every tracked name in the correct order
+in both the original and renamed versions. The two fits used independent
+sampling draws. The primary endpoint used six encoded and three sampled
+levels, two edits and cleanup. Intervals resample source pairs 10,000
+times within each fit. Differences are percentage points.
+
+| T4 | Frozen | Ordinary | Extra loss | Extra minus ordinary (95%) | Extra minus frozen (95%) |
+|---|---:|---:|---:|---:|---:|
+| 0 | 842 | 830 | 833 | +0.29 [−0.39, 1.07] | −0.88 [−2.34, 0.59] |
+| 1 | 849 | 847 | 849 | +0.20 [−0.49, 0.88] | 0.00 [−1.46, 1.56] |
+
+Extra loss won 9 and lost 6 discordant pairs against ordinary training
+on T4 0 and won 7 and lost 5 on T4 1. Neither interval excludes zero.
+The first fit fell below frozen, failing the advance rule. No new
+blinded comparison of this candidate is planned.
+
+**Where the lead disappeared.** Before editing, ordinary training
+already beat frozen on both cards. At six encoded levels, editing
+and cleanup rescued 148 and 110 frozen pairs and lost 11 and 10.
+With extra loss they rescued 100 and 89 and lost 9 and 9. These
+counts describe different pools of errors. They cannot isolate the
+editor from cleanup or establish a change in narrative continuity.
+
+| Encoded levels | T4 | Names raw | Names final | Pronouns raw | Pronouns final |
+|---|---:|---|---|---|---|
+| 5 | 0 | 451/465/459 | 516/531/523 | 363/371/372 | 395/400/400 |
+| 5 | 1 | 440/465/463 | 524/529/531 | 355/350/353 | 373/369/372 |
+| 6 | 0 | 705/744/742 | 842/830/833 | 662/665/673 | 718/718/724 |
+| 6 | 1 | 749/777/769 | 849/847/849 | 676/703/699 | 724/732/732 |
+| 7 | 0 | 814/834/836 | 929/915/916 | 825/842/843 | 868/872/872 |
+| 7 | 1 | 804/837/836 | 913/920/917 | 832/839/832 | 872/870/873 |
+
+Each triple lists frozen, ordinary and extra loss. Pronoun counts
+use 1,023 pairs. Of 57,765 and 56,106 attempted updates, 16 and 14
+were skipped. The fits ran for 34,121 and 34,122 seconds. Both
+histories report the same split digest and 2,581,548 training windows.
+
+**Free generation.** Each system produced 4,096 attempts per T4,
+32,768 overall. The extra-loss arm reached 10,093 and 9,841 words/s,
+4.297× [4.242, 4.359] and 4.183× [4.126, 4.247] cached GPT-Neo.
+Frozen reached 10,111 and 9,845 words/s. Extra-loss GPT-2 perplexity
+was 14.900 and 14.924 versus frozen 14.913 and 14.915. Across the two
+fits the worst 95% bounds versus frozen were 1.00412 for the perplexity
+ratio, −0.00144 for block Distinct-3 difference and +0.000114 for the
+space-repeat rate difference. Minimum scoring coverage was 4,094/4,096.
+All engineering checks passed using 10,000 resamples of 16 timing blocks.
+
+Run `python tests/analyze_identity.py PATH/identity-v1.zip` on the private
+archive (SHA-256 `b2546c014dd0d030f61f01ae6f63c719e9f3698867834052c8a46cda139aaf9c`).
+The [audit](tests/analyze_identity.py) regenerates the validation panel,
+decodes saved outputs, checks the study source and recorded configuration,
+and recomputes the decision from timings, passages and logged GPT-2 losses.
+It does not rerun training or neural scoring. One secondary bootstrap
+endpoint differed locally, 4.01 versus 4.11 points for the upper bound on
+raw pronouns versus frozen on T4 1 at six levels. Counts, primary intervals
+and all decisions reproduced.
+
+### Timing sensitivity after review
+
+**December 31, exploratory.** We revisited the [three-budget experiment](#refinement-budget-results)
+with the 13 original controls. For each scorer, find the minimum mean time
+at which any mixture matches or improves learned loss, then subtract learned
+time. This allows the competing mixture to use test means. It is a sensitivity
+analysis, separate from the frozen calibration test. Positive margins favor
+learning. Refit the frontier in 10,000 paired resamples of 640 test batches.
+
+| Checkpoint | Selected | GPT-2 margin, ms (95%) | Pythia margin, ms (95%) |
+|---|---:|---:|---:|
+| TinyStories | 4 | 0.74 [0.20, 1.26] | 0.27 [−0.27, 0.79] |
+| TinyStories | 8 | −1.51 [−2.09, −0.92] | −1.74 [−2.33, −1.16] |
+| TinyStories | 12 | 1.46 [0.67, 2.23] | 1.63 [0.89, 2.38] |
+| LM1B small | 4 | 1.87 [1.03, 2.71] | 2.04 [1.19, 2.88] |
+| LM1B small | 8 | 0.55 [−0.53, 1.61] | 1.05 [−0.02, 2.10] |
+| LM1B small | 12 | 8.58 [7.30, 9.81] | 9.52 [8.27, 10.73] |
+
+For [XSum](#xsum-results), resampling the 28 calibration batches separately
+from the 189 test batches on each T4 gives ROUGE-L gains of 0.167
+[0.071, 0.311] and 0.304 [0.216, 0.840] points over the refitted whole-batch
+schedule. The pooled interval widens to [0.176, 0.515]. Calibration chose
+the 7/9 mix in 85.49% and 64.41% of draws. The controls still lack subsets.
+Run `python reproduction/timing_sensitivity.py` with the public aggregates.
+
+### Ranking controls for optimized execution
+
+**December 31, development only.** The [CPU calibration](tests/calibrate_rankings.py)
+recovered both original fits from 4,096 pairs per checkpoint and used
+only the first 80 budget batches per device for selection. It verified
+the draft hashes against training, branch alignment and original fit
+coefficients. For each batch choose the top 12 predictions, breaking
+ties by row order. Minimize mean GPT-2 passage loss in paired branch
+replay. No timing or fresh test evidence enters these numbers.
+
+| Ranking | TinyStories | LM1B small |
+|---|---:|---:|
+| Raw entropy | 3.321541 | 5.814413 |
+| Entropy, 8 training quantile bins | 3.324689 | 5.807138 |
+| Entropy, 32 training quantile bins | 3.323188 | 5.803551 |
+| Selected latent only | 3.313894 | 5.781920 |
+| Original full ridge | 3.315306 | 5.780925 |
+| Selected full ridge | 3.314474 | 5.779792 |
+
+Each bin predicts its training mean gain. We tried latent penalties
+0.25, 1 and 4 alone and crossed with entropy penalties 0.001, 0.1 and 1.
+Freeze latent-only penalties 4 and 1 in checkpoint order for the timed
+control. Keep the original selector primary. Include the best full fits
+(latent, entropy) of (1, 1) and (4, 0.1) as exploratory alternatives.
+Dropping entropy need not reduce latency. Time actual feature collection.
+Run `python tests/calibrate_rankings.py` with both private worker folders
+under each of `gain-repeat-v1` and `budgets-v1` in `results/tinystories`.
 
 ### Character retention diagnostic
 

@@ -30,7 +30,7 @@ def fit(x, direct, refined, *, latent_penalty=1.):
     return fit_targets(x, loss(direct) - loss(refined), latent_penalty=latent_penalty)
 
 
-def fit_targets(x, y, *, latent_penalty=1.):
+def fit_targets(x, y, *, latent_penalty=1., entropy_penalty=.001):
     """Fit the same selector to a signed benefit for each training draft."""
     if y.shape != (len(x),) or not np.isfinite(x).all():
         raise ValueError("Invalid training features or target shape")
@@ -40,11 +40,11 @@ def fit_targets(x, y, *, latent_penalty=1.):
     x, y = x[keep].astype(np.float64), y[keep]
     mean, scale = x.mean(0), x.std(0).clip(min=1e-6)
     x = (x-mean)/scale
-    # Keep entropy lightly regularized relative to the correlated latent features.
-    if not np.isfinite(latent_penalty) or latent_penalty <= 0:
-        raise ValueError("Expected a positive finite latent penalty")
+    for value in (latent_penalty, entropy_penalty):
+        if not np.isfinite(value) or value <= 0:
+            raise ValueError("Expected positive finite penalties")
     penalty = np.full(x.shape[1], latent_penalty, dtype=np.float64)
-    penalty[0] = .001
+    penalty[0] = entropy_penalty
     coef = np.linalg.solve(x.T @ x + len(x)*np.diag(penalty), x.T @ (y-y.mean()))
     return np.stack((mean, scale, coef)).astype(np.float32)
 

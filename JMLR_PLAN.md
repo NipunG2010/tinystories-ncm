@@ -1,6 +1,6 @@
 # Extending Next-Concept Models for Efficient Text Generation
 
-Research plan, December 30, 2026. These are proposed experiments and
+Research plan, December 31, 2026. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -24,11 +24,12 @@ completed work and may narrow the paper's claim.
 
 ## Claim to test
 
-Which computations in a next-concept model can we shorten, replace or
-allocate selectively, and what do the changes cost in text quality?
-The paper follows the hierarchy from code selection to token decoding.
-A separate training study asks what it costs to fit larger generators
-with the same codec.
+When does ranking drafts lower external scorer loss relative to the
+best measured schedule at the same mean generation time? The strongest
+existing evidence is for 12/16 under FP32 eager execution. The joint
+three-budget test failed. The [retrospective margins](TINYSTORIES.md#timing-sensitivity-after-review)
+are small enough for changes in precision or batch width to reverse
+the answer. Keep execution, editing and training as separate studies.
 
 **Execution and early exit.** [Graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput by 19.2% while preserving the measured outputs.
@@ -116,6 +117,45 @@ architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ### Next experiments
 
+**December 31 priorities.** Keep the frozen revised nine-level system
+after the [paired decoder audit](TINYSTORIES.md#paired-decoder-results).
+Pause additional decoder fits and judge packets. The 3.5× throughput
+target belongs to the systems comparison. It provides no timing
+evidence for the unedited selector. Preserve existing notebook protocols.
+
+1. **CPU calibration completed December 31.** The [15-rule replay](TINYSTORIES.md#ranking-controls-for-optimized-execution)
+   selected latent-only ridge penalties 4 on TinyStories and 1 on LM1B
+   small. Freeze these controls for fresh drafts. Keep the original
+   selector primary and the separately tuned full fits exploratory.
+2. **Run the decisive two-T4 comparison.** Before launch lock seeds,
+   arm order, calibration, sample size, failure handling and decision
+   rules. Primary comparison at 12/16, diagnostic at 8/16, on TinyStories
+   and LM1B small. Time FP16 autocast and verified graph replay wherever
+   supported. Include full twelve-level sampling, whole-batch alternatives,
+   random and entropy subsets at every width 1–15 and the calibrated
+   cheap rule. Time all routing and execute the selected schedules.
+   Retain actual output differences. Report loss against elapsed time,
+   paired intervals, coverage, repetition, diversity and p95 latency.
+   Require positive lower bounds for both loss gains and time margins
+   on both corpora and both scorers before claiming an optimized advantage.
+   If this fails, report where scheduling wins. Keep FP32 evidence scoped.
+3. **Test a prediction out of sample.** Refit and recalibrate in independent
+   sessions. Predict the best count at batch 32 from calibration ranking
+   gains and the cost curve before evaluating fresh test batches. Report
+   between-session spread, within-session intervals and label amortization.
+4. **Check scope.** For XSum audit near-duplicates and repeat with
+   subset-capable schedules at 8 and 12, including source-cache movement.
+   For TinyStories compare reference-distribution statistics or loss at
+   matched diversity. Defer further readers until oversight and consent
+   records are verified. A new continuity claim needs isolated graded
+   ratings against the strongest timed schedule.
+5. **Before submission.** Verify reader provenance, instructions, compensation
+   and oversight status. Inventory public reconstruction versus private
+   artifacts, pin dependencies, verify related work and finalize disclosures.
+   Keep negative studies and exploratory analyses identifiable.
+
+### Separate systems and training work
+
 Can an NCM decide when to spend more computation and still deliver
 coherent text at least 3.5 times as fast as cached GPT-Neo? Separate
 the cost of the hierarchy from editing, runtime optimizations and the
@@ -139,7 +179,7 @@ pair counts. Even a pass on every automatic measure leaves reader
 quality open. Do not infer an architecture advantage from differently
 trained checkpoints.
 
-**Compute allocation.** Budget 45 minutes on two T4s for the six systems.
+**Original compute allocation.** The six-system comparison is complete.
 Use one v5e-8 session at a time, up to 11¼ hours for Six Step and
 8¼ hours for [Dual Exit](TINYSTORIES.md#two-exits-from-a-shared-prefix).
 These are runtime caps. Recheck free quota before the second job.
@@ -326,9 +366,15 @@ Report uncertainty even when the point estimates qualify. Two fits on
 the same stories do not double the effective test size. These checks
 cannot establish a gain in narrative continuity.
 
+**December 31 decision.** [Hold](TINYSTORIES.md#paired-decoder-results).
+The candidate gained 3 and 2 pairs over ordinary fitting, with both
+intervals spanning zero. Against frozen it lost 9 pairs and tied.
+No further evaluation of these weights is scheduled.
+
 ### Completed work and submission
 
-The remaining submission work is the manuscript and supporting materials.
+The remaining milestone covers the revised manuscript, evidence checks
+and supporting materials. The new research priorities above precede submission.
 Keep the reader result separate from the budget experiment. The
 [weighted student](TINYSTORIES.md#repeat-weighted-distillation-results)
 failed its repeat criterion and will stay out of the main comparison.
