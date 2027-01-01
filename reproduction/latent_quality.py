@@ -14,6 +14,7 @@ from main_table import mixture
 ROOT = Path(__file__).resolve().parent
 FIELDS = ("seconds", "GPT-2 loss", "Pythia loss", "Distinct-3 (%)", "repeat incidence (%)", "words")
 SELECTOR = "latent_12"
+WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
 
 
 def metrics(texts, ids):
@@ -22,7 +23,7 @@ def metrics(texts, ids):
         triples = set()
         total = affected = length = 0
         for i in group:
-            words = re.findall(r"[a-z]+(?:'[a-z]+)?",texts[i].lower())
+            words = WORD.findall(texts[i].lower())
             total += max(0,len(words)-2)
             triples.update(zip(words,words[1:],words[2:]))
             affected += any(a==b for a,b in zip(words,words[1:]))
@@ -31,6 +32,35 @@ def metrics(texts, ids):
             raise ValueError("Invalid batch")
         rows.append((len(triples),total,affected,length))
     return np.asarray(rows,dtype=np.int32)
+
+
+def repeat_positions(text):
+    """One-based endpoints of equal word pairs, including overlapping hits."""
+    text = text.lower()
+    words = list(WORD.finditer(text))
+    hits, spaces = [], []
+    for end, (left, right) in enumerate(zip(words, words[1:]), 2):
+        if left[0] == right[0]:
+            hits.append(end)
+            if re.fullmatch(r"[ \t]+", text[left.end():right.start()]):
+                spaces.append(end)
+    return len(words), hits, spaces
+
+
+def paired_counts(texts, selected, baseline):
+    """Use both complete word counts to set one cap per paired draft."""
+    if selected.shape != baseline.shape or selected.shape[1] != 16:
+        raise ValueError("Invalid pair panel")
+    result = np.zeros((len(selected), 2, 4), dtype=np.int32)
+    for b, (sel, alt) in enumerate(zip(selected, baseline, strict=True)):
+        for i, j in zip(sel, alt, strict=True):
+            pair = repeat_positions(texts[i]), repeat_positions(texts[j])
+            cap = min(pair[0][0], pair[1][0])
+            for side, (_, hits, spaces) in enumerate(pair):
+                n = sum(end <= cap for end in hits)
+                result[b,side] += (n > 0 and hits[0] <= 5, n > 0,
+                                   any(end <= cap for end in spaces), n)
+    return result
 
 
 def build(path, archive, output):
@@ -47,8 +77,11 @@ def build(path, archive, output):
                 np.testing.assert_array_equal(data["policies"],archive["names"])
                 ids = data["indices"]
             mix = calibrate(archive,w)
+            columns = {p:ids[:,archive["names"].tolist().index(p)] for p in (SELECTOR,*mix)}
             for p in (SELECTOR,*mix):
-                result[f"{w}/{p}"] = metrics(texts,ids[:,archive["names"].tolist().index(p)])
+                result[f"{w}/{p}"] = metrics(texts,columns[p])
+            for p in mix:
+                result[f"paired/{w}/{p}"] = paired_counts(texts,columns[SELECTOR],columns[p])
     np.savez_compressed(output,**result)
     output.with_suffix(".sha256").write_text(hashlib.sha256(output.read_bytes()).hexdigest()+"  "+output.name+"\n")
 
@@ -78,6 +111,19 @@ def evaluate(archive, counts, w):
     selected = values(SELECTOR)
     control = sum(weight*values(p) for p,weight in mix.items())
     diff = selected-control
+    paired = np.zeros((len(diff), 2, 4))
+    for p, weight in mix.items():
+        raw = counts[f"paired/{w}/{p}"]
+        if raw.shape != paired.shape or raw.dtype != np.int32 or np.any(raw < 0):
+            raise ValueError("Invalid matched counts")
+        early, affected, space, pairs = np.moveaxis(raw, -1, 0)
+        full = np.column_stack([counts[f"{w}/{arm}"][:,2] for arm in (SELECTOR,p)])
+        if (np.any(early > affected) or np.any(space > affected) or np.any(affected > full)
+                or np.any(pairs < affected) or np.any((pairs > 0) != (affected > 0))):
+            raise ValueError("Inconsistent matched counts")
+        paired += weight*raw
+    early, affected, space, pairs = (100*(paired[:,0]-paired[:,1])/16).T
+    diff = np.column_stack((diff, affected, early, affected-early, diff[:,4]-affected, space, pairs))
     n = len(diff)
     rng = np.random.default_rng(2260000+w)
     draws = np.vstack([rng.multinomial(n,np.full(n,1/n),500)@diff/n for _ in range(20)])
@@ -86,6 +132,10 @@ def evaluate(archive, counts, w):
     for j,label in enumerate(FIELDS):
         print(label, *(f"{v:.6f}" for v in (selected[:,j].mean(),control[:,j].mean(),
               diff[:,j].mean(),*np.quantile(draws[:,j],[.025,.975]))))
+    for j,label in enumerate(("matched incidence", "first by word five", "first later in matched span",
+                              "first beyond matched span", "matched space/tab incidence",
+                              "matched pairs per 100 passages"), len(FIELDS)):
+        print(label, *(f"{v:.6f}" for v in (diff[:,j].mean(),*np.quantile(draws[:,j],[.025,.975]))))
 
 
 def checked(path):

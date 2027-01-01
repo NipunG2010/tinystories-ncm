@@ -546,6 +546,35 @@ and repeated words affected more passages despite improved loss.
 These checks neither test human preference nor establish equivalence.
 [Reproduce the replay](reproduction/latent_quality.py).
 
+#### Does passage length explain the repeat difference?
+
+For each draft, compare the latent output separately with each component
+of the frozen mixture. Truncate both word lists to the shorter length
+before counting, then average with the same calibration weights.
+No draft drops out. The cap depends on both outputs, so this is a
+descriptive check. It does not simulate stopping generation early.
+
+| Change in affected passages, percentage points | TinyStories | LM1B small |
+|---|---:|---:|
+| Equal word counts, original definition | −0.737 [−1.028, −0.450] | +0.424 [+0.009, +0.840] |
+| First repeat by word five | −0.078 [−0.142, −0.018] | +0.479 [+0.127, +0.832] |
+| First repeat later within matched words | −0.659 [−0.951, −0.372] | −0.055 [−0.321, +0.204] |
+| First repeat in the unmatched suffix | −0.009 [−0.073, +0.052] | −0.005 [−0.017, +0.002] |
+| Equal word counts, spaces or tabs only | −1.958 [−2.337, −1.577] | +0.037 [−0.174, +0.246] |
+
+Positive means more affected passages under latent selection. The two
+matched position rows sum to matched incidence before rounding. Adding
+the suffix recovers the complete-text difference. We chose the five-word
+cutoff after inspecting repeat positions. The intervals use the same
+paired resamples as above and are exploratory.
+
+The LM1B excess appears early and persists at equal lengths. The original
+counter compares consecutive lowercase English word matches even across
+punctuation or digits. Requiring the gap to contain only spaces or tabs
+leaves no clear LM1B difference. TinyStories shows a reduction under
+both definitions. Neither counter distinguishes intended repetition
+from a decoding error. Keep the original metric for the pending runs.
+
 ### Adaptive width on a single GPU
 
 **January 1, development only.** Can the same latent ranking decide

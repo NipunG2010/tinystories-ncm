@@ -451,6 +451,13 @@ word triples pooled within a batch, total triple positions, passages with
 adjacent equal words, and words. Triples never span two passages. Each
 policy uses its own complete strings. The replay weights batch metrics by
 calibration probabilities. It omits schedule dispatch and assignment noise.
+Four more arrays under `paired/worker/component` have shape 1,044 × 2 × 4.
+The sides are latent and control. For each pair of outputs, keep the
+shorter word count on both sides. Each batch records the number of
+passages with an adjacent repeat by word five, anywhere in the matched
+span, or separated only by spaces or tabs within that span, followed by
+the number of repeated pairs in the span. Overlapping pairs count.
+The five-word split was chosen after inspecting the data.
 The optional `--build PATH_TO_ORIGINAL_OPTIMIZED_ZIP` regenerates counts
 from the checksum-verified private archive.
 
