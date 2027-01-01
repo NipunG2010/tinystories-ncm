@@ -144,6 +144,10 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    latent-only at 24/32 against 69 policies without learned rankings,
    with its own calibration and executed schedule. Report between-session
    spread, within-session intervals and label amortization.
+   Repeat the [repetition check](TINYSTORIES.md#how-much-credit-comes-from-drafts-with-more-repeats)
+   as a secondary analysis. Withholding positive credit on drafts
+   with more repeats preserved the session 1 TinyStories gain and
+   left LM1B inconclusive. Keep the primary criteria fixed.
 4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
    picked 12/16 on both archived checkpoints, tying a fixed three-quarter
    rule. Resampling calibration reduced the average advantage on
@@ -211,7 +215,9 @@ after the audit. If time overhead absorbs the gain, profile routing.
 If loss improves, test diversity and repetition constraints before
 scaling. A second architecture first needs reproducible paired
 continuations, a rights-cleared checkpoint and a CPU validation.
-No results from the new notebooks are available yet.
+Session 1 is complete. The XSum CPU rehearsal verified execution
+on one development batch per phase. GPU results for the remaining
+three jobs are pending.
 
 ### Additional hardware and transfer
 

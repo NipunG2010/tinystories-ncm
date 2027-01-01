@@ -412,6 +412,46 @@ at matched time. Latent gains were .00880/.00986 on TinyStories and
 estimates across the two predictors moved by less than .00004 nats/token.
 This checks the observed signs without claiming exact row invariance.
 
+#### How much credit comes from drafts with more repeats?
+
+**January 1, exploratory.** Compare latent 24 with its executed
+69-control schedule on the same drafts. Count adjacent equal word pairs
+in each complete output, including overlaps. The original counter allows
+punctuation and digits between words. The stricter counter allows only
+spaces or tabs. Flag a draft if the latent output has more such pairs
+than the schedule under either definition. This differs from asking
+whether a passage has any repeat. There were 956 flagged drafts on
+TinyStories and 725 on LM1B small, each out of 8,576.
+
+For each draft let g be schedule loss minus latent loss. Replace g by
+min(g, 0) on flagged drafts. Retain every draft in the average. This
+deliberately charges all losses and withholds positive credit on
+flagged drafts. Intervals use the same 10,000 paired batch draws as
+the original executed comparison. Values are nats per scored token.
+
+| Checkpoint | Scorer | Original gain | Gain after withholding credit (95%) |
+|---|---|---:|---:|
+| TinyStories | GPT-2 | .00973 | .00923 [.00344, .01479] |
+| TinyStories | Pythia | .01102 | .01050 [.00441, .01633] |
+| LM1B small | GPT-2 | .00698 | −.00054 [−.00435, .00309] |
+| LM1B small | Pythia | .00800 | .00028 [−.00357, .00404] |
+
+TinyStories retained about 95% of the gain. On LM1B both intervals
+included zero, also when each counter was used separately. On LM1B
+the original counter found 1.108 percentage points more passages
+with repeats [.420, 1.819]. With spaces or tabs only the difference
+was .047 points [−.292, .385]. Even this stricter counter flagged
+120 individual drafts with more pairs, since increases and decreases
+can cancel in the overall rate.
+
+Flagged drafts contributed a **negative** net GPT-2 gain to the original
+average on both tasks (−.05630 and −.01765). The stress test preserves
+that group's losses while removing its wins. The result gives no causal
+estimate of the role of repetition and no reader preference estimate.
+It applies to the executed schedule only. Repeat the same
+[calculation](reproduction/batch32_quality.py) on session 2 as a
+secondary diagnostic. Leave the original decision rules unchanged.
+
 ### Ranking controls for optimized execution
 
 **December 31, development only.** The [CPU calibration](tests/calibrate_rankings.py)
@@ -4589,6 +4629,9 @@ permutation for all schedules. This gives 81 calibration paths and 85
 test paths per batch. The expanded menu is exploratory because the
 [ranking replay](#xsum-ranking-direction) used the historical test data.
 The reduced-model CPU test passed for both menus. GPU results are pending.
+On January 1 the released model also completed a CPU rehearsal of
+one development batch of 16 per phase, covering all 81 calibration
+and 85 test paths. This checks execution on a small sample only.
 
 Use `python -I tests/check_xsum.py` for reduced-model checks, including
 all widths and both schedule branches. For a development rehearsal,

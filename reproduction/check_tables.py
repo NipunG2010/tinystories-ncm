@@ -18,6 +18,7 @@ CASES = [
     ("reproduction/diversity.py",),
     ("reproduction/optimized_table.py",),
     ("reproduction/latent_quality.py",),
+    ("reproduction/batch32_quality.py",),
     ("reproduction/xsum_widths.py",),
 ]
 

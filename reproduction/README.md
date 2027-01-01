@@ -488,6 +488,31 @@ The original script and support bundle are pinned to the issued notebook.
 The audit reads saved per-text score totals without running the generators
 or scorers. No generated text, per-text scores or weights are released here.
 
+## Batch 32 and repeated words
+
+Run `python reproduction/batch32_quality.py` to reproduce the
+[session 1 sensitivity analysis](../TINYSTORIES.md#how-much-credit-comes-from-drafts-with-more-repeats).
+The comparison is latent 24 minus the executed untrained schedule for
+counts and the opposite direction for loss. Each row of
+[`batch32_quality.npz`](batch32_quality.npz) summarizes 32 paired
+drafts. The axes are checkpoint (TinyStories, LM1B small), test batch
+(268) and field (17). Columns in order contain
+
+* Differences in affected passages and then in repeated pairs, each
+  under the original and spaces/tabs definitions.
+* Counts of drafts with more repeated pairs under the original,
+  spaces/tabs or either definition.
+* Mean loss reductions on all drafts, then the contribution of the
+  union of flagged drafts to these means, always GPT-2 then Pythia.
+* Positive credit removed per draft for each of the three flags,
+  in the same scorer order. Each mean has denominator 32.
+
+The analysis reuses the original paired bootstrap seeds and keeps
+the executed schedule fixed. To regenerate the public aggregates
+after the [private audit](../tests/audit_batch32.py), append
+`--build PATH_TO_BATCH32_S1_ZIP`. The exporter pins the archive digest
+and checks counts and losses against the original worker outputs.
+
 ## Weighting the hierarchy
 
 Run the following commands in a checkout with NumPy to verify the two
