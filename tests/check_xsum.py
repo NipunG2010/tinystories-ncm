@@ -62,19 +62,36 @@ def offline():
             xsum.generate(runtime, prefix, "entropy", count=invalid)
     runtime.decode = lambda row: " ".join(map(str, row))
     params = torch.stack((torch.zeros(73), torch.ones(73), torch.randn(73)))
-    rules = {k: gain.Predictor(params) for k in ("gain", "difficulty")}
+    rules = {"gain": gain.Predictor(params), "difficulty": gain.Predictor(
+        torch.stack((params[0], params[1], -params[2])))}
+    _, _, selected, _ = xsum.generate(runtime, prefix, "easiest",
+                                       predictor=lambda z,h: torch.zeros_like(h))
+    assert torch.equal(selected, torch.arange(15,7,-1))
+    assert (len(subsets.CONTROLS), len(subsets.EXPANDED)) == (34,79)
     metrics = {p: [2., .1] for p in subsets.ARMS}
     metrics[7], metrics["entropy",12] = [1.,.2], [3.,.8]
     mix, schedules = subsets.lock(metrics, [10,11], 0)
     assert all(dict(v) == {7: .5, ("entropy",12): .5} for v in mix.values())
     assert all(set(v.values()) == {7, ("entropy",12)} for v in schedules.values())
+    metrics["easiest",8] = [2.,.9]
+    mix, schedules = subsets.lock(metrics, [10,11], 0)
+    for k in (8,12):
+        assert dict(mix[f"schedule_{k}"]) == {7: .5, ("entropy",12): .5}
+        assert dict(mix[f"expanded_{k}"]) == {("easiest",8): 1.}
     with TemporaryDirectory() as folder:
         path = Path(folder)/"test"
         result = subsets.phase(path, runtime, prefix.numpy(), ["1 2 3"]*16,
             np.tile(np.arange(16), (2,1)), [10,11], 0, "cpu", rules, schedules)
-        assert len(result) == 38
+        assert len(result) == 85
         with np.load(path.with_suffix(".npz")) as saved:
-            assert saved["tokens"].shape == (2,38,16,48)
+            assert saved["tokens"].shape == (2,85,16,48)
+        records = json.loads(path.with_suffix(".json").read_text())["batches"]
+        for record in records:
+            by_rule = {tuple(r["policy"]): r for r in record["timings"] if isinstance(r["policy"], list)}
+            np.testing.assert_allclose(by_rule["hardest",8]["scores"], -np.array(by_rule["gain",8]["scores"]))
+            for high, low in (("hardest","easiest"), ("entropy","low_entropy")):
+                for k in range(1,16):
+                    assert sorted(by_rule[high,k]["selected"] + by_rule[low,16-k]["selected"]) == list(range(16))
     print("Verified XSum fixed depths, training pairs, routing, stable ties and invalid inputs")
 
 

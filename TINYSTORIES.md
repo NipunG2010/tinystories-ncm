@@ -302,6 +302,16 @@ device memory. The measured rotations, seeds, schedules and decision
 rules are unchanged. Confirm memory use and equivalence on both T4s
 before interpreting any results.
 
+For a completed v2 output, run `python -I tests/audit_batch32.py batch32-s1.zip`
+in the project environment with the cached TinyStories vocabulary and
+BERT tokenizer. Supply both ZIPs in one invocation to check for reused
+drafts across sessions. The [audit](tests/audit_batch32.py) pins the
+notebook payload, refits both rankings, checks decoded outputs and
+saved scores, reconstructs the calibration schedules and checks the
+reported intervals with a supporting-line calculation. It does not
+rerun the scorers or measure new elapsed times. A partial ZIP has
+no completed screen. Report the latent-only decision separately.
+
 **January 1 amendment before batch-32 testing.** The batch-16 results
 motivated a separate comparison at 24/32. Calibrate a GPT-2 schedule at
 the latent-only selector's time using the seven whole-batch alternatives
@@ -4319,6 +4329,33 @@ on the same event in different words, overlap with generator training
 data or factual errors. It reuses the original timings and fitted models.
 The stronger timed comparison is pending.
 
+### XSum ranking direction
+
+**January 1, exploratory replay.** We reconstructed the depth-seven
+and depth-nine ROUGE-L scores for all 6,048 internal test articles.
+The saved eight-row selections reproduced every routed token. The
+replay uses the original draft rankings to choose between the two
+saved outputs. At other widths this assumes the same selected output
+regardless of subset shape. We have yet to verify that assumption on
+the T4s. The comparison holds mean refinement count fixed.
+
+| Refined | Learned ROUGE-L | Gain vs expected random | Gain vs high entropy | Gain vs low entropy | Gain vs best mixture |
+|---|---:|---:|---:|---:|---:|
+| 8/16 | 29.193 | +.262 [.197, .327] | +.412 [.311, .511] | +.112 [.021, .204] | +.081 [−.016, .141] |
+| 12/16 | 29.351 | +.166 [.114, .220] | +.225 [.144, .306] | −.002 [−.073, .069] | −.014 [−.093, .047] |
+
+The stronger comparator can mix up to two widths from zero to sixteen
+using high or low entropy, highest or lowest predicted difficulty, or
+uniform random selection in expectation. We reverse the stable ranking
+for the complementary rules. We maximize mean ROUGE-L at the specified
+mean count separately for each device on the test data and again on
+each of 10,000 paired resamples within device. We weight devices equally.
+Intervals are marginal 95% percentiles in ROUGE-L points. The
+test-optimized mixtures are descriptive benchmarks with hindsight.
+Both intervals against them include zero. These results motivate
+timing the complementary rules. They leave factual accuracy open.
+See the [text-free replay](reproduction/xsum_widths.py).
+
 ### XSum subset schedules
 
 The [extended driver](kaggle/xsum_subsets.py) keeps the original split,
@@ -4333,6 +4370,15 @@ to the two underlying exits and exact replay of scheduled policies.
 Report per-device timing ratios and paired ROUGE-L intervals over the
 same 189 test batches per T4, resampling independently within device.
 These are new controls on a previously examined split.
+
+**January 1 extension before timing.** Preserve the two 34-control
+schedules. Also calibrate and execute two separate schedules over
+79 controls by adding low entropy and both directions of predicted
+difficulty at all 15 widths. Use the same article order and assignment
+permutation for all schedules. This gives 81 calibration paths and 85
+test paths per batch. The expanded menu is exploratory because the
+[ranking replay](#xsum-ranking-direction) used the historical test data.
+The reduced-model CPU test passed for both menus. GPU results are pending.
 
 Use `python -I tests/check_xsum.py` for reduced-model checks, including
 all widths and both schedule branches. For a development rehearsal,

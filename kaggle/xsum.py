@@ -21,6 +21,8 @@ PREFIX, LENGTH, PAD, EOS = 512, 48, 50257, 50256
 DEPTHS = (6, 7, 8, 9)
 BATCH, DRAFT = 16, 7
 ROUTES = ("random", "entropy", "gain")
+SUBSET_ROUTES = (*ROUTES, "low_entropy", "hardest", "easiest")
+REVERSE = ("low_entropy", "easiest")
 DIGESTS = {
     "passages.pickle": "39b820f0a71ddd6ad178b2700eeae6d035729053b1b2f115d3a92810c6ebf4f8",
     "reference_summaries.pickle": "db624e065b6685dfea25db9106752e837f06f26b799763593759efd150fe554a",
@@ -110,7 +112,7 @@ def entropy(runtime, logits):
 def generate(runtime, prefix, policy, *, predictor=None, rng=None, count=None):
     """Run a fixed depth or continue selected drafts. Decode the assembled latent once."""
     check_prefix(prefix)
-    if count is not None and (policy not in ROUTES or type(count) is not int or not 0 < count < BATCH):
+    if count is not None and (policy not in SUBSET_ROUTES or type(count) is not int or not 0 < count < BATCH):
         raise ValueError("A subset count requires a routed policy and 1 to 15 rows")
     if count is None:
         count = BATCH//2
@@ -122,15 +124,17 @@ def generate(runtime, prefix, policy, *, predictor=None, rng=None, count=None):
             ranking = torch.rand(BATCH, device=z.device, generator=rng)
         else:
             ranking = entropy(runtime, logits)
-            if policy == "gain":
+            if policy in ("gain", "hardest", "easiest"):
                 ranking = predictor(z, ranking)
-        selected = ranking.argsort(descending=True, stable=True)[:count]
+        order = ranking.argsort(descending=True, stable=True)
+        # Reverse the entire stable order, including ties, to get complementary sets.
+        selected = (order.flip(0) if policy in REVERSE else order)[:count]
         return selected
 
     if policy in DEPTHS:
         options = dict(max_levels=policy)
-    elif policy in ROUTES:
-        if (policy == "gain" and predictor is None) or (policy == "random" and rng is None):
+    elif policy in SUBSET_ROUTES:
+        if (policy in ("gain", "hardest", "easiest") and predictor is None) or (policy == "random" and rng is None):
             raise ValueError("Supply fitted weights for gain or an independent generator for random")
         options = dict(route_after=DRAFT, select_rows=choose)
     else:

@@ -71,37 +71,35 @@ def check_metrics(texts, idx, row):
           tuple(row[k] for k in ("word_pairs","affected","repeats","distinct3")), "word metrics")
 
 
-def audit(z, worker, phase, hashes, out):
-    prefix = f"worker{worker}/"
-    def report(name):
-        return json.loads(z.read(prefix+name+".json"))
+def read_panel(z, prefix, phase, hashes, seeds, names, arms, rules, batch):
+    """Validate the archived measurements common to the 16- and 32-row studies."""
     def array(name):
         return np.load(io.BytesIO(z.read(prefix+phase+"/"+name)), allow_pickle=False)
     test = phase == "test"
-    n, names, start = (1044, TEST, 2220000) if test else (168, ARMS, 2200000)
-    print(worker, phase)
+    n = len(seeds)
+    print(prefix, phase)
     with array("measurements.npz") as m:
-        seeds = start+10000*worker+np.arange(n)
         np.testing.assert_array_equal(m["seeds"], seeds)
         np.testing.assert_array_equal(m["policies"], names)
-        new = set(m["hashes"])
-        check(len(new)==n and hashes.isdisjoint(new), "reused draft")
+        draft_ids = m["hashes"].tolist()
+        new = set(draft_ids)
+        check(len(new)==len(draft_ids)==n and hashes.isdisjoint(new), "reused draft")
         hashes.update(new)
         secs, ranks, ids, tokens = (m[k] for k in ("seconds","rankings","indices","tokens"))
-    shape = (n,len(names),16)
-    check(ids.shape == shape and tokens.shape == (*shape,128) and ranks.shape == (n,5,16)
+    shape = (n,len(names),batch)
+    check(ids.shape == shape and tokens.shape == (*shape,128) and ranks.shape == (n,len(rules),batch)
           and np.isfinite(ranks).all() and secs.shape == shape[:2], "panel")
     positions = np.argsort(np.argsort(-ranks, kind="stable"))
-    for j, name in enumerate(ARMS[7:],7):
+    for j, name in enumerate(arms[7:],7):
         rule, width = name.split("_")
-        chosen = positions[:,RULES.index(rule)] < int(width)
+        chosen = positions[:,rules.index(rule)] < int(width)
         changed = np.any(tokens[:,j] != tokens[:,0], axis=-1)
         np.testing.assert_array_equal(chosen, changed, err_msg=name)
         delta = (tokens[:,j] != tokens[:,2]).sum(-1)[chosen]
         if delta.max() > 2:
             print(name, "differing refined rows", np.count_nonzero(delta), "max", delta.max())
-        if name == "gain_12":
-            print("12/16 changes from whole refinement", np.count_nonzero(delta), "max", delta.max())
+        if name == f"gain_{3*batch//4}":
+            print(name, "changes from whole refinement", np.count_nonzero(delta), "max", delta.max())
     texts = [json.loads(v) for v in z.read(prefix+phase+"/texts.jsonl").splitlines()]
     check(len(texts)==len(set(texts)), "duplicate text")
     np.testing.assert_array_equal(np.unique(ids), np.arange(len(texts)))
@@ -112,10 +110,25 @@ def audit(z, worker, phase, hashes, out):
               "score coverage")
         loss, count = scores.T
         check(np.equal(count, np.floor(count)).all() and count.max() <= (127 if scorer=="gpt2" else 2046), "length")
-        columns.append((loss/count)[ids].mean(-1))
+        losses = loss/count
+        if scorer == "gpt2":
+            gains = losses[ids[:,0]] - losses[ids[:,2]]
+        columns.append(losses[ids].mean(-1))
     table = np.stack(columns, axis=-1)
     check(np.isfinite(table).all() and table.min()>0, "timing or loss")
     np.testing.assert_array_equal(table, array("table.npy"))
+    return table, tokens, ids, texts, gains, ranks[:,rules.index("gain")], draft_ids
+
+
+def audit(z, worker, phase, hashes, out):
+    prefix = f"worker{worker}/"
+    def report(name):
+        return json.loads(z.read(prefix+name+".json"))
+    test = phase == "test"
+    n, names, start = (1044, TEST, 2220000) if test else (168, ARMS, 2200000)
+    seeds = start+10000*worker+np.arange(n)
+    table, tokens, ids, texts, *_ = read_panel(z, prefix, phase, hashes, seeds, names, ARMS, RULES, 16)
+    secs = table[:,:,0]
     out[f"{phase}{worker}"] = table
     if test:
         lock = report("locked")

@@ -37,7 +37,7 @@ analysis. Intervals cover variation across batches within a session.
 
 ## Offline analysis suite
 
-For all 16 archived analyses and checks, use a clean checkout with
+For all 17 archived analyses and checks, use a clean checkout with
 CPython 3.13.0 and the [two pinned dependencies](requirements.txt).
 
 ```sh
@@ -50,6 +50,18 @@ It checks measurements, replays schedules and recomputes intervals.
 It does not regenerate passages, validate timings on new hardware,
 reconstruct reader votes or download articles for the XSum overlap
 screen. Those require the separate procedures below.
+
+## XSum ranking direction
+
+Run `python reproduction/xsum_widths.py` for the [equal-count replay](../TINYSTORIES.md#xsum-ranking-direction).
+The text-free `xsum_widths.npz` holds mean ROUGE-L fractions by ranking,
+device, test batch and count (0–16). We check both endpoints and the
+available eight-row measurements against `xsum.npz`. The oracle uses
+reference scores and serves only as an upper bound. The best mixture
+excludes the oracle and the gain ranking. No hardware times are inferred.
+To rebuild the archive from the original private two-worker XSum output,
+run `python -I tests/build_xsum_widths.py PATH_TO_STUDY` in the project
+environment with the pinned dataset and tokenizer cached.
 
 ## Matching diversity
 

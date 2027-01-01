@@ -17,6 +17,7 @@ CASES = [
     ("tests/check_matched_diversity.py",),
     ("reproduction/diversity.py",),
     ("reproduction/optimized_table.py",),
+    ("reproduction/xsum_widths.py",),
 ]
 
 

@@ -148,8 +148,11 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    the default comparison for the frozen forecast. Neither
    the regrouped drafts nor past timings establish the best width at 32.
 5. **Check scope.** The [XSum overlap audit](TINYSTORIES.md#xsum-near-duplicate-audit)
-   retained a positive gain under both screens. The [subset schedules](TINYSTORIES.md#xsum-subset-schedules)
-   are implemented for 8 and 12. GPU timing remains open.
+   retained a positive gain under both screens. In the [ranking replay](TINYSTORIES.md#xsum-ranking-direction),
+   neither 8 nor 12 showed a clear gain over the best mixture at equal
+   mean refinement count. Time both the original 34-control and expanded
+   79-control [subset schedules](TINYSTORIES.md#xsum-subset-schedules).
+   The GPU comparison remains open.
    The [TinyStories replay](TINYSTORIES.md#matching-tinystories-diversity-and-time)
    retained the advantage under a tighter time limit alone. Requiring
    at least the entropy baseline's lexical diversity removed evidence

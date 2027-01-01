@@ -74,8 +74,9 @@ def measure(runtime, sources, policy, rules, seed, device, *, schedule=None):
     chosen = schedule[seed] if schedule is not None else policy
     rule, count = chosen if isinstance(chosen, tuple) else (chosen, None)
     prefix = torch.as_tensor(sources, device=device)
+    predictor = rules["difficulty" if rule in ("hardest", "easiest") else "gain"]
     tokens, codes, selected, scores = xs.generate(
-        runtime, prefix, rule, predictor=rules["gain"], rng=rng, count=count)
+        runtime, prefix, rule, predictor=predictor, rng=rng, count=count)
     ids = tokens.tolist()
     texts = [runtime.decode(row) for row in ids]
     if device == "cuda":

@@ -12,7 +12,8 @@ import xsum_timing as study
 
 WIDTHS = (8, 12)
 CONTROLS = (*xs.DEPTHS, *((r, k) for r in ("random", "entropy") for k in range(1, xs.BATCH)))
-ARMS = (*CONTROLS, *(("gain", k) for k in WIDTHS))
+EXPANDED = (*CONTROLS, *((r, k) for r in ("low_entropy", "hardest", "easiest") for k in range(1, xs.BATCH)))
+ARMS = (*EXPANDED, *(("gain", k) for k in WIDTHS))
 
 
 def lock(metrics, seeds, worker):
@@ -23,17 +24,18 @@ def lock(metrics, seeds, worker):
         if not np.isfinite([time, score]).all() or time <= 0 or not 0 <= score <= 1:
             raise ValueError("Invalid calibration mean")
     order = np.random.default_rng(3200000+worker).permutation(len(seeds))
-    menu = {p: (metrics[p][0], -metrics[p][1]) for p in CONTROLS}
     mixes, assignments = {}, {}
-    for k in WIDTHS:
-        label = f"schedule_{k}"
-        mix = study.timing.best_fixed(menu, metrics["gain", k][0])
-        if not mix:
-            raise ValueError("No feasible XSum control schedule")
-        left, right = next(iter(mix)), next(reversed(mix))
-        count = round(len(seeds)*mix[right])
-        assignments[label] = {s: right if i < count else left for s, i in zip(seeds, order, strict=True)}
-        mixes[label] = list(mix.items())
+    for prefix, policies in (("schedule", CONTROLS), ("expanded", EXPANDED)):
+        menu = {p: (metrics[p][0], -metrics[p][1]) for p in policies}
+        for k in WIDTHS:
+            label = f"{prefix}_{k}"
+            mix = study.timing.best_fixed(menu, metrics["gain", k][0])
+            if not mix:
+                raise ValueError("No feasible XSum control schedule")
+            left, right = next(iter(mix)), next(reversed(mix))
+            count = round(len(seeds)*mix[right])
+            assignments[label] = {s: right if i < count else left for s, i in zip(seeds, order, strict=True)}
+            mixes[label] = list(mix.items())
     return mixes, assignments
 
 
@@ -57,9 +59,11 @@ def phase(out, runtime, sources, refs, ids, seeds, worker, device, rules, schedu
             if isinstance(chosen, tuple):
                 rule, count = chosen
                 rank = np.asarray(row["scores"])
-                idx = np.argsort(-rank, kind="stable")[:count]
+                order = np.argsort(-rank, kind="stable")
+                idx = (order[::-1] if rule in xs.REVERSE else order)[:count]
+                source = {"low_entropy": "entropy", "easiest": "hardest"}.get(rule, rule)
                 if (rank.shape != (16,) or not np.isfinite(rank).all() or idx.tolist() != row["selected"]
-                        or not np.array_equal(scores.setdefault(rule, rank), rank)):
+                        or not np.array_equal(scores.setdefault(source, rank), rank)):
                     raise ValueError("Inconsistent subset ranking")
                 expected = np.array(tokens[7])
                 expected[idx] = np.array(tokens[9])[idx]

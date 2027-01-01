@@ -103,6 +103,9 @@ def exercise(m, worker, chosen):
         panel[:,plan.policies.index(f"schedule_{k}")] = [1+k/32,4-k/32,4-k/32]
     panel[:,plan.policies.index("untrained_24")] = [1.75,3.25,3.25]
     result = m.evaluate(panel, plan, counts, worker, worker+1, pred, 120.)
+    from audit_batch32 import verify_forecast, verify_results
+    verify_forecast(table, gains, scores, pred)
+    verify_results(panel, plan.policies, pred, worker, worker+1, result)
     assert result[str(chosen)]["passed"] and result["widths"]["pythia"]["hit"]
     assert not result["latent_24"]["passed"]
     panel[:,plan.policies.index("latent_24"),1:] -= .05
