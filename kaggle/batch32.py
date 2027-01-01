@@ -19,6 +19,7 @@ RULES = ("random", "entropy", "latent", "gain")
 ROUTES = {f"{r}_{k}": (r, k) for r in RULES for k in WIDTHS}
 ARMS = (*o.t.EXPANDED_FIXED, *ROUTES)
 CONTROLS = tuple(p for p in ARMS if not p.startswith("gain_"))
+UNTRAINED = tuple(p for p in CONTROLS if not p.startswith("latent_"))
 
 
 def plan(session, stage, schedules=(), rotations=1):
@@ -62,13 +63,18 @@ def lock(table, gains, scores, worker, session, rotations):
     times = {k: table[:, ARMS.index(f"gain_{k}"), 0] for k in WIDTHS}
     prediction = predict32(gains, scores, controls, times)
     counts = tuple(dict.fromkeys((prediction["best"], 24)))
-    labels = tuple(f"schedule_{k}" for k in counts)
-    test = plan(session, "test", labels, rotations)
+    mixes = {f"schedule_{k}": prediction["curve"][k]["mix"] for k in counts}
+    # Separate fixed-width hypothesis, with its own cost and no fitted competitors.
+    prediction["latent_mix"] = o.t.best_fixed(
+        {p: controls[p].mean(0) for p in UNTRAINED}, table[:, ARMS.index("latent_24"), 0].mean())
+    if not prediction["latent_mix"]:
+        raise ValueError("No feasible latent comparator")
+    mixes["untrained_24"] = prediction["latent_mix"]
+    test = plan(session, "test", tuple(mixes), rotations)
     seeds = test.seeds(worker)
     order = np.random.default_rng(3500000+10*session+worker).permutation(len(seeds))
     schedules = {}
-    for k, label in zip(counts, labels, strict=True):
-        mix = prediction["curve"][k]["mix"]
+    for label, mix in mixes.items():
         left, right = next(iter(mix)), next(reversed(mix))
         n = round(len(seeds)*mix[right])
         schedules[label] = {s: right if i < n else left for s,i in zip(seeds, order, strict=True)}
@@ -78,6 +84,9 @@ def lock(table, gains, scores, worker, session, rotations):
 def evaluate(table, test, counts, worker, session, prediction, setup_seconds):
     results = o.analyze(table, worker, plan=test, controls=CONTROLS, counts=counts,
                         seed=3510000+10*session, compare_to=24)
+    results["latent_24"] = o.analyze(
+        table, worker, plan=test, controls=UNTRAINED, counts=(24,), seed=3510000+10*session,
+        selector="latent", comparator="untrained")["24"]
     k = counts[0]
     means = table.mean(0)
     menu = means[[test.policies.index(p) for p in CONTROLS]]

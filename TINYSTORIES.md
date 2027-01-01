@@ -269,12 +269,10 @@ If d is nonpositive there is no positive time saving to amortize.
 
 **Implementation status.** The [builder](kaggle/package_batch32.py)
 creates a separate upload for each session. Build both with
-`python kaggle/package_batch32.py --rotations 1` and exercise their
-embedded code with `python -I tests/check_batch32.py`. One rotation
-is the rehearsal setting. Choose a common number of test rotations
-from the earlier optimized run's measured costs before GPU execution.
-Each rotation has 132 batches when the prediction is 24 and 133 when
-two schedules are needed. Each session uses 128 FP32 fit batches and
+`python kaggle/package_batch32.py --rotations 2` and exercise their
+embedded code with `python -I tests/check_batch32.py`. Each rotation
+has 133 batches when the prediction is 24 and 134 otherwise, including
+the January 1 addition below. Each session uses 128 FP32 fit batches and
 131 calibration batches per checkpoint. Generation for calibration
 and test uses FP16 autocast. One GPU processes each checkpoint.
 Session two swaps their assignments. In each session and worker,
@@ -287,6 +285,26 @@ the paired comparison. No batch-32 hardware result is available.
 The summary's full setup cost includes fitting and the entire calibration
 panel. Use incremental costs when reporting amortization against a
 comparator that also requires calibration.
+
+**January 1 amendment before batch-32 testing.** The batch-16 results
+motivated a separate comparison at 24/32. Calibrate a GPT-2 schedule at
+the latent-only selector's time using the seven whole-batch alternatives
+and random and entropy rankings at each width (69 controls). Execute this
+additional path on every test batch using the same permutation. Apply
+the original coverage, time-ratio and three interval checks to this
+comparison separately, requiring both sessions, checkpoints and scorers.
+The original predictor still faces all 100 controls. Report both decisions
+even if they disagree. The notebook's joint screen concerns the original
+predictor only. The separate result is stored under `latent_24`.
+
+The slower batch-16 worker took about 5 h 24 min from payload creation
+to report. Its 60,552 test calls averaged 193 ms. With two rotations,
+batch 32 needs at most 131² + 2 × 134² = 53,073 timed calls per worker.
+Doubling the observed per-call time gives about 5.7 hours for generation.
+Three rotations would take about 7.6 hours under that assumption.
+We chose two to leave time for fitting, preflight, scoring, serialization
+and runtime variation under the 11 h 30 min watchdog. The estimate is
+for planning and excludes those costs.
 
 ### Ranking controls for optimized execution
 
@@ -372,6 +390,72 @@ Build with `python kaggle/package_optimized.py` from the private
 to rehearse the packaged notebook on CPU. The private notebook embeds
 the fitted matrices and downloads the pinned public checkpoints. Return
 `optimized-v1.zip` for audit before interpreting the screen.
+
+### Optimized allocation results
+
+**January 1, 2027. The full predictor failed the joint criterion.**
+Both Tesla T4 workers completed the December 31 protocol (commit
+`73009e5`, PyTorch 2.11.0+cu130, Transformers 4.57.3). Each used 168
+calibration and 1,044 test batches. Across the two checkpoints there were
+33,408 fresh test drafts, each evaluated on 58 paths. Both scorers covered
+every test passage. Positive gains favor the original predictor.
+
+| Checkpoint | Count | Scorer | Gain vs executed schedule | Gain at matched time | Time saved at matched loss (ms) |
+|---|---:|---|---:|---:|---:|
+| TinyStories | 12 | GPT-2 | −.02056 [−.02347, −.01775] | −.02028 [−.02151, −.01904] | −1.80 [−1.91, −1.70] |
+| | 12 | Pythia | −.02100 [−.02403, −.01807] | −.02066 [−.02191, −.01941] | −1.77 [−1.88, −1.66] |
+| LM1B small | 12 | GPT-2 | −.00438 [−.00586, −.00290] | −.00543 [−.00648, −.00436] | −.84 [−1.00, −.67] |
+| | 12 | Pythia | −.00486 [−.00645, −.00330] | −.00590 [−.00703, −.00476] | −.85 [−1.02, −.69] |
+| TinyStories | 8 | GPT-2 | −.03243 [−.04440, −.02016] | −.03130 [−.03274, −.02985] | −2.27 [−2.37, −2.17] |
+| | 8 | Pythia | −.03522 [−.04735, −.02276] | −.03200 [−.03354, −.03070] | −2.30 [−2.41, −2.21] |
+| LM1B small | 8 | GPT-2 | −.00868 [−.01505, −.00185] | −.01411 [−.01574, −.01246] | −1.61 [−1.79, −1.42] |
+| | 8 | Pythia | −.00918 [−.01600, −.00187] | −.01493 [−.01664, −.01320] | −1.58 [−1.76, −1.40] |
+
+Gains are nats per token averaged over passages. Intervals are conditional
+95% paired percentiles. The executed schedule used only calibration GPT-2
+scores. The last two columns reoptimize the 52-policy mixture on each
+test resample separately for each scorer. Full/schedule time ratios
+at 12 and 8 were 1.00350 and 0.99538 on TinyStories and 1.00128 and
+1.00529 on LM1B small. All passed the timing tolerance.
+
+| Checkpoint | Policy at the 12-row budget | Mean / p95 ms | GPT-2 | Pythia | Distinct-3 | Repeats / adjacent pairs |
+|---|---|---:|---:|---:|---:|---:|
+| TinyStories | Full | 156.20 / 157.46 | 3.32694 | 3.04907 | 35.579% | 42,784 / 1,712,258 |
+| | Latent only | 154.55 / 156.47 | 3.32479 | 3.04731 | 35.570% | 42,670 / 1,712,296 |
+| | Executed schedule | 155.65 / 165.43 | 3.30638 | 3.02808 | 35.517% | 40,673 / 1,712,686 |
+| LM1B small | Full | 201.69 / 204.30 | 5.77624 | 5.50877 | 66.020% | 3,686 / 1,553,111 |
+| | Latent only | 200.72 / 202.55 | 5.77710 | 5.50956 | 66.029% | 3,669 / 1,553,247 |
+| | Executed schedule | 201.43 / 211.29 | 5.77186 | 5.50391 | 66.005% | 3,595 / 1,552,909 |
+
+At 12, TinyStories used latent-only ranking on 884 batches and refined
+all 16 on 160. LM1B small used latent-only ranking for 12 rows on 969
+batches and 15 rows on 75. At eight, the schedules used latent-only
+12 on 800 batches or latent-only 10 on 884 respectively, with direct
+decoding otherwise. The primary schedules bought more refinements
+while increasing p95 latency and slightly reducing pooled diversity.
+Repeated words here include matches across punctuation.
+
+**Exploratory comparison.** Restricting the menu to seven whole-batch
+policies plus random and entropy at every width leaves 37 alternatives.
+At the latent-only 12-row time, the best mixture's loss minus latent-only
+loss was +.01341 [.01123, .01559] and +.01484 [.01268, .01703] on
+TinyStories and +.02147 [.01909, .02386] and +.02379 [.02126, .02633]
+on LM1B small (GPT-2, Pythia). These are test-frontier contrasts chosen
+after inspection. At its own time the full predictor lost to this
+smaller menu on TinyStories and beat it on LM1B small. The retuned
+full predictor lost to the 52-policy frontier on both scorers and
+checkpoints. The change from FP32 also changed the menu, drafts and
+execution path. It cannot identify the effect of precision alone.
+
+The [private audit](tests/audit_optimized.py) checked the original
+payload, manifests, 2,424 distinct draft hashes, every routed mask,
+calibrated mixtures, schedule replays, token decoding and all batch
+means from archived per-text scores. At 12/16 the full predictor's
+selected rows differed from the whole-batch refinement on 96 of 12,528
+TinyStories rows and zero LM1B rows. Other widths also changed outputs.
+We retained the actual tokens. The [public replay](reproduction/optimized_table.py)
+matched all reported interval endpoints within 1e-10 using a separate
+frontier algorithm. The audit did not rerun model inference.
 
 ### Character retention diagnostic
 

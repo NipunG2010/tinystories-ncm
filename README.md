@@ -74,6 +74,15 @@ for the preceding stages. The effect on generated stories remains open.
 
 **Refinement allocation.** The experiments below use unedited drafts.
 
+In the [FP16 CUDA graph experiment](TINYSTORIES.md#optimized-allocation-results),
+the original learned selector **lost to a cheaper learned schedule** on
+both checkpoints. Across 33,408 test drafts, the schedule lowered GPT-2
+loss by 0.02056 nats/token on TinyStories and 0.00438 on LM1B small at
+nearly equal mean time. It used a predictor based only on the draft's
+latent representation and sometimes refined more rows. This comparison
+tests allocation within NCM, separate from the 4.57× systems result.
+
+**Earlier FP32 comparison.**
 Across **16,640 held-out drafts**, the selector reduced average passage
 loss at nearly the same generation time as three alternatives. We compared
 it with choosing drafts at random, choosing the most uncertain drafts by

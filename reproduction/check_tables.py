@@ -16,6 +16,7 @@ CASES = [
     ("reproduction/predict_budget.py",),
     ("tests/check_matched_diversity.py",),
     ("reproduction/diversity.py",),
+    ("reproduction/optimized_table.py",),
 ]
 
 

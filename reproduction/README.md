@@ -37,7 +37,7 @@ analysis. Intervals cover variation across batches within a session.
 
 ## Offline analysis suite
 
-For all 15 archived analyses and checks, use a clean checkout with
+For all 16 archived analyses and checks, use a clean checkout with
 CPython 3.13.0 and the [two pinned dependencies](requirements.txt).
 
 ```sh
@@ -428,6 +428,29 @@ draws within device (seed 20261229). To regenerate counts from the
 extracted generation workers, run
 `python tests/check_readers.py ROOT --repeat-batches fresh.npz` in
 the project environment. The exporter reads no ballots or assignment keys.
+
+## FP16 allocation
+
+Run `python reproduction/optimized_table.py` to reproduce the
+[all-width comparison](../TINYSTORIES.md#optimized-allocation-results).
+The [text-free archive](optimized.npz) contains the ordered policy
+names and four arrays. Worker 0 is TinyStories and worker 1 is LM1B small.
+Calibration has 168 batches by 56 paths with generation seconds and
+mean GPT-2 passage loss. Test has 1,044 by 58, adding the two separately
+executed schedules and a third column for Pythia loss. The first 37
+paths are the seven whole-batch policies plus random and entropy at all
+15 widths. The next 15 add latent-only ranking. The last four calibration
+paths use the full and retuned predictors at 12 and 8.
+
+The replay uses 10,000 paired batch draws per checkpoint conditional
+on the original calibration. A supporting-line search independently
+reconstructs the two test frontiers. The contrast with 37 controls
+is exploratory. To regenerate the archive from the original private
+output, run `python tests/audit_optimized.py PATH_TO_ZIP` with the project
+environment and cached TinyStories vocabulary and BERT tokenizer.
+The original script and support bundle are pinned to the issued notebook.
+The audit reads saved per-text score totals without running the generators
+or scorers. No generated text, per-text scores or weights are released here.
 
 ## Weighting the hierarchy
 

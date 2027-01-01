@@ -1,6 +1,6 @@
 # Extending Next-Concept Models for Efficient Text Generation
 
-Research plan, December 31, 2026. These are proposed experiments and
+Research plan, January 1, 2027. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -29,7 +29,10 @@ best measured schedule at the same mean generation time? The strongest
 existing evidence is for 12/16 under FP32 eager execution. The joint
 three-budget test failed. The [retrospective margins](TINYSTORIES.md#timing-sensitivity-after-review)
 are small enough for changes in precision or batch width to reverse
-the answer. Keep execution, editing and training as separate studies.
+the answer. The [FP16 experiment](TINYSTORIES.md#optimized-allocation-results)
+reversed the result against a broader menu that includes a cheaper learned
+ranking. Test that cheaper rule independently. Keep execution, editing
+and training as separate studies.
 
 **Execution and early exit.** [Graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput by 19.2% while preserving the measured outputs.
@@ -117,7 +120,7 @@ architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ### Next experiments
 
-**December 31 priorities.** Keep the frozen revised nine-level system
+**January 1 priorities.** Keep the frozen revised nine-level system
 after the [paired decoder audit](TINYSTORIES.md#paired-decoder-results).
 Pause additional decoder fits and judge packets. The 3.5× throughput
 target belongs to the systems comparison. It provides no timing
@@ -127,22 +130,16 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    selected latent-only ridge penalties 4 on TinyStories and 1 on LM1B
    small. Freeze these controls for fresh drafts. Keep the original
    selector primary and the separately tuned full fits exploratory.
-2. **Run the decisive two-T4 comparison.** The [protocol and notebook](TINYSTORIES.md#optimized-allocation-protocol)
-   are prepared for manual execution. Audit both workers before drawing
-   conclusions. Primary comparison at 12/16, diagnostic at 8/16, on TinyStories
-   and LM1B small. Time FP16 autocast and verified graph replay wherever
-   supported. Include full twelve-level sampling, whole-batch alternatives,
-   random and entropy subsets at every width 1–15 and the calibrated
-   cheap rule. Time all routing and execute the selected schedules.
-   Retain actual output differences. Report loss against elapsed time,
-   paired intervals, coverage, repetition, diversity and p95 latency.
-   Require positive lower bounds for both loss gains and time margins
-   on both corpora and both scorers before claiming an optimized advantage.
-   If this fails, report where scheduling wins. Keep FP32 evidence scoped.
+2. **FP16 all-width comparison audited January 1.** The
+   [full selector lost](TINYSTORIES.md#optimized-allocation-results)
+   at 12/16 and 8/16 on both checkpoints and scorers. The calibrated
+   schedules mostly used the latent-only selector. Its advantage over
+   37 alternatives without trained rankings is exploratory.
 3. **Replicate at batch 32.** Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
-   with fresh fits, calibration and test data. The two uploads passed
-   CPU rehearsal. Size the test from audited optimized timings before
-   running either session. Report between-session
+   with fresh fits, calibration and test data. Use two rotations each.
+   Retain the full predictor against 100 alternatives. Separately test
+   latent-only at 24/32 against 69 policies without learned rankings,
+   with its own calibration and executed schedule. Report between-session
    spread, within-session intervals and label amortization.
 4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
    picked 12/16 on both archived checkpoints, tying a fixed three-quarter

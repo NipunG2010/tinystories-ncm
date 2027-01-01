@@ -25,10 +25,13 @@ or attached files. Keep the output **{name}.zip** private for auditing.
 GPU {session-1} runs TinyStories and GPU {2-session} runs LM1B small.
 Each checkpoint fits a new selector on 4,096 pairs. One 131-batch calibration
 rotation chooses the width using GPT-2 and freezes schedules before testing.
-The test uses {rotations} complete rotation(s) of 132 or 133 paths. The same
+The test uses {rotations} complete rotation(s) of 133 or 134 paths. The same
 width as 24 shares its schedule. Compare all 31 widths against 100 controls.
 A joint screen concerns the chosen selector. Superiority over always picking
 24 requires a separate paired comparison across both sessions and scorers.
+The separate latent-only test at 24 uses its own executed schedule from
+69 policies without fitted rankings. See latent_24 in each worker report.
+The joint screen refers only to the original full predictor.
 The 11 h 30 min watchdog includes setup. A partial ZIP is diagnostic only."""
     payload = f'''support = base64.b64decode("{base64.b64encode(support).decode()}")
 if hashlib.sha256(support).hexdigest() != "{digest}":

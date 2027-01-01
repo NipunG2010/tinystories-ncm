@@ -243,7 +243,7 @@ def describe(texts, indices, table, names):
 
 
 def analyze(table, worker, *, plan=TEST, controls=CONTROLS, counts=COUNTS, seed=2260000,
-            compare_to=None):
+            compare_to=None, selector="gain", comparator="schedule"):
     """Conditional on calibration. Resample paired seed batches, including all policies."""
     if (table.shape != (plan.test, len(plan.policies), 3) or not np.isfinite(table).all()
             or table.min() <= 0):
@@ -261,8 +261,8 @@ def analyze(table, worker, *, plan=TEST, controls=CONTROLS, counts=COUNTS, seed=
         return [float(values[0]), *np.quantile(values[1:], [.025, .975]).tolist()]
 
     for k in counts:
-        primary = means[:, plan.policies.index(f"gain_{k}")]
-        schedule = means[:, plan.policies.index(f"schedule_{k}")]
+        primary = means[:, plan.policies.index(f"{selector}_{k}")]
+        schedule = means[:, plan.policies.index(f"{comparator}_{k}")]
         ratio = float(primary[0, 0]/schedule[0, 0])
         row = dict(time_ratio=ratio, passed=.98 <= ratio <= 1.02)
         for j, scorer in enumerate(SCORERS, 1):

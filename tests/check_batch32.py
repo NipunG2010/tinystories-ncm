@@ -35,16 +35,19 @@ def unpack(work):
 
 def exercise(m, worker, chosen):
     n = len(m.ARMS)
-    assert n == 131 and len(m.CONTROLS) == 100
+    assert n == 131 and len(m.CONTROLS) == 100 and len(m.UNTRAINED) == 69
     table = np.full((n, n, 2), [3., 5.])
     table[:, m.ARMS.index("direct")] = [1., 4.]
     table[:, m.ARMS.index("mean12")] = [2., 3.]
+    table[:, m.ARMS.index("latent_24")] = [1.75, 3.25]
     for k in m.WIDTHS:
         table[:, m.ARMS.index(f"gain_{k}"), 0] = 1+k/32
     scores = np.tile(np.arange(32.), (n,1))
     gains = np.tile([.75]*(32-chosen)+[.75+8/chosen]*chosen, (n,1))
     pred, plan, counts, schedules = m.lock(table, gains, scores, worker, worker+1, 1)
-    assert pred["best"] == chosen and len(schedules) == (1 if chosen == 24 else 2)
+    assert pred["best"] == chosen and len(schedules) == (2 if chosen == 24 else 3)
+    assert pred["latent_mix"] == {"direct": .25, "mean12": .75}
+    assert list(schedules["untrained_24"].values()).count("mean12") == round(.75*plan.test)
     assert json.dumps([pred, schedules], allow_nan=False)
     assert all(len(set(c)) == plan.test for c in zip(*(plan.order(worker, i) for i in range(plan.test))))
     o = m.o
@@ -74,8 +77,15 @@ def exercise(m, worker, chosen):
             panel[:,i,1:] = pred["curve"][k]["loss"]
     for k in counts:
         panel[:,plan.policies.index(f"schedule_{k}")] = [1+k/32,4-k/32,4-k/32]
+    panel[:,plan.policies.index("untrained_24")] = [1.75,3.25,3.25]
     result = m.evaluate(panel, plan, counts, worker, worker+1, pred, 120.)
     assert result[str(chosen)]["passed"] and result["widths"]["pythia"]["hit"]
+    assert not result["latent_24"]["passed"]
+    panel[:,plan.policies.index("latent_24"),1:] -= .05
+    probe = o.analyze(panel, worker, plan=plan, controls=m.UNTRAINED, counts=(24,),
+                      selector="latent", comparator="untrained")["24"]
+    assert probe["passed"]
+    np.testing.assert_allclose(probe["pythia"]["margin_ms"], 50., atol=1e-9)
     assert (result["difference"]["gpt2"][1] > 0) == (chosen != 24)
     json.dumps(result, allow_nan=False)
     print(worker, "verified count", chosen, "paths", plan.test, flush=True)
@@ -93,7 +103,7 @@ if __name__ == "__main__":
         for s in (1,2):
             for w in (0,1):
                 for stage in ("fit","calibration","test"):
-                    seeds = m.plan(s,stage,("schedule_24","schedule_1"),3).seeds(w)
+                    seeds = m.plan(s,stage,("schedule_24","schedule_1","untrained_24"),3).seeds(w)
                     assert used.isdisjoint(seeds)
                     used.update(seeds)
         exercise(m,0,7)
