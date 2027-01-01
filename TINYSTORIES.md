@@ -281,7 +281,7 @@ session, 10,000 per worker index and 0, 20,000 or 40,000 by phase.
 The preflight, permutation and bootstrap seeds are separate.
 The [CPU rehearsal](tests/check_batch32.py) passed on reduced models
 at widths 7 and 24, including shared schedules, all subset sizes and
-the paired comparison. No batch-32 test result is available.
+the paired comparison. See the [first session](#batch-32-session-1).
 The summary's full setup cost includes fitting and the entire calibration
 panel. Use incremental costs when reporting amortization against a
 comparator that also requires calibration.
@@ -331,6 +331,86 @@ Three rotations would take about 7.6 hours under that assumption.
 We chose two to leave time for fitting, preflight, scoring, serialization
 and runtime variation under the 11 h 30 min watchdog. The estimate is
 for planning and excludes those costs.
+
+### Batch 32 session 1
+
+**January 1, first of two planned sessions.** The full predictor failed
+the primary comparison. The latent-only predictor passed the separate
+24/32 comparison on both checkpoints. Its comparator excludes learned
+rankings. These are different questions. Session 2 remains necessary
+for the two-session latent result and the width prediction comparison.
+
+The [audit](tests/audit_batch32.py) verified the v2 archive (SHA-256
+`1314ab63c6e819e74bc96e8b445ceab3463987452e499f9808358186a41b8239`).
+Both T4s passed graph verification with 8.90 and 7.15 GiB free after
+preflight. Each used 4,096 fresh fitting pairs, 131 calibration batches
+and two rotations of 134 test policies on 268 batches of 32. This gives
+8,576 held-out drafts per checkpoint. Each draft contributes to all
+policies. Intervals resample paired batches 10,000 times within session.
+We reconstructed losses from stored scores without rerunning the scorers.
+
+Positive gains mean lower loss in nats/token. The executed comparator
+uses the GPT-2 calibration schedule. The time-matched comparator
+optimizes the mixture separately for each scorer on test means.
+The margin is the extra time the best control mixture needs to match
+the selector's loss. The full predictor faces 100 controls including
+latent rankings, and latent faces 69 without learned rankings.
+
+| Checkpoint | Selector | Scorer | Gain vs executed (95%) | Gain at time (95%) | Margin in ms (95%) |
+|---|---|---|---:|---:|---:|
+| TinyStories | Full 25 | GPT-2 | −.00642 [−.01384, .00083] | −.00599 [−.00796, −.00443] | −.985 [−1.306, −.729] |
+| | | Pythia | −.00680 [−.01448, .00071] | −.00611 [−.00814, −.00454] | −.969 [−1.294, −.716] |
+| | Latent 24 | GPT-2 | .00973 [.00399, .01526] | .00882 [.00623, .01106] | 1.314 [.924, 1.648] |
+| | | Pythia | .01102 [.00489, .01682] | .00987 [.00736, .01213] | 1.422 [1.061, 1.736] |
+| LM1B small | Full 25 | GPT-2 | −.00280 [−.00459, −.00112] | −.00391 [−.00564, −.00215] | −1.333 [−1.910, −.719] |
+| | | Pythia | −.00291 [−.00474, −.00117] | −.00426 [−.00609, −.00239] | −1.323 [−1.901, −.727] |
+| | Latent 24 | GPT-2 | .00698 [.00315, .01066] | .00837 [.00475, .01194] | 2.318 [1.338, 3.251] |
+| | | Pythia | .00800 [.00405, .01183] | .00958 [.00591, .01321] | 2.465 [1.540, 3.354] |
+
+Calibration predicted that the best full width was 25 on both tasks
+and that neither should use it. Both sign decisions held on both
+scorers. The best observed full width was 25 for TinyStories and 31
+for LM1B. Regret was zero and .00037/.00077 (GPT-2/Pythia), respectively.
+Improvement in time-matched advantage over fixed 24 was .01028
+[.00837, .01218] and .01057 [.00859, .01251] on TinyStories, .01731
+[.01589, .01877] and .01859 [.01702, .02023] on LM1B. The forecast
+reduced a disadvantage. Even the best observed width lost on both tasks.
+
+| Checkpoint | Policy | Mean ms | p95 ms | Pooled Distinct-3 (%) | Passages with repeats |
+|---|---|---:|---:|---:|---:|
+| TinyStories | Full 25 / schedule | 274.87 / 276.44 | 277.70 / 294.44 | 41.00 / 40.96 | 7,514 / 7,506 |
+| | Latent 24 / schedule | 271.90 / 273.02 | 274.49 / 293.31 | 41.04 / 41.14 | 7,580 / 7,594 |
+| LM1B small | Full 25 / schedule | 380.13 / 381.16 | 385.31 / 390.66 | 71.66 / 71.70 | 1,700 / 1,657 |
+| | Latent 24 / schedule | 379.36 / 377.88 | 383.18 / 384.83 | 71.77 / 71.89 | 1,747 / 1,652 |
+
+The latent comparator used entropy at 23 on 241 TinyStories batches
+and random at 25 on 262 LM1B batches, otherwise whole-batch mean
+refinement. Mean time ratios were .99590 and 1.00390. The full comparator
+used latent at 23 on 195 TinyStories batches and whole-batch mean on 73.
+On LM1B it used latent at 25 on 245 batches and at 28 on 23. The full
+ratios were .99433 and .99728. Lower latent loss came with slightly
+lower pooled diversity on both tasks and 95 more affected LM1B passages.
+There is no reader preference or equal-quality speed claim here.
+
+Fitting both rankings took 197.83 and 237.81 seconds. The entire research
+calibration panel took 4,713.36 and 6,492.50 seconds. Incremental cost
+relative to separately calibrating the control schedule was not timed.
+Charging the joint fit alone and treating calibration as shared would
+require 150,594 and 102,592 batches to recover that cost at the GPT-2
+latent margins (139,090 and 96,482 under Pythia). These are scenarios,
+not observed payback periods. The full predictor has no positive margin.
+
+**Sensitivity to subset arithmetic.** The selected rows matched the
+rankings. FP16 subset outputs sometimes differed from the corresponding
+whole-batch refinement. For latent 24 the counts were 36 and 292 out
+of 6,432 selected rows. For full 25 they were 37 and 297 out of 6,700.
+In a post hoc replay we replaced every subset policy's selected rows
+with the saved whole-batch refined outputs and kept unselected drafts,
+calibration choices and times fixed. We recomputed the control mixtures
+at matched time. Latent gains were .00880/.00986 on TinyStories and
+.00833/.00955 on LM1B (GPT-2/Pythia). All eight matched-time point
+estimates across the two predictors moved by less than .00004 nats/token.
+This checks the observed signs without claiming exact row invariance.
 
 ### Ranking controls for optimized execution
 

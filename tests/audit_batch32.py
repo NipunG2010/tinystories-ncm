@@ -119,6 +119,35 @@ def audit_fit(z, prefix, seeds, corpus, hashes):
             np.testing.assert_allclose(fit[name], expected, rtol=1e-5, atol=1e-6)
 
 
+def shared_refinement(z, prefix, test, seeds, schedules, table, tokens, ids, width):
+    """Post hoc sensitivity to FP16 differences between subset and full-batch refinement."""
+    names = test.policies
+    direct, refined = names.index("direct"), names.index("mean12")
+    shared = ids.copy()
+    for name in study.ARMS[7:]:
+        col = names.index(name)
+        chosen = np.any(tokens[:,col] != tokens[:,direct], axis=-1)
+        shared[:,col] = np.where(chosen, ids[:,refined], ids[:,direct])
+        if name in (f"gain_{width}", "latent_24"):
+            different = np.any(tokens[:,col] != tokens[:,refined], axis=-1) & chosen
+            print(name, "selected rows differing from whole refinement", different.sum(), "/", chosen.sum())
+    for label, choices in schedules.items():
+        cols = [names.index(choices[seed]) for seed in seeds]
+        shared[:,names.index(label)] = shared[np.arange(len(seeds)), cols]
+    elapsed = table[:,:,0].mean(0)
+    for scorer in study.o.SCORERS:
+        scores = np.load(io.BytesIO(z.read(prefix+"test/"+scorer+".npy")), allow_pickle=False)
+        nll, length = scores.astype(float).T
+        loss = (nll/length)[shared].mean(axis=(0,2))
+        for name, label, menu in ((f"gain_{width}",f"schedule_{width}",study.CONTROLS),
+                                  ("latent_24","untrained_24",study.UNTRAINED)):
+            k = names.index(name)
+            cols = [names.index(p) for p in menu]
+            best = envelope(elapsed[None,cols],loss[None,cols],elapsed[[k]])[0]
+            print("Shared-row replay", name, scorer, "gain at time", best-loss[k],
+                  "vs executed choices", loss[names.index(label)]-loss[k])
+
+
 def audit_worker(z, worker, session, hashes, report):
     prefix = f"worker{worker}/"
     def read(name):
@@ -160,8 +189,13 @@ def audit_worker(z, worker, session, hashes, report):
         cols = [test.policies.index(choices[s]) for s in seeds]
         np.testing.assert_array_equal(tokens[:,test.policies.index(label)],tokens[np.arange(len(seeds)),cols])
     for label in (*schedules, "latent_24", *(f"gain_{k}" for k in counts)):
-        prior.check_metrics(texts, ids[:,test.policies.index(label)], metrics[label])
+        col = test.policies.index(label)
+        prior.check_metrics(texts, ids[:,col], metrics[label])
+        compare(metrics[label]["mean_ms"], float(1000*table[:,col,0].mean()))
+        compare(metrics[label]["p95_ms"], float(1000*np.quantile(table[:,col,0], .95)))
+        compare(metrics[label]["losses"], dict(zip(study.o.SCORERS,table[:,col,1:].mean(0).tolist())))
     verify_results(table, test.policies, pred, worker, session, report)
+    shared_refinement(z, prefix, test, seeds, schedules, table, tokens, ids, counts[0])
     print(task, "width", counts[0], "full", report[str(counts[0])]["passed"],
           "latent", report["latent_24"]["passed"], "vs 24", report["difference"])
 

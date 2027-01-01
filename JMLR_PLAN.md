@@ -135,7 +135,10 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    at 12/16 and 8/16 on both checkpoints and scorers. The calibrated
    schedules mostly used the latent-only selector. Its advantage over
    37 alternatives without trained rankings is exploratory.
-3. **Replicate at batch 32.** Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
+3. **Replicate at batch 32.** [Session 1](TINYSTORIES.md#batch-32-session-1)
+   passed for latent 24 against 69 untrained controls. The full predictor
+   failed against 100 controls as forecast. Session 2 remains open.
+   Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
    with fresh fits, calibration and test data. Use two rotations each.
    Retain the full predictor against 100 alternatives. Separately test
    latent-only at 24/32 against 69 policies without learned rankings,
@@ -168,8 +171,8 @@ evidence for the unedited selector. Preserve existing notebook protocols.
 ### Two-T4 execution order
 
 Use free T4 sessions first. Keep the two batch-32 notebooks as issued.
-If a session is already running, audit its archive before scheduling a
-repeat. Use the remaining session for replication (up to 11.5 hours).
+Run the remaining session with checkpoint assignments swapped (up to
+11.5 hours). Audit both archives together to check for reused drafts.
 The [same-panel FP16 reanalysis](TINYSTORIES.md#which-controls-changed-the-fp16-result)
 finds that adding the latent alternative changes the sign on LM1B small.
 A test of the cheap ranking and the cost of varying the count is the
