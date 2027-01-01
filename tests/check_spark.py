@@ -18,6 +18,7 @@ from check_optimized import ROOT, tiny
 
 def replay(path):
     from audit_optimized import SHA
+    from optimized_table import envelope
     with path.open("rb") as file:
         assert hashlib.file_digest(file, "sha256").hexdigest() == SHA
     with zipfile.ZipFile(path) as z:
@@ -38,6 +39,22 @@ def replay(path):
                              - selected[:,0].mean()) for j in (1, 2)]
             print(w, "Exploratory headroom ms before gate overhead", margins, flush=True)
             np.testing.assert_allclose(margins, ((.391,.421),(.290,.271))[w], atol=.001)
+            # Freeze the gate. Re-optimize the competing mixture in each
+            # paired test resample. No extra cost for routing is charged.
+            hist = np.bincount(k,minlength=17)
+            print(w, "Width counts", hist.tolist(), "mean", k.mean())
+            np.testing.assert_array_equal(hist[[0,12]], ((298,644),(255,582))[w])
+            n = len(test)
+            values = np.concatenate((test,selected[:,None]),axis=1)
+            rng = np.random.default_rng(2260000+w)
+            draws = np.empty((10000,values.shape[1],3))
+            for start in range(0,len(draws),500):
+                weights = rng.multinomial(n,np.full(n,1/n),500)
+                draws[start:start+500] = (weights @ values.reshape(n,-1)/n).reshape(500,-1,3)
+            for j,name in enumerate(o.SCORERS,1):
+                costs = envelope(draws[:,:-1,j],draws[:,:-1,0],draws[:,-1,j])
+                lower,upper = np.quantile(1000*(costs-draws[:,-1,0]),[.025,.975])
+                print(w, name, "conditional 95% pre-dispatch margin (ms)", lower, upper)
 
 
 def check(work):
@@ -99,6 +116,7 @@ def check(work):
 
 
 if __name__ == "__main__":
+    sys.path.append(str(ROOT/"reproduction"))
     torch.set_num_threads(2)
     with TemporaryDirectory() as directory, torch.inference_mode():
         work = Path(directory).resolve()

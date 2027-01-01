@@ -561,7 +561,20 @@ Using the chosen path's original time **without charging for the new
 decision**, the fastest mixture of 56 static paths at equal loss took
 0.391 and 0.421 ms longer on TinyStories and 0.290 and 0.271 ms longer
 on LM1B small, for GPT-2 and Pythia respectively. Even small dispatch
-costs could erase the difference. The budget was chosen after exploring
+costs could erase the difference. A conditional replay of 10,000 paired
+batch resamples, reoptimizing the 56-policy frontier in each draw,
+gave 95% time margins of [0.232, 0.544] and [0.267, 0.549] ms on
+TinyStories, and [0.080, 0.499] and [0.069, 0.471] ms on LM1B small.
+The old timings charge no ranking cost on direct or full batches.
+The prospective test charges both ranking and dispatch on every batch.
+
+The fitted gate chose zero or twelve rows in 942 of 1,044 TinyStories
+batches and 837 of 1,044 LM1B batches. It averaged 8.20 and 8.64 rows.
+This suggests a diagnostic if the live rule loses. Compare a two-choice
+gate to a random mixture of the same widths on fresh data and time
+both end to end. Keep the current all-width test unchanged.
+
+The budget was chosen after exploring
 both eight and twelve. These point estimates establish no measured speedup.
 
 The [CPU check](tests/check_spark.py) reproduces these estimates when
