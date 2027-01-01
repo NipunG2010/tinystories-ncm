@@ -111,7 +111,13 @@ def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
         scores = selected = None
         if rule:
             scores, order = rankings[rule](z, entropy)
-            z = subsets[count](z, order)
+            if callable(count):
+                # Charge the host decision and synchronization to this policy.
+                count = count(scores)
+            if count == batch:
+                z = whole["mean12"](z)
+            elif count:
+                z = subsets[count](z, order)
             selected = order[:count]
         elif name in whole:
             z = whole[name](z)
@@ -153,6 +159,7 @@ def measure(out, runtime, run, worker, plan, schedules, *, batch=B, routes=ROUTE
     rules = tuple(dict.fromkeys(r for r, _ in routes.values()))
     tokens = np.empty((*shape, batch, ts.LENGTH), dtype=np.int32)
     scores = np.empty((len(seeds), len(rules), batch), np.float32)
+    widths = {name: [] for name, (_, k) in routes.items() if callable(k)}
     indices = np.empty((*shape, batch), np.int32)
     hashes, unique = [], {}
     start = time.perf_counter()
@@ -175,6 +182,9 @@ def measure(out, runtime, run, worker, plan, schedules, *, batch=B, routes=ROUTE
                 rule, k = routes[name]
                 r = rules.index(rule)
                 ranking = values.cpu().numpy()
+                if name in widths:
+                    k = len(selected)
+                    widths[name].append(k)
                 if (not np.isfinite(ranking).all()
                         or selected.tolist() != np.argsort(-ranking, kind="stable")[:k].tolist()
                         or (r in seen and not np.array_equal(scores[i, r], ranking))):
@@ -184,6 +194,13 @@ def measure(out, runtime, run, worker, plan, schedules, *, batch=B, routes=ROUTE
         if len(digests) != 1 or len(seen) != len(rules):
             raise RuntimeError(f"Inconsistent draft or incomplete rankings {seed}")
         hashes.append(digests.pop())
+        for label, choices in widths.items():
+            rule = routes[label][0]
+            k = choices[i]
+            branch = "direct" if k == 0 else "mean12" if k == batch else f"{rule}_{k}"
+            if not np.array_equal(tokens[i, plan.policies.index(label)],
+                                  tokens[i, plan.policies.index(branch)]):
+                raise RuntimeError(f"Adaptive replay mismatch {seed} {label}")
         for label, schedule in schedules.items():
             if not np.array_equal(tokens[i, plan.policies.index(label)],
                                   tokens[i, plan.policies.index(schedule[seed])]):
@@ -194,7 +211,7 @@ def measure(out, runtime, run, worker, plan, schedules, *, batch=B, routes=ROUTE
     if len(set(hashes)) != len(seeds) or not np.isfinite(seconds).all() or seconds.min() <= 0:
         raise ValueError("Repeated draft or invalid elapsed time")
     np.savez_compressed(out/"measurements.npz", seconds=seconds, tokens=tokens, rankings=scores,
-                        indices=indices, hashes=hashes, seeds=seeds, policies=plan.policies)
+                        indices=indices, hashes=hashes, seeds=seeds, policies=plan.policies, **widths)
     with (out/"texts.jsonl").open("w", encoding="utf8") as f:
         for text in unique:
             print(json.dumps(text, ensure_ascii=False), file=f)

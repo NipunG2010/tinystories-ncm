@@ -165,6 +165,23 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    artifacts, pin dependencies, verify related work and finalize disclosures.
    Keep negative studies and exploratory analyses identifiable.
 
+### Additional hardware and transfer
+
+Reserve one six-hour session first. The [single-GPU protocol](SPARK.md)
+uses a fresh test of the [adaptive-width rule](TINYSTORIES.md#adaptive-width-on-a-single-gpu)
+and a separate replication of latent 12/16. Keep batch-32 Kaggle
+sessions independent. Audit the first hardware run before committing
+more hours. If dispatch consumes the projected margin, isolate timing
+overhead and report the failure before revising the policy.
+
+For a larger allocation, budget three more six-hour sessions conditionally.
+Use the second for an independent repeat with fresh seeds, the third
+to measure a second model family with two valid continuations and
+matched compute, and the fourth to test the frozen rule on held-out
+examples. Prepare and validate the second model's adapter before its
+reservation. Keep factuality, diversity and reader outcomes separate
+from external scorer loss. These are planning estimates only.
+
 ### Separate systems and training work
 
 Can an NCM decide when to spend more computation and still deliver

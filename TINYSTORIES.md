@@ -483,6 +483,31 @@ We retained the actual tokens. The [public replay](reproduction/optimized_table.
 matched all reported interval endpoints within 1e-10 using a separate
 frontier algorithm. The audit did not rerun model inference.
 
+### Adaptive width on a single GPU
+
+**January 1, development only.** Can the same latent ranking decide
+how many rows to refine after seeing the batch? The [Spark protocol](SPARK.md)
+estimates an offset for each width and a shared price per second.
+It can choose zero through sixteen refinements. The deployment test
+charges the cost of the decision even when it chooses zero.
+
+In a retrospective replay, fit the offsets and price on the archived
+168 calibration batches per checkpoint, targeting the mean time of
+latent 8/16. Select a measured path for each of the 1,044 old test batches.
+Using the chosen path's original time **without charging for the new
+decision**, the fastest mixture of 56 static paths at equal loss took
+0.391 and 0.421 ms longer on TinyStories and 0.290 and 0.271 ms longer
+on LM1B small, for GPT-2 and Pythia respectively. Even small dispatch
+costs could erase the difference. The budget was chosen after exploring
+both eight and twelve. These point estimates establish no measured speedup.
+
+The [CPU check](tests/check_spark.py) reproduces these estimates when
+given the private optimized-v1 ZIP. It also tests the actual packaged
+runtime on small models and simulated timeout handling. The new GPU
+study uses separate development, calibration and test drafts. It also
+checks latent 12/16 against its own calibrated and executed mixture of
+37 controls. Neither result has been measured on Spark yet.
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

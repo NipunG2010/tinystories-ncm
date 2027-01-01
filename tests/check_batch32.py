@@ -27,9 +27,15 @@ def unpack(work):
         scope = dict(base64=base64, hashlib=hashlib, io=io, zipfile=zipfile, work=work, folder=work)
         exec(book.cells[2].source, scope)
         assert f'batch32-s{s}' in book.cells[3].source and f'str(gpu), "{s}"' in book.cells[3].source
+        # The issued v2 notebooks predate adaptive routing in optimized.py.
+        issued = "743faa1e3e989c9de25457d5187e644d64da0340cfd5230b0d823b046735290a"
+        digest = hashlib.sha256((work/"support.zip").read_bytes()).hexdigest()
         with zipfile.ZipFile(work/"support.zip") as archive:
             for name in archive.namelist():
                 assert Path(name).suffix in (".py", ".yaml") or name == "runtime/LICENSE"
+                if name == "kaggle/optimized.py" and digest == issued:
+                    assert hashlib.sha256(archive.read(name)).hexdigest() == "a311cbe50183afd4fbe3328e18f5e2b9be8dd8a6cb02589b12c5d028ff3038d4"
+                    continue
                 assert archive.read(name) == (ROOT/name).read_text(encoding="utf8").encode()
 
 
