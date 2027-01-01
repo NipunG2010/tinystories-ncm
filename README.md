@@ -82,6 +82,15 @@ nearly equal mean time. It used a predictor based only on the draft's
 latent representation and sometimes refined more rows. This comparison
 tests allocation within NCM, separate from the 4.57× systems result.
 
+A [replay on those same FP16 drafts](TINYSTORIES.md#which-controls-changed-the-fp16-result)
+separates the effects of adding subset sizes and adding learned rankings.
+The cheaper ranking reversed the comparison on LM1B small. On TinyStories,
+the original predictor already lost to the narrower menu. In a separate
+[quality check](TINYSTORIES.md#latent-ranking-and-text-quality-in-the-fp16-archive),
+repeat incidence fell on TinyStories and rose on LM1B small. The
+[upcoming tests](JMLR_PLAN.md#two-t4-execution-order) measure the cost of
+adapting the number of refinements to each batch.
+
 **Earlier FP32 comparison.**
 Across **16,640 held-out drafts**, the selector reduced average passage
 loss at nearly the same generation time as three alternatives. We compared

@@ -165,9 +165,54 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    artifacts, pin dependencies, verify related work and finalize disclosures.
    Keep negative studies and exploratory analyses identifiable.
 
+### Two-T4 execution order
+
+Use free T4 sessions first. Keep the two batch-32 notebooks as issued.
+If a session is already running, audit its archive before scheduling a
+repeat. Use the remaining session for replication (up to 11.5 hours).
+The [same-panel FP16 reanalysis](TINYSTORIES.md#which-controls-changed-the-fp16-result)
+finds that adding the latent alternative changes the sign on LM1B small.
+A test of the cheap ranking and the cost of varying the count is the
+next priority. These are maximum session lengths, including setup.
+
+| Notebook | Limit | Frozen comparison |
+|---|---:|---|
+| NCM-adaptive-v1-T4x2.ipynb | 10 h | Adaptive count against 56 static alternatives, separately latent 12/16 against 37 untrained policies |
+| NCM-xsum-subsets-v1-T4x2.ipynb | 9 h | XSum gain at 8 and 12 against executed 34- and 79-control mixtures |
+
+Build both with `python kaggle/package_allocation.py` from the private
+checkout containing the original fit data. The files go in
+`results/tinystories/allocation-kit`. Use a fresh private T4×2 notebook
+with Internet enabled, no attached inputs. Retain private ZIPs and
+logs. Run the [CPU rehearsal](tests/check_allocation.py) and
+`python -I tests/check_xsum.py` before launch. For the returned outputs use
+
+```sh
+python -I tests/audit_spark.py adaptive-v1.zip
+python -I tests/audit_xsum_subsets.py xsum-subsets-v1.zip
+```
+
+The adaptive session uses one card per checkpoint and separate draft
+seeds from the [Spark protocol](SPARK.md). Add 100,000 to its generation
+seed ranges. Freeze nine rotations (531 test batches, 8,496 drafts per
+checkpoint). The two comparisons have separate joint screens using the
+same acceptance criteria as the Spark study. Report p95 and repetition
+even if the screens pass. No same-quality speed claim follows. XSum
+keeps the [historical split](TINYSTORIES.md#xsum-subset-schedules).
+Report both time ratios, the per-device ROUGE-L changes and the pooled
+stratified 95% interval. Keep partial outputs diagnostic only.
+
+The three jobs above use up to 30.5 hours if one batch-32 session
+remains. Hold the rest of the proposed 60 hours for tests selected
+after the audit. If time overhead absorbs the gain, profile routing.
+If loss improves, test diversity and repetition constraints before
+scaling. A second architecture first needs reproducible paired
+continuations, a rights-cleared checkpoint and a CPU validation.
+No results from the new notebooks are available yet.
+
 ### Additional hardware and transfer
 
-Reserve one six-hour session first. The [single-GPU protocol](SPARK.md)
+If a separate GPU class is available, start with one six-hour session. The [single-GPU protocol](SPARK.md)
 uses a fresh test of the [adaptive-width rule](TINYSTORIES.md#adaptive-width-on-a-single-gpu)
 and a separate replication of latent 12/16. Keep batch-32 Kaggle
 sessions independent. Audit the first hardware run before committing

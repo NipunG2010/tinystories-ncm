@@ -483,6 +483,69 @@ We retained the actual tokens. The [public replay](reproduction/optimized_table.
 matched all reported interval endpoints within 1e-10 using a separate
 frontier algorithm. The audit did not rerun model inference.
 
+### Which controls changed the FP16 result?
+
+On January 1 we replayed the same 1,044 test batches per checkpoint.
+Keep the original full predictor's measured mean time at 12/16 fixed.
+For each scorer, recompute the best mixture in each of 10,000 paired
+batch resamples. The three menus contain the same seven whole-batch
+policies. The first adds random and entropy at 4, 8 and 12. The
+second extends both to 1–15. The third adds the latent-only rankings
+at 1–15. Positive gain means lower loss for the full predictor.
+
+| Checkpoint | Scorer | 13 controls | 37 controls | 52 controls |
+|---|---|---:|---:|---:|
+| TinyStories | GPT-2 | −0.00935 | −0.00935 | −0.02028 |
+| TinyStories | Pythia | −0.00831 | −0.00831 | −0.02066 |
+| LM1B small | GPT-2 | +0.01501 | +0.01488 | −0.00543 |
+| LM1B small | Pythia | +0.01678 | +0.01662 | −0.00590 |
+
+The latent alternatives improved the best control's GPT-2 loss by
+0.01094 [0.00910, 0.01280] on TinyStories and 0.02031 [0.01809, 0.02255]
+on LM1B small. They reversed the sign on LM1B. On TinyStories the
+full selector already lost to the narrow menu. Expanding only the widths
+changed the point estimates by at most 0.00016 nats/token. This isolates
+the effect of menu membership on the retrospective comparison. It cannot
+attribute the change between experiments to precision or graph replay.
+
+At equal count the latent predictor saved 1.642 [1.565, 1.722] ms per
+batch on TinyStories and 0.969 [0.866, 1.068] ms on LM1B. The full
+predictor's GPT-2 loss minus latent loss on LM1B was −0.00086
+[−0.00176, 0.00004]. At the full predictor's time the best 52-control
+mixture improved on latent twelve by 0.00629 [0.00563, 0.00693].
+The measured time difference more than offset the small difference
+in same-count loss. [Reproduce the analysis](reproduction/optimized_table.py)
+from the original text-free measurements. The intervals condition on
+the observed fitting and hardware sessions.
+
+### Latent ranking and text quality in the FP16 archive
+
+For an exploratory check, fit the best mixture of the 37 controls
+without trained rankings at the latent 12/16 time on the original
+168 calibration batches. Apply its probabilities to all 1,044 test
+batches per checkpoint. TinyStories uses entropy at twelve on 98.46%
+and direct decoding otherwise. LM1B small uses random at fifteen on
+80.65% and direct otherwise. Latent time divided by expected mixture
+time is 1.00037 and 0.99741, respectively. These are component timings
+without dispatch. The comparison has no executed schedule of its own.
+
+| Latent minus calibration mixture | TinyStories | LM1B small |
+|---|---:|---:|
+| GPT-2 loss, nats/token | −0.01416 [−0.01598, −0.01236] | −0.02129 [−0.02308, −0.01949] |
+| Pythia loss, nats/token | −0.01560 [−0.01739, −0.01382] | −0.02377 [−0.02570, −0.02185] |
+| Batch Distinct-3, percentage points | −0.005 [−0.016, +0.007] | +0.070 [+0.060, +0.081] |
+| Passages with adjacent repetition, points | −0.746 [−1.033, −0.466] | +0.419 [+0.004, +0.835] |
+| Words per passage | −0.0002 [−0.0124, +0.0119] | +0.1847 [+0.1652, +0.2041] |
+
+Intervals use 10,000 paired batch resamples with calibration held fixed.
+Pool triples within each 16-passage batch, using all decoded words and
+excluding cross-passage triples. This length-sensitive measure differs
+from the first-80-word FP32 analysis. All six repeat totals matched
+the private run summaries. On LM1B small, outputs were slightly longer
+and repeated words affected more passages despite improved loss.
+These checks neither test human preference nor establish equivalence.
+[Reproduce the replay](reproduction/latent_quality.py).
+
 ### Adaptive width on a single GPU
 
 **January 1, development only.** Can the same latent ranking decide

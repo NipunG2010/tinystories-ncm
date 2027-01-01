@@ -85,7 +85,26 @@ def offline():
         assert len(result) == 85
         with np.load(path.with_suffix(".npz")) as saved:
             assert saved["tokens"].shape == (2,85,16,48)
+            assert saved["x"].shape == (2,16,73)
+            np.testing.assert_array_equal(saved["x"][0], saved["x"][1])
+            tokens, features = saved["tokens"], saved["x"]
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import audit_xsum_subsets as audit
         records = json.loads(path.with_suffix(".json").read_text())["batches"]
+        padded = {key: gain.Predictor(torch.stack((
+            torch.nn.functional.pad(value.mean, (0,1080)),
+            torch.nn.functional.pad(value.scale, (0,1080), value=1),
+            torch.nn.functional.pad(value.coef, (0,1080))))) for key,value in rules.items()}
+        names = (*subsets.ARMS, *schedules)
+        scorer = subsets.RougeScorer(["rougeL"], use_stemmer=True)
+        for i, record in enumerate(records):
+            rows = {audit.policy(r["policy"]):r for r in record["timings"]}
+            args = (rows, tokens[i], np.pad(features[i], ((0,0),(0,1080))), names, schedules,
+                    record["seed"], ["1 2 3"]*16, padded, runtime.decode, scorer)
+            audit.verify_batch(*args, dev=True)
+            tokens[i,-1,0,0] += 1
+            with np.testing.assert_raises(AssertionError):
+                audit.verify_batch(*args, dev=True)
         for record in records:
             by_rule = {tuple(r["policy"]): r for r in record["timings"] if isinstance(r["policy"], list)}
             np.testing.assert_allclose(by_rule["hardest",8]["scores"], -np.array(by_rule["gain",8]["scores"]))

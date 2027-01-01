@@ -105,6 +105,10 @@ if __name__ == "__main__":
         with zipfile.ZipFile(ROOT/"results/tinystories/spark-kit/NCM-Spark-v1.zip") as archive:
             for name in archive.namelist():
                 assert (work/name).resolve().is_relative_to(work)
+                # The original Spark kit predates the optional two-T4 launcher.
+                if name == "kaggle/spark.py" and hashlib.sha256(archive.read(name)).hexdigest() == (
+                        "cb259b451406fdeaf1177a33e41953ec6d409703750a5fa21f198f1cab4c0395"):
+                    continue
                 if name not in ("kaggle/ranking0.npz", "kaggle/ranking1.npz"):
                     assert archive.read(name) == (ROOT/name).read_text(encoding="utf8").encode()
             archive.extractall(work)

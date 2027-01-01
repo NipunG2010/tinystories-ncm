@@ -42,7 +42,7 @@ def lock(metrics, seeds, worker):
 def phase(out, runtime, sources, refs, ids, seeds, worker, device, rules, schedules):
     plan = study.timing.Plan((*ARMS, *schedules), (0, 0), 0, len(ids))
     scorer = RougeScorer(["rougeL"], use_stemmer=True)
-    history, outputs = [], []
+    history, outputs, features = [], [], []
     totals = {p: [] for p in plan.policies}
     for i, (batch, seed) in enumerate(zip(ids, seeds, strict=True)):
         rows, tokens = {}, {}
@@ -51,7 +51,7 @@ def phase(out, runtime, sources, refs, ids, seeds, worker, device, rules, schedu
                                                 schedule=schedules.get(p))
         if len({r["draft_sha256"] for p,r in rows.items() if r.get("executed", p) != 6}) != 1:
             raise ValueError("Draft mismatch")
-        scores = {}
+        scores, decoded = {}, {}
         for p, row in rows.items():
             if p in schedules and tokens[p] != tokens[schedules[p][seed]]:
                 raise ValueError("Executed schedule mismatch")
@@ -68,17 +68,24 @@ def phase(out, runtime, sources, refs, ids, seeds, worker, device, rules, schedu
                 expected = np.array(tokens[7])
                 expected[idx] = np.array(tokens[9])[idx]
                 np.testing.assert_array_equal(tokens[p], expected)
-            texts = [runtime.decode(t) for t in tokens[p]]
+            # Cache independent scoring only within a batch, outside the timer.
+            keys = [(j, tuple(t)) for j,t in zip(batch, tokens[p], strict=True)]
+            for key in keys:
+                if key not in decoded:
+                    text = runtime.decode(list(key[1]))
+                    decoded[key] = text, scorer.score(refs[key[0]], text)["rougeL"].fmeasure
+            texts = [decoded[key][0] for key in keys]
             if study.text_hash(texts) != row["text_sha256"]:
                 raise ValueError("Decoded text mismatch")
-            row["rougeL"] = [scorer.score(refs[j], s)["rougeL"].fmeasure
-                             for j,s in zip(batch, texts, strict=True)]
+            row["rougeL"] = [decoded[key][1] for key in keys]
             totals[p].append((row["seconds"], np.mean(row["rougeL"])))
         history.append(dict(seed=seed, ids=batch.tolist(), timings=list(rows.values())))
         outputs.append([tokens[p] for p in plan.policies])
+        features.append(rules["gain"].last.cpu().numpy())
         if i == 0 or (i+1) % 10 == 0:
             print(worker, out.name, i+1, "/", len(ids), flush=True)
-    np.savez_compressed(out.with_suffix(".npz"), tokens=np.asarray(outputs, dtype=np.int32))
+    np.savez_compressed(out.with_suffix(".npz"), tokens=np.asarray(outputs, dtype=np.int32),
+                        x=np.stack(features))
     xs.ts.save(out.with_suffix(".json"), dict(policies=plan.policies, batches=history))
     return {p: np.mean(v, axis=0).tolist() for p,v in totals.items()}
 
@@ -110,7 +117,9 @@ def main():
                     worker, device, rules, {})
     mixes, schedules = lock(metrics, seeds, worker)
     xs.ts.save(args.out/"locked.json", dict(development=args.dev, worker=worker, fit_sha256=digest,
-               torch=torch.__version__, device=device, mixes=mixes, schedules=schedules))
+               torch=torch.__version__, numpy=np.__version__, cuda=torch.version.cuda,
+               hardware="cpu" if args.dev else torch.cuda.get_device_name(),
+               device=device, mixes=mixes, schedules=schedules))
     phase(args.out/"test", runtime, sources, refs, test[worker], seeds, worker, device, rules, schedules)
     print("Verified branch and schedule replay", worker, flush=True)
 

@@ -108,9 +108,13 @@ def choose_rotations(seconds_left, calibration_seconds):
 
 
 @torch.inference_mode()
-def main(out, deadline):
+def main(out, deadline, *, t4_worker=None):
     if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
         raise RuntimeError("Expose one CUDA device with CUDA_VISIBLE_DEVICES")
+    if t4_worker is not None and (t4_worker not in (0, 1) or "T4" not in torch.cuda.get_device_name()):
+        raise RuntimeError("Expected one Kaggle T4 per worker")
+    workers = (0, 1) if t4_worker is None else (t4_worker,)
+    offset = 0 if t4_worker is None else 100000
     info = dict(hardware=torch.cuda.get_device_name(), capability=torch.cuda.get_device_capability(),
                 device_bytes=torch.cuda.mem_get_info()[1], platform=platform.machine(),
                 python=platform.python_version(), torch=torch.__version__, cuda=torch.version.cuda,
@@ -147,25 +151,25 @@ def main(out, deadline):
             o.ts.save(folder/"metrics.json", o.describe(texts, idx, table, plan.policies))
         return table, latent
 
-    for w in (0, 1):
+    for w in workers:
         folder = out/f"worker{w}"
         folder.mkdir()
         weights = Path(__file__).with_name(f"ranking{w}.npz")
         with np.load(weights, allow_pickle=False) as saved:
             params = {k: torch.from_numpy(saved[k]).cuda() for k in ("latent","gain","tuned")}
         runtime = o.transfer.load(w)
-        o.transfer.batch(runtime, 4000000+w, 2, verify=True)
+        o.transfer.batch(runtime, 4000000+offset+w, 2, verify=True)
         routes = dict(o.ROUTES)
         run = o.pipeline(runtime, params, True, routes=routes)
-        o.verify(runtime, run, params, w, start=4010000)
+        o.verify(runtime, run, params, w, start=4010000+offset)
         print(w, "Verified FP16 graphs", flush=True)
-        dev = o.t.Plan(o.ARMS, (4020000, 4021000), 0, len(o.ARMS))
+        dev = o.t.Plan(o.ARMS, (4020000+offset, 4021000+offset), 0, len(o.ARMS))
         table, scores = measure("development", dev, {}, ("gpt2",))
         gate = fit_gate(table, scores)
         o.ts.save(folder/"gate.json", gate)
         routes[ADAPTIVE] = ("latent", router(gate))
-        o.verify(runtime, run, params, w, start=4030000, routes=routes)
-        cal = o.t.Plan(CAL, (4040000, 4041000), 0, len(CAL))
+        o.verify(runtime, run, params, w, start=4030000+offset, routes=routes)
+        cal = o.t.Plan(CAL, (4040000+offset, 4041000+offset), 0, len(CAL))
         start = time.monotonic()
         table, _ = measure("calibration", cal, {}, ("gpt2",))
         elapsed += time.monotonic()-start
@@ -174,17 +178,17 @@ def main(out, deadline):
                   ranking_sha256=hashlib.sha256(weights.read_bytes()).hexdigest(),
                   peak_bytes=torch.cuda.max_memory_allocated()))
 
-    rotations = choose_rotations(deadline-time.monotonic(), elapsed)
-    plan = o.t.Plan(TEST, (4050000, 4051000), 0, rotations*len(TEST))
+    rotations = choose_rotations(deadline-time.monotonic(), elapsed) if t4_worker is None else 9
+    plan = o.t.Plan(TEST, (4050000+offset, 4051000+offset), 0, rotations*len(TEST))
     print("Locked", rotations, "rotations per checkpoint", flush=True)
-    assignments = []
-    for w, (folder, _, _, _, _, table) in enumerate(contexts):
+    assignments = {}
+    for w, (folder, _, _, _, _, table) in zip(workers, contexts, strict=True):
         mixes, schedules = lock(table, plan, w)
-        assignments.append(schedules)
+        assignments[w] = schedules
         o.ts.save(folder/"locked.json", dict(mixes=mixes, assignments=schedules,
-                  seeds=plan.seeds(w), rotations=rotations, calibration_seconds_both=elapsed))
+                  seeds=plan.seeds(w), rotations=rotations, calibration_seconds=elapsed))
     reports = []
-    for w, (folder, runtime, run, routes, gate, _) in enumerate(contexts):
+    for w, (folder, runtime, run, routes, gate, _) in zip(workers, contexts, strict=True):
         for name in CAL:
             run(o.t.initial_codes(runtime), name)
         table, _ = measure("test", plan, assignments[w], o.SCORERS)
@@ -196,4 +200,7 @@ def main(out, deadline):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), float(sys.argv[2]))
+    if len(sys.argv) == 4 and sys.argv[2] == "--t4-worker":
+        main(Path(sys.argv[1]), None, t4_worker=int(sys.argv[3]))
+    else:
+        main(Path(sys.argv[1]), float(sys.argv[2]))

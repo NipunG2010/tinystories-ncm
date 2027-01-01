@@ -443,6 +443,23 @@ the project environment. The exporter reads no ballots or assignment keys.
 
 ## FP16 allocation
 
+Run `python reproduction/latent_quality.py` to reconstruct the exploratory
+comparison of latent 12/16 with the calibration-weighted 37-control
+mixture. The text-free `latent_quality.npz` contains six 1,044 × 4 integer
+arrays indexed by worker and policy. Columns count unique within-passage
+word triples pooled within a batch, total triple positions, passages with
+adjacent equal words, and words. Triples never span two passages. Each
+policy uses its own complete strings. The replay weights batch metrics by
+calibration probabilities. It omits schedule dispatch and assignment noise.
+The optional `--build PATH_TO_ORIGINAL_OPTIMIZED_ZIP` regenerates counts
+from the checksum-verified private archive.
+
+The FP16 analysis also compares the same test batches under nested
+menus of 13, 37 and 52 policies. Intervals resample paired batches and
+recompute all three optima. For an optional loss-versus-time plot, install
+Matplotlib and run `python reproduction/optimized_table.py --figure optimized.pdf`.
+The numerical replay needs no plotting library.
+
 Run `python reproduction/optimized_table.py` to reproduce the
 [all-width comparison](../TINYSTORIES.md#optimized-allocation-results).
 The [text-free archive](optimized.npz) contains the ordered policy
