@@ -56,7 +56,12 @@ def assignments(worker, table, plan=TEST):
 
 def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
     """Share shape-specific graphs across rules. Consume static outputs before reuse."""
-    def stage(fn):
+    # A policy uses at most one refinement. Its output is copied into the
+    # decoder before the next policy. Keep drafts, rankings and decode separate
+    # because their outputs can still be live when another stage replays.
+    updates = (torch.cuda.graph_pool_handle(), torch.cuda.Stream()) if graphs else None
+
+    def stage(fn, shared_capture=None):
         if not graphs:
             return fn
 
@@ -64,7 +69,7 @@ def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
             with torch.autocast("cuda", dtype=torch.float16):
                 return fn(x, y)
 
-        return CUDAGraphRunner(amp)
+        return CUDAGraphRunner(amp, shared_capture=shared_capture)
 
     def sample(depth, observe):
         return stage(lambda initial, unused=None: t.draft(
@@ -91,7 +96,7 @@ def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
             rows = z if selected is None else z.index_select(0, selected)
             new = t.refine(runtime.model, runtime.tokenizer.vqvae, runtime.eos, rows, level-1, "mean")
             return new if selected is None else z.index_copy(0, selected, new)
-        return stage(apply)
+        return stage(apply, updates)
 
     drafts = {(d, obs): sample(d, obs) for d, obs in ((8, False), (8, True), (9, False), (12, False))}
     rankings = {r: rank(r) for r in dict.fromkeys(r for r, _ in routes.values())}
@@ -119,9 +124,11 @@ def pipeline(runtime, params, graphs, *, batch=B, routes=ROUTES):
 def verify(runtime, run, params, worker, *, batch=B, routes=ROUTES, start=2250000):
     eager = pipeline(runtime, params, False, batch=batch, routes=routes)
     previous = {}
+    policies = (*t.EXPANDED_FIXED, *routes)
     for offset in (0, 1, 0):
         seed = start+worker*2+offset
-        for name in (*t.EXPANDED_FIXED, *routes):
+        # Exercise shared scratch in both orders before collecting timings.
+        for name in (reversed(policies) if offset else policies):
             torch.manual_seed(seed)
             with torch.autocast("cuda", dtype=torch.float16):
                 expected = eager(t.initial_codes(runtime, batch), name)

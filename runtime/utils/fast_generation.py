@@ -60,10 +60,11 @@ def enable_resize_matmuls(vq):
 
 
 class CUDAGraphRunner:
-    """Sequential inference; consume returned tokens before the next replay."""
+    """Sequential inference. Consume outputs before any replay in the same pool."""
 
-    def __init__(self, gpu_generate):
+    def __init__(self, gpu_generate, *, shared_capture=None):
         self.gpu_generate = gpu_generate
+        self.shared_capture = shared_capture
         self.graphs = {}
         self.replay_count = 0
 
@@ -80,7 +81,10 @@ class CUDAGraphRunner:
             with torch.cuda.device(x.device), torch.random.fork_rng(devices=[x.device.index]):
                 for _ in range(25):
                     self.gpu_generate(static_x, static_l0)
-                stream = torch.cuda.Stream(device=x.device)
+                if self.shared_capture is None:
+                    pool, stream = None, torch.cuda.Stream(device=x.device)
+                else:
+                    pool, stream = self.shared_capture
                 stream.wait_stream(torch.cuda.current_stream(x.device))
                 with torch.cuda.stream(stream):
                     for _ in range(3):
@@ -88,7 +92,7 @@ class CUDAGraphRunner:
                 torch.cuda.current_stream(x.device).wait_stream(stream)
                 torch.cuda.synchronize(x.device)
                 graph = torch.cuda.CUDAGraph()
-                with torch.cuda.graph(graph, stream=stream):
+                with torch.cuda.graph(graph, stream=stream, pool=pool):
                     static_tokens = self.gpu_generate(static_x, static_l0)
             self.graphs[key] = graph, static_x, static_l0, static_tokens
         graph, static_x, static_l0, static_tokens = self.graphs[key]

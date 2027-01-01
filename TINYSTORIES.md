@@ -281,10 +281,26 @@ session, 10,000 per worker index and 0, 20,000 or 40,000 by phase.
 The preflight, permutation and bootstrap seeds are separate.
 The [CPU rehearsal](tests/check_batch32.py) passed on reduced models
 at widths 7 and 24, including shared schedules, all subset sizes and
-the paired comparison. No batch-32 hardware result is available.
+the paired comparison. No batch-32 test result is available.
 The summary's full setup cost includes fitting and the entire calibration
 panel. Use incremental costs when reporting amortization against a
 comparator that also requires calibration.
+
+**January 1, session 1 preflight failure.** Both workers logged 128
+training batches. At 422 seconds the LM1B worker failed during eager
+verification with 44.81 MiB free on its 14.56 GiB T4. PyTorch reported
+11.82 GiB in private pools. The launcher stopped the other worker.
+The partial archive provides no paired test result.
+
+Use the `-T4x2-v2.ipynb` builds for both sessions. Each worker now
+captures the 31 subset and four whole-batch refinement graphs on one
+stream with a shared memory pool. A policy runs at most one refinement
+and the decoder copies its output before the next replay. Draft, ranking
+and decoder graphs retain separate pools. Preflight checks all paths
+against eager FP16 in forward, reverse and forward order, then logs free
+device memory. The measured rotations, seeds, schedules and decision
+rules are unchanged. Confirm memory use and equivalence on both T4s
+before interpreting any results.
 
 **January 1 amendment before batch-32 testing.** The batch-16 results
 motivated a separate comparison at 24/32. Calibrate a GPT-2 schedule at

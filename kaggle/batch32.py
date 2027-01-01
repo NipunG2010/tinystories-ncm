@@ -125,7 +125,8 @@ def main(out, worker, session, rotations):
                 hardware=torch.cuda.get_device_name(), torch=torch.__version__, transformers=transformers.__version__,
                 revisions=o.ts.REVISIONS, bert=o.transfer.BERT_REVISION if corpus else None,
                 pythia=o.rescore.REVISION, config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),
-                precision="FP32 label fit and scorers, FP16 autocast generation", graphs_verified=False)
+                precision="FP32 label fit and scorers, FP16 autocast generation", graphs_verified=False,
+                graph_pool="shared sequential refinement v2")
     o.ts.save(out/"manifest.json", meta)
     runtime = o.transfer.load(corpus)
     o.transfer.batch(runtime, 3520000+10*session+worker, 2, verify=True)
@@ -135,12 +136,18 @@ def main(out, worker, session, rotations):
     start = time.perf_counter()
     params, trained = fit(runtime, out, corpus, train)
     fit_seconds = time.perf_counter()-start
+    gc.collect()
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
+    print(worker, meta["corpus"], "fit complete, verifying shared refinement graphs", flush=True)
     run = o.pipeline(runtime, params, True, batch=B, routes=ROUTES)
     o.verify(runtime, run, params, worker, batch=B, routes=ROUTES, start=3530000+10*session)
-    meta.update(graphs_verified=True, fit_seconds=fit_seconds, peak_generation_bytes=torch.cuda.max_memory_allocated())
+    torch.cuda.empty_cache()
+    free, total = torch.cuda.mem_get_info()
+    meta.update(graphs_verified=True, fit_seconds=fit_seconds, peak_generation_bytes=torch.cuda.max_memory_allocated(),
+                preflight_free_bytes=free, device_bytes=total)
     o.ts.save(out/"manifest.json", meta)
+    print(worker, meta["corpus"], "Verified graph replay", f"{free/2**30:.2f} GiB free", flush=True)
     start = time.perf_counter()
     path = out/"calibration"
     seconds, idx, texts, hashes = o.measure(path, runtime, run, worker, cal, {}, batch=B, routes=ROUTES)

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import zipfile
 
 import nbformat
@@ -19,7 +19,7 @@ from check_optimized import ROOT, tiny
 
 def unpack(work):
     for s in (1,2):
-        path = ROOT/f"results/tinystories/batch32-kit/NCM-batch32-s{s}-T4x2.ipynb"
+        path = ROOT/f"results/tinystories/batch32-kit/NCM-batch32-s{s}-T4x2-v2.ipynb"
         book = nbformat.read(path, as_version=4)
         nbformat.validate(book)
         for cell in book.cells[1:]:
@@ -31,6 +31,30 @@ def unpack(work):
             for name in archive.namelist():
                 assert Path(name).suffix in (".py", ".yaml") or name == "runtime/LICENSE"
                 assert archive.read(name) == (ROOT/name).read_text(encoding="utf8").encode()
+
+
+def check_capture(m):
+    """Check pool ownership and the actual capture arguments without a CUDA device."""
+    runner = m.o.CUDAGraphRunner
+    with patch.object(torch, "cuda") as cuda, patch.object(torch.random, "fork_rng"), \
+            patch.object(m.o, "CUDAGraphRunner", wraps=runner) as stages:
+        m.o.pipeline(None, {}, True, batch=m.B, routes=m.ROUTES)
+        shared = (cuda.graph_pool_handle.return_value, cuda.Stream.return_value)
+        cuda.graph_pool_handle.assert_called_once_with()
+        cuda.Stream.assert_called_once_with()
+        captures = [c.kwargs["shared_capture"] for c in stages.call_args_list]
+        assert captures.count(shared) == 31 + len(m.o.t.MEAN_LEVELS)
+        assert captures.count(None) == 4 + len(m.RULES) + 1
+        private_stream = cuda.Stream.return_value = MagicMock()
+        x = MagicMock(device=torch.device("cuda:0"), shape=(32,), dtype=torch.float32)
+        for capture in (shared, None):
+            stage = runner(lambda a, b: a, shared_capture=capture)
+            stage(x)
+            stage(x)
+            assert stage.replay_count == 2
+            assert cuda.graph.call_args.kwargs["pool"] is (shared[0] if capture else None)
+            assert cuda.graph.call_args.kwargs["stream"] is (shared[1] if capture else private_stream)
+        assert cuda.graph.call_count == 2 and cuda.Stream.call_count == 2
 
 
 def exercise(m, worker, chosen):
@@ -99,6 +123,7 @@ if __name__ == "__main__":
         sys.path.insert(0, str(work/"kaggle"))
         import batch32 as m
         assert m.o.ts.ROOT == work
+        check_capture(m)
         used = set()
         for s in (1,2):
             for w in (0,1):

@@ -18,10 +18,12 @@ def build(session, rotations):
     name = f"batch32-s{session}"
     support = kit.bundle(extra=EXTRA, frozen=False)
     digest = hashlib.sha256(support).hexdigest()
-    header = f"""# NCM batch 32 · independent session {session}
+    header = f"""# NCM batch 32 · independent session {session} · v2
 
 Use a fresh private Kaggle T4×2 session with Internet enabled. No credentials
 or attached files. Keep the output **{name}.zip** private for auditing.
+Refinement graphs share scratch memory. Look for **Verified graph replay**
+with free GPU memory for each worker before its calibration begins.
 GPU {session-1} runs TinyStories and GPU {2-session} runs LM1B small.
 Each checkpoint fits a new selector on 4,096 pairs. One 131-batch calibration
 rotation chooses the width using GPT-2 and freezes schedules before testing.
@@ -53,7 +55,7 @@ script = work/"kaggle/batch32.py"'''
     notebook = nb.v4.new_notebook(cells=cells, metadata=dict(
         kernelspec=dict(name="python3", display_name="Python 3", language="python")))
     nb.validate(notebook)
-    path = kit.ROOT/f"results/tinystories/batch32-kit/NCM-{name}-T4x2.ipynb"
+    path = kit.ROOT/f"results/tinystories/batch32-kit/NCM-{name}-T4x2-v2.ipynb"
     path.parent.mkdir(parents=True, exist_ok=True)
     nb.write(notebook, path)
     print(path, hashlib.sha256(path.read_bytes()).hexdigest())
