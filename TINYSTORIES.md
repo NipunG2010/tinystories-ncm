@@ -553,6 +553,67 @@ were 34/4,556 and 858/8,308. Substituting whole-batch rows as in
 session 1 moved all eight matched-time gains by less than .00018
 nats/token, with no sign changes.
 
+### Can a repetition penalty improve ranking?
+
+**January 2, exploratory CPU replay.** Keep the existing latent ranking.
+On TinyStories, rewarding the removal of the last repeated pair from
+a passage reduced the number of affected passages by 23 but increased
+the total number of adjacent repeated pairs by 103. GPT-2 loss rose.
+On LM1B small none of these changes was clear. A second rule that
+guarded against both kinds of regression retained the original ranking
+on both checkpoints.
+
+We reused the FP32 **fitting** pairs from the two audited batch-32
+sessions. Per checkpoint, session 1 supplied 4,096 pairs for development
+and session 2 supplied 4,096 different pairs for evaluation. We kept
+24 refinements per batch of 32. We used the two saved branch outcomes
+for each draft. These are different data from the FP16 timing panels.
+No new inference was timed. All comparisons below are exploratory,
+including the choice of a 90% retention threshold.
+
+The first rule adds a reward for reducing repeat incidence to each
+draft's GPT-2 loss reduction. We averaged the change in two binary flags,
+one for any identical consecutive words and one requiring only spaces
+or tabs between them. A positive reward therefore favors removing the
+last repeat under either definition. Ridge regression with the original
+latent features and penalty is linear in this target, so the two fitted
+coefficient vectors combine into one ranking vector.
+
+We held out each fourth batch in turn within session 1, fit on the
+remaining three folds and compared seven reward weights (0, .025,
+.05, .1, .2, .4, .8). We maximized the mean reduction in incidence
+while retaining at least 90% of the unpenalized GPT-2 gain over uniform
+selection. Each draft has probability 24/32 of refinement under uniform
+selection, so the expected additive outcomes are exact. We refit on all
+session 1 pairs and applied the chosen weight to session 2.
+
+Changes below are **penalized minus original latent**. Lower is better
+except for Distinct-3. Intervals use 10,000 paired bootstrap draws of
+the 128 evaluation batches, conditional on the fitted rankings.
+
+| Session 2 change (95% interval) | TinyStories | LM1B small |
+|---|---:|---:|
+| Chosen weight / swaps among 3,072 refinements | .4 / 159 | .05 / 32 |
+| GPT-2 loss, nats/token | +.00330 [.00141, .00518] | −.00069 [−.00183, .00042] |
+| Affected passages per 100 | −.562 [−.903, −.220] | −.024 [−.220, .171] |
+| Affected per 100, spaces/tabs | +.073 [−.391, .513] | .000 [−.098, .098] |
+| Repeated pairs per 100 | +2.515 [.635, 4.395] | −.098 [−.317, .098] |
+| Pairs per 100, spaces/tabs | +2.637 [.781, 4.468] | −.024 [−.171, .098] |
+| Mean batch Distinct-3, percentage points | +.004 [−.014, .021] | −.003 [−.008, .002] |
+
+On TinyStories the gain over uniform selection fell from .03199 to
+.02869 nats/token, retaining 89.7% on session 2. On LM1B it went from
+.02116 to .02185. The narrower repeat definition did not confirm the
+TinyStories incidence benefit.
+
+**Follow-up after seeing those results.** We replaced the binary flags
+with repeated-pair counts, divided the weight grid by ten, and required
+all four repeat measures to be at least as good as the original rule
+on session 1, retaining the same loss floor. Every positive weight
+failed at least one repeat check on each checkpoint. This explains the
+zero-weight fallback. It does not rule out other objectives or features.
+See the [reproduction instructions](reproduction/README.md#repetition-aware-ranking).
+
 ### Ranking controls for optimized execution
 
 **December 31, development only.** The [CPU calibration](tests/calibrate_rankings.py)

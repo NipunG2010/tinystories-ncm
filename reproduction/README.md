@@ -525,6 +525,33 @@ after the [private audit](../tests/audit_batch32.py), append
 pins both digests and checks counts, component assignments and losses
 against the worker outputs. The public files contain no passage text.
 
+## Repetition-aware ranking
+
+`python reproduction/quality_ranking.py` reproduces the
+[exploratory ranking comparison](../TINYSTORIES.md#can-a-repetition-penalty-improve-ranking)
+using only NumPy and the text-free `quality_ranking.npz`. It selects a
+weight using session 1 out-of-fold results and reports paired session 2
+intervals. The script prints **benefits** for loss and repetition. The
+research log reverses these signs to report changes in the metrics.
+
+The checkpoint order is TinyStories, LM1B small. The two objectives
+are incidence and guarded pair count. Each `cv` entry contains session 1
+gains over uniform selection by checkpoint, objective, batch and price.
+The five measures are GPT-2 loss, incidence under the original and
+spaces/tabs rules, then pair counts under those rules. The file stores
+the price grids and selected indices. Session 2 `gains` use the same
+measures by checkpoint, batch and rule (latent, incidence, guarded
+count). `distinct` contains each rule's batch Distinct-3 fraction.
+`swaps` counts replacements relative to latent for each candidate.
+
+To regenerate the aggregates from the two audited private archives,
+install the project dependencies including PyTorch and run
+`python reproduction/quality_ranking.py --build PATH_TO_BATCH32_S1_ZIP PATH_TO_BATCH32_S2_ZIP`.
+This reads the FP32 fit features and paired outputs, checks the archive
+digests, alignment, counts, labels and original fit, then refits on CPU.
+The public aggregates support weight selection and uncertainty analysis.
+Refitting requires the private inputs.
+
 ## Weighting the hierarchy
 
 Run the following commands in a checkout with NumPy to verify the two

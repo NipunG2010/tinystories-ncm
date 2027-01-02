@@ -144,8 +144,12 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    schedule intervals. The matched-time and matched-loss comparisons
    passed in both. Keep fixed-component resampling exploratory.
    Withholding positive credit on drafts with more repeats left little
-   LM1B gain in either session. Test repetition and diversity constraints
-   before increasing scale.
+   LM1B gain in either session. In a [CPU replay](TINYSTORIES.md#can-a-repetition-penalty-improve-ranking)
+   an incidence reward increased total repeated pairs and GPT-2 loss on
+   TinyStories. A follow-up that guarded both incidence and counts
+   selected zero penalty on both checkpoints. Keep the original ranking
+   for the planned runs. Require evidence on both repeat measures and
+   diversity before spending GPU time on a replacement.
 4. **Width forecast audited January 2.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
    tied a fixed three-quarter rule at batch 16. At batch 32 all four
    forecasts correctly advised against the full selector. The predicted
