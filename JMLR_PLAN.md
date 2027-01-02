@@ -1,4 +1,4 @@
-# Extending Next-Concept Models for Efficient Text Generation
+# When Does Selective Refinement Pay in Next-Concept Models?
 
 Research plan, January 2, 2027. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
@@ -119,6 +119,27 @@ affect story continuity and wording? Factual accuracy, speedups at matched quali
 architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ## Research roadmap
+
+### Path to a submission draft
+
+1. Close the queued XSum comparison. Audit both workers and the shared
+   fit. Report the two control menus separately, including any failures.
+2. Use calibration data to predict the time margin for latent 12/16
+   versus the 55 alternatives on each checkpoint. Freeze the forecasts,
+   schedule weights, uncertainty method and decision criteria before
+   opening fresh test batches. Include an inconclusive outcome when
+   timing uncertainty spans the predicted advantage.
+3. Execute those schedules in independent sessions. Swap the checkpoint
+   assignments across the two T4s. Compare predicted and observed margins,
+   fixed-count gains, tail latency, repetition and diversity. The earlier
+   2% time screen alone cannot resolve the [sub-millisecond margins](TINYSTORIES.md#does-the-ranking-help-at-exactly-twelve).
+   Retain the original decisions for completed experiments.
+4. Keep the main claim specific to NCM and external scores. A second
+   architecture, another GPU class and reader-visible gains each need
+   separate evidence before extending that claim.
+5. In parallel, verify the reader records and reporting permissions,
+   citations, authorship and disclosures. Rebuild the public analyses,
+   revise the manuscript, then use the final review before submission.
 
 ### Next experiments
 

@@ -1022,6 +1022,22 @@ difference was only .021 [−.114, .157] ms. These are interpolations
 from measured paths. We did not run a new schedule or change either
 joint decision. [CPU replay](reproduction/README.md#adaptive-width).
 
+**How much extra time would erase that advantage?** We reversed the
+optimization on the same 55 paths, minimizing time at the loss of
+latent 12. The table gives that time minus the measured time of latent
+12 in milliseconds per batch, with paired 95% intervals. Positive
+values favor latent 12. Each resample can use a different mixture.
+
+| Checkpoint | GPT-2 margin (ms) | Pythia margin (ms) |
+|---|---:|---:|
+| TinyStories | 0.102 [−0.080, 0.288] | 0.088 [−0.087, 0.268] |
+| LM1B small | 0.789 [0.576, 0.975] | 0.647 [0.437, 0.856] |
+
+These retrospective margins are at most 0.41% of mean batch time
+at the point estimates. The original 2% timing screen alone permits
+larger differences. The intervals condition on one timing session
+per checkpoint and cannot establish stability across devices.
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

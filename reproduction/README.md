@@ -577,7 +577,8 @@ in affected passages and repeated pairs, the number of passages with
 more pairs under either definition, and the positive GPT-2 and Pythia
 gains withheld on those passages divided by 16. The export reuses
 the batch-32 word-pair and loss calculations. The 55-control replay
-excludes latent 12 from the 56 static paths, checks the point estimate
+excludes latent 12 from the 56 static paths. It minimizes loss at
+matched mean time and time at matched loss, checks both point estimates
 by enumerating pairs and reoptimizes each resampled mixture.
 
 With the private archive, first run `python -I tests/audit_spark.py

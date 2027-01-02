@@ -81,14 +81,18 @@ def ranking_check(data, w, names, table, means, boot):
     show("latent minus tuned ms", interval(1000*(means[:, a, 0]-tuned[:, 0])))
     for j, scorer in enumerate(SCORERS, 1):
         show(scorer+" gain over tuned at 12", interval(tuned[:, j]-means[:, a, j]))
-        best = envelope(means[:, menu, 0], means[:, menu, j], means[:, a, 0])
-        # Independently enumerate all eligible pairs for the point estimate.
-        panel = {p: table[:, i, [0, j]] for i, p in enumerate(names[:56])}
-        mix = mixture(panel, "latent_12", [names[i] for i in menu])
-        np.testing.assert_allclose(best[0], sum(q*panel[p][:, 1].mean() for p, q in mix.items()),
-                                   atol=1e-12, rtol=0)
-        print(scorer, "best mixture among 55", mix)
-        show(scorer+" latent 12 vs 55 at matched time", interval(best-means[:, a, j]))
+        # Reverse the constraint and objective to estimate the time margin.
+        for limit, objective, scale, label in (
+            (0, j, 1, "at matched time"),
+            (j, 0, 1000, "margin ms at matched loss"),
+        ):
+            best = envelope(means[:, menu, limit], means[:, menu, objective], means[:, a, limit])
+            panel = {p: table[:, i, [limit, objective]] for i, p in enumerate(names[:56])}
+            mix = mixture(panel, "latent_12", [names[i] for i in menu])
+            np.testing.assert_allclose(best[0], sum(q*panel[p][:, 1].mean() for p, q in mix.items()),
+                                       atol=1e-12, rtol=0)
+            print(scorer, "best mixture among 55", label, mix)
+            show(scorer+" latent 12 vs 55 "+label, interval(scale*(best-means[:, a, objective])))
 
 
 def replay(data, w):
