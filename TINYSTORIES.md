@@ -895,6 +895,86 @@ study uses separate development, calibration and test drafts. It also
 checks latent 12/16 against its own calibrated and executed mixture of
 37 controls. Neither result has been measured on Spark yet.
 
+### Adaptive width results
+
+**January 2, 2027.** Both T4 workers passed the [archive audit](tests/audit_spark.py).
+**Both joint tests failed.** The fixed latent ranking at 12/16 cleared
+every condition on TinyStories alone. Adaptive width cleared neither
+checkpoint. The policies faced different controls and time budgets.
+These results cannot rank the two treatments directly.
+
+The [protocol](JMLR_PLAN.md#two-t4-execution-order) used 56 development
+batches, 57 calibration batches and 531 new test batches per checkpoint.
+Each of 59 paths saw the same 8,496 test drafts per checkpoint. FP16
+graph execution charged the host decision even at zero refinements.
+The adaptive count targeted the development cost of latent 8/16 and
+faced 56 static alternatives. Latent 12 faced 37 untrained alternatives.
+Calibration chose the executed schedules using GPT-2. The matched-time
+and matched-loss columns reoptimize mixtures on test means for each
+scorer. Positive gains favor the tested rule. Brackets are marginal
+95% intervals from 10,000 paired batch resamples conditional on the
+fitted policies, calibration and session.
+
+| Policy and checkpoint | Scorer | Executed gain (nats/token) | Gain at matched time | Saved ms at matched loss |
+|---|---|---:|---:|---:|
+| Adaptive TinyStories | GPT-2 | −.01286 [−.03260, .00666] | .00944 [.00603, .01249] | .718 [.458, .947] |
+| | Pythia | −.01378 [−.03376, .00598] | .00922 [.00581, .01183] | .692 [.436, .888] |
+| Adaptive LM1B small | GPT-2 | −.00015 [−.00944, .00894] | −.00054 [−.00273, .00136] | −.058 [−.296, .149] |
+| | Pythia | .00058 [−.00950, .01038] | −.00029 [−.00264, .00168] | −.030 [−.267, .170] |
+| Latent 12 TinyStories | GPT-2 | .01802 [.01252, .02432] | .01351 [.01039, .01659] | 1.230 [.951, 1.500] |
+| | Pythia | .01928 [.01375, .02561] | .01473 [.01166, .01781] | 1.298 [1.032, 1.556] |
+| Latent 12 LM1B small | GPT-2 | .01258 [−.00334, .02856] | .01551 [.01293, .01811] | 1.769 [1.472, 2.070] |
+| | Pythia | .01465 [−.00265, .03174] | .01722 [.01451, .01994] | 1.833 [1.540, 2.129] |
+
+Each test required all lower bounds above zero on both checkpoints
+and mean time ratios in [.98, 1.02]. The ratios in row order below
+were .98334, .99880, 1.00385 and .99594. Reported pairs give the
+policy first and its own executed schedule second.
+
+| Policy and checkpoint | Mean ms | p95 ms | Pooled Distinct-3 (%) | Affected passages | Repeated pairs |
+|---|---:|---:|---:|---:|---:|
+| Adaptive TinyStories | 154.18 / 156.80 | 167.28 / 167.91 | 41.60 / 41.59 | 7,852 / 7,817 | 29,552 / 28,748 |
+| Adaptive LM1B small | 182.14 / 182.36 | 193.10 / 186.61 | 72.22 / 72.21 | 2,189 / 2,188 | 2,458 / 2,457 |
+| Latent 12 TinyStories | 166.21 / 165.57 | 168.26 / 168.99 | 41.25 / 41.35 | 7,518 / 7,590 | 21,719 / 22,107 |
+| Latent 12 LM1B small | 192.61 / 193.39 | 194.05 / 206.67 | 71.92 / 71.96 | 1,713 / 1,654 | 1,884 / 1,827 |
+
+**Schedule sensitivity.** The original bootstrap allows the share of
+each component to vary. Resampling separately within components holds
+the executed counts fixed. The secondary intervals below narrow most
+on LM1B latent 12. The original decisions stand. Component means are
+paired schedule loss minus policy loss in GPT-2 / Pythia order.
+
+| Policy and checkpoint | First component (batches), gains | Second component (batches), gains | Fixed counts GPT-2 interval | Fixed counts Pythia interval |
+|---|---|---|---:|---:|
+| Adaptive TinyStories | Latent 5 (275), .11448 / .11553 | Latent 12 (256), −.14965 / −.15267 | [−.02917, .00322] | [−.03032, .00251] |
+| Adaptive LM1B small | Direct (31), .22792 / .25138 | Latent 9 (500), −.01429 / −.01497 | [−.00848, .00763] | [−.00823, .00885] |
+| Latent 12 TinyStories | Direct (9), .49443 / .49811 | Entropy 12 (522), .00980 / .01102 | [.01540, .02063] | [.01666, .02182] |
+| Latent 12 LM1B small | Direct (122), .34646 / .37525 | Mean 12 (409), −.08701 / −.09291 | [.00943, .01572] | [.01130, .01802] |
+
+**What did the gate learn?** TinyStories used widths 0, 5, 9 and 12
+on 130, 28, 126 and 247 batches (mean 7.98). LM1B used 0, 9, 12 and
+16 on 59, 386, 85 and one batch (mean 8.49). The exact outputs agreed
+with the corresponding static paths. Adaptive time minus time for the
+same paths was −.211 [−.354, −.069] ms on TinyStories and .130
+[−.039, .301] ms on LM1B. Separate runs of each path include timing
+variation. These differences cannot isolate the host decision cost.
+
+In an exploratory replay, randomly permute the observed widths among
+batches while retaining the latent ranking. The exact expectation is
+the sum of each width's mean loss times its observed frequency. On
+TinyStories, matching widths to batches lowered loss relative to this
+expectation by .00829 [.00599, .01059] under GPT-2 and .00697
+[.00480, .00916] under Pythia. On LM1B the corresponding gains were
+.00143 [.00001, .00289] and .00178 [.00031, .00332]. There, the
+permuted mixture exceeded the best loss at the adaptive time by
+.00197 and .00208. This gap absorbed the benefit of the assignment.
+Permuted static time minus adaptive time was +.206 ms on TinyStories
+and −.192 ms on LM1B. The replay does not enforce equal time.
+
+[Reproduce the numbers](reproduction/README.md#adaptive-width).
+The private archive SHA-256 is
+`bf12afaa9ebfd8cf76e7390929fb14931de963d52c559c2396cc59890a87ce53`.
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

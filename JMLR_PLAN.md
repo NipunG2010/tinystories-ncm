@@ -180,8 +180,11 @@ Use free T4 sessions first. The two batch-32 archives passed the joint
 audit, including the check for reused draft batches.
 The [same-panel FP16 reanalysis](TINYSTORIES.md#which-controls-changed-the-fp16-result)
 finds that adding the latent alternative changes the sign on LM1B small.
-A test of the cheap ranking and the cost of varying the count is the
-next priority. These are maximum session lengths, including setup.
+The [fresh batch-16 test](TINYSTORIES.md#adaptive-width-results)
+passed the full latent criterion only on TinyStories. Neither checkpoint
+passed with variable counts. Retain fixed 12/16 as a reference for
+future work. The next test concerns conditional generation on XSum.
+These are maximum session lengths, including setup.
 
 | Notebook | Limit | Frozen comparison |
 |---|---:|---|
@@ -210,7 +213,7 @@ keeps the [historical split](TINYSTORIES.md#xsum-subset-schedules).
 Report both time ratios, the per-device ROUGE-L changes and the pooled
 stratified 95% interval. Keep partial outputs diagnostic only.
 
-The two remaining jobs use up to 19 hours. Retain the original
+The remaining XSum job uses up to nine hours. Retain the original
 bootstrap for both decisions. As a secondary check, also resample
 within executed schedule components at their fixed counts. Report
 both intervals and each component's frequency and mean contrast.
@@ -219,7 +222,12 @@ If loss improves, test diversity and repetition constraints before
 scaling. A second architecture first needs reproducible paired
 continuations, a rights-cleared checkpoint and a CPU validation.
 The XSum CPU rehearsal verified execution on one development batch
-per phase. GPU results for both jobs are pending.
+per phase. We submitted the private XSum run on January 2. Its GPU
+results are pending. The adaptive audit and fixed-count sensitivity
+are complete. On LM1B the estimated benefit of assigning counts to
+batches was smaller than the gap between randomly assigning those
+counts and the best static mixture at the adaptive policy's time.
+Profile dispatch separately before attributing this gap to overhead.
 
 ### Additional hardware and transfer
 

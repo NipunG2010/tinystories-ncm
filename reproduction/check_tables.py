@@ -20,6 +20,7 @@ CASES = [
     ("reproduction/latent_quality.py",),
     ("reproduction/batch32_quality.py",),
     ("reproduction/quality_ranking.py",),
+    ("reproduction/adaptive_width.py",),
     ("reproduction/xsum_widths.py",),
 ]
 

@@ -552,6 +552,29 @@ digests, alignment, counts, labels and original fit, then refits on CPU.
 The public aggregates support weight selection and uncertainty analysis.
 Refitting requires the private inputs.
 
+## Adaptive width
+
+Run `python reproduction/adaptive_width.py` with NumPy. The
+[audited T4 results](../TINYSTORIES.md#adaptive-width-results) use
+`adaptive_width.npz` and its SHA-256 checksum. Each of two panels has
+531 batches × 59 policies × three measurements (seconds, GPT-2 and
+Pythia passage loss). The file includes policy names, width choices,
+executed component indices, pooled text metrics and the original
+numerical reports. It contains no text, tokens or model weights.
+
+The replay recomputes the six intervals per comparison and time ratios,
+checks them against the reports and verifies each chosen path's losses.
+It uses the same 10,000 paired resamples as the experiment. It also
+reports conditional intervals holding component counts fixed and
+the expected loss from permuting widths across batches. Each resample
+recomputes width frequencies and mean losses. Neither diagnostic
+changes the decision. Pooled text metrics are archived summaries.
+
+With the private archive, first run `python -I tests/audit_spark.py
+adaptive-v1.zip` to check tokens, text metrics, fitted rules and schedules.
+Then append `--build adaptive-v1.zip` to the replay command to regenerate
+the text-free export. The export checks the input archive digest.
+
 ## Weighting the hierarchy
 
 Run the following commands in a checkout with NumPy to verify the two

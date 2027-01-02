@@ -94,9 +94,15 @@ with 34,304 new drafts, selecting 24 of 32 reduced GPT-2 and Pythia
 loss against the best time-matched mixture of 69 untrained controls.
 **The joint test failed.** In session two, all four intervals against
 the schedule chosen in advance and run on the GPU included zero.
-Pooled word-triple diversity declined slightly in both sessions. The
-[upcoming tests](JMLR_PLAN.md#two-t4-execution-order) measure the cost of
-adapting the number of refinements to each batch.
+Pooled word-triple diversity declined slightly in both sessions.
+
+**Should the number of refinements vary by batch?** On [16,992 fresh
+drafts](TINYSTORIES.md#adaptive-width-results), varying the count showed
+no clear loss advantage over the schedule run on either checkpoint.
+Separately, ranking a fixed 12 of 16 beat the executed schedule of
+untrained alternatives on TinyStories. On LM1B small the executed
+comparison was inconclusive and 59 more passages contained a repeated
+word. [Replay both comparisons on CPU](reproduction/README.md#adaptive-width).
 
 **Earlier FP32 comparison.**
 Across **16,640 held-out drafts**, the selector reduced average passage
