@@ -491,12 +491,15 @@ or scorers. No generated text, per-text scores or weights are released here.
 ## Batch 32 and repeated words
 
 Run `python reproduction/batch32_quality.py` to reproduce the
-[session 1 sensitivity analysis](../TINYSTORIES.md#how-much-credit-comes-from-drafts-with-more-repeats).
+[session 1 sensitivity analysis](../TINYSTORIES.md#how-much-credit-comes-from-drafts-with-more-repeats)
+and the [session 2 replication](../TINYSTORIES.md#batch-32-session-2).
 The comparison is latent 24 minus the executed untrained schedule for
 counts and the opposite direction for loss. Each row of
-[`batch32_quality.npz`](batch32_quality.npz) summarizes 32 paired
-drafts. The axes are checkpoint (TinyStories, LM1B small), test batch
-(268) and field (17). Columns in order contain
+[`batch32_quality.npz`](batch32_quality.npz) or
+[`batch32_quality_s2.npz`](batch32_quality_s2.npz) summarizes 32 paired
+drafts. The axes of `batches` are worker, test batch (268) and field
+(17). TinyStories runs on worker 0 in session 1 and worker 1 in
+session 2. LM1B small runs on the other worker. Columns in order contain
 
 * Differences in affected passages and then in repeated pairs, each
   under the original and spaces/tabs definitions.
@@ -507,11 +510,20 @@ drafts. The axes are checkpoint (TinyStories, LM1B small), test batch
 * Positive credit removed per draft for each of the three flags,
   in the same scorer order. Each mean has denominator 32.
 
-The analysis reuses the original paired bootstrap seeds and keeps
-the executed schedule fixed. To regenerate the public aggregates
+The original paired bootstrap resamples batches with their assigned
+schedule components. Component frequencies can vary. The `schedule`
+array records the component on each worker and batch. The post hoc
+check draws 10,000 samples separately within each component and
+weights its mean by its original batch share. The seed is the primary
+seed plus 1,000. We report the variance of component means weighted
+by batch share as a fraction of total paired gain variance. The
+post hoc intervals do not enter the planned decision.
+
+To regenerate the public aggregates
 after the [private audit](../tests/audit_batch32.py), append
-`--build PATH_TO_BATCH32_S1_ZIP`. The exporter pins the archive digest
-and checks counts and losses against the original worker outputs.
+`--build PATH_TO_BATCH32_S1_ZIP PATH_TO_BATCH32_S2_ZIP`. The exporter
+pins both digests and checks counts, component assignments and losses
+against the worker outputs. The public files contain no passage text.
 
 ## Weighting the hierarchy
 

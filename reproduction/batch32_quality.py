@@ -14,9 +14,13 @@ from timing_sensitivity import weights
 
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = "1314ab63c6e819e74bc96e8b445ceab3463987452e499f9808358186a41b8239"
+SOURCES = {
+    1: "1314ab63c6e819e74bc96e8b445ceab3463987452e499f9808358186a41b8239",
+    2: "d6a95beced46192eba00fee030f9eb18992021261a22c19b0f6f96c2109a3fcb",
+}
 ARMS = ("latent_24", "untrained_24")
 SCORERS = ("gpt2", "pythia")
+FILES = {1: ROOT / "batch32_quality.npz", 2: ROOT / "batch32_quality_s2.npz"}
 
 
 def summarize(counts, losses):
@@ -40,8 +44,10 @@ def export_worker(z, worker):
     metrics = json.loads(z.read(f"worker{worker}/metrics.json"))
     texts = [json.loads(line) for line in z.read(prefix + "texts.jsonl").splitlines()]
     with array("measurements.npz") as panel:
-        columns = [panel["policies"].tolist().index(a) for a in ARMS]
-        ids = panel["indices"][:, columns]
+        names = panel["policies"].tolist()
+        columns = [names.index(a) for a in ARMS]
+        indices = panel["indices"]
+        ids = indices[:, columns]
     unique, inverse = np.unique(ids.ravel(), return_inverse=True)
     pairs = np.array([[len(v) for v in repeat_positions(texts[i])[1:]] for i in unique])
     counts = pairs[inverse].reshape(*ids.shape, 2)
@@ -55,24 +61,57 @@ def export_worker(z, worker):
         losses.append((nll / tokens)[ids])
     losses = np.stack(losses, axis=-1)
     np.testing.assert_allclose(losses.mean(2), array("table.npy")[:, columns, 1:], atol=1e-12, rtol=0)
-    return summarize(counts, losses)
+    lock = json.loads(z.read(f"worker{worker}/locked.json"))
+    choices = lock["assignments"][ARMS[1]]
+    labels = [choices[str(seed)] for seed in lock["test_seeds"]]
+    np.testing.assert_array_equal(ids[:, 1], indices[np.arange(len(ids)), [names.index(p) for p in labels]])
+    report = json.loads(z.read(f"worker{worker}/summary.json"))[ARMS[0]]
+    np.testing.assert_allclose((losses[:, 1]-losses[:, 0]).mean(axis=(0, 1)),
+                               [report[s]["gain_vs_executed"][0] for s in SCORERS], atol=1e-12, rtol=0)
+    return summarize(counts, losses), labels
 
 
-def build(path, output):
+def build(path):
     with path.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != SOURCE:
-            raise ValueError("Expected the audited batch-32 session 1 archive")
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    if digest not in SOURCES.values():
+        raise ValueError("Expected an audited batch-32 archive")
     with zipfile.ZipFile(path) as z:
-        data = np.stack([export_worker(z, w) for w in range(2)])
-    np.savez_compressed(output, batches=data)
+        session = json.loads(z.read("worker0/manifest.json"))["session"]
+        if digest != SOURCES[session]:
+            raise ValueError("Wrong session")
+        data, labels = zip(*(export_worker(z, w) for w in range(2)))
+    output = FILES[session]
+    np.savez_compressed(output, batches=np.stack(data), schedule=np.array(labels))
     output.with_suffix(".sha256").write_text(hashlib.sha256(output.read_bytes()).hexdigest()
                                              + "  " + output.name + "\n")
 
 
-def evaluate(data):
-    if data.shape != (2, 268, 17) or not np.isfinite(data).all():
+def schedule_sensitivity(panel, labels, seed):
+    """Post hoc only. Keep each component's observed batch count fixed."""
+    gain = panel[:, 7:9]
+    values = np.column_stack((gain, gain - panel[:, 15:17]))
+    rng = np.random.default_rng(seed)
+    within = np.zeros(2)
+    fixed = 0
+    for label in np.unique(labels):
+        group = values[labels == label]
+        share = len(group) / len(values)
+        print(label, len(group), "batch gains", group[:, :2].mean(0))
+        within += share * group[:, :2].var(0)
+        fixed += share * (weights(rng, len(group)) @ group)
+    np.testing.assert_allclose(fixed[0], values.mean(0), atol=1e-12)
+    print("Between-component variance fraction", 1 - within / gain.var(0))
+    for j, scorer in enumerate(SCORERS):
+        show(scorer + " fixed counts", interval(fixed[:, j]))
+        show(scorer + " fixed counts, no credit either", interval(fixed[:, 2+j]))
+
+
+def evaluate(data, schedule, session):
+    if data.shape != (2, 268, 17) or schedule.shape != data.shape[:2] or not np.isfinite(data).all():
         raise ValueError("Incomplete batch panel")
-    for w, task in enumerate(("TinyStories", "LM1B small")):
+    for corpus, task in enumerate(("TinyStories", "LM1B small")):
+        w = corpus ^ (session - 1)
         panel = data[w]
         incidence, flagged, union = panel[:, :2], panel[:, 4:6], panel[:, 6]
         removed = panel[:, 11:].reshape(len(panel), 3, 2)
@@ -83,8 +122,10 @@ def evaluate(data):
                 or np.any(removed[:, 2] > removed[:, :2].sum(1) + 1e-12)
                 or np.any(removed[:, 2] < panel[:, 9:11] - 1e-12)):
             raise ValueError("Invalid paired summaries")
-        print(task, "flagged drafts (original, spaces/tabs, either)", panel[:, 4:7].sum(0), "/", 32 * len(panel))
-        means = weights(np.random.default_rng(3510010 + w), len(panel)) @ panel
+        print("Session", session, task, "flagged drafts (original, spaces/tabs, either)",
+              panel[:, 4:7].sum(0), "/", 32 * len(panel))
+        seed = 3510000 + 10 * session + w
+        means = weights(np.random.default_rng(seed), len(panel)) @ panel
         for j, label in enumerate(("affected, original", "affected, spaces/tabs",
                                    "pairs, original", "pairs, spaces/tabs")):
             show(label + " per 100 passages", interval(100 * means[:, j] / 32))
@@ -94,14 +135,14 @@ def evaluate(data):
             show(scorer + " net contribution from union", interval(means[:, 9 + j]))
             for k, label in enumerate(("original", "spaces/tabs", "either")):
                 show(scorer + " no credit, " + label, interval(baseline - means[:, 11 + 2*k + j]))
+        schedule_sensitivity(panel, schedule[w], seed + 1000)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build", type=Path, help="Export aggregates from the audited private ZIP")
-    path = parser.parse_args().build
-    output = ROOT / "batch32_quality.npz"
-    if path:
-        build(path, output)
-    with checked(output) as archive:
-        evaluate(archive["batches"])
+    parser.add_argument("--build", type=Path, nargs="+", help="Export aggregates from audited private ZIPs")
+    for path in parser.parse_args().build or []:
+        build(path)
+    for session, output in FILES.items():
+        with checked(output) as archive:
+            evaluate(archive["batches"], archive["schedule"], session)

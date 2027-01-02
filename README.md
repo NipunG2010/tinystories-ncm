@@ -87,7 +87,14 @@ separates the effects of adding subset sizes and adding learned rankings.
 The cheaper ranking reversed the comparison on LM1B small. On TinyStories,
 the original predictor already lost to the narrower menu. In a separate
 [quality check](TINYSTORIES.md#latent-ranking-and-text-quality-in-the-fp16-archive),
-repeat incidence fell on TinyStories and rose on LM1B small. The
+repeat incidence fell on TinyStories and rose on LM1B small.
+
+**Does the cheaper selector replicate?** Across [two T4 sessions](TINYSTORIES.md#batch-32-session-2)
+with 34,304 new drafts, selecting 24 of 32 reduced GPT-2 and Pythia
+loss against the best time-matched mixture of 69 untrained controls.
+**The joint test failed.** In session two, all four intervals against
+the schedule chosen in advance and run on the GPU included zero.
+Pooled word-triple diversity declined slightly in both sessions. The
 [upcoming tests](JMLR_PLAN.md#two-t4-execution-order) measure the cost of
 adapting the number of refinements to each batch.
 

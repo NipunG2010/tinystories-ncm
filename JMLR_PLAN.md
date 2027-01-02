@@ -1,6 +1,6 @@
 # Extending Next-Concept Models for Efficient Text Generation
 
-Research plan, January 1, 2027. These are proposed experiments and
+Research plan, January 2, 2027. These are proposed experiments and
 internal decision criteria. JMLR sets no specific speed, dataset count
 or benchmark threshold.
 
@@ -31,8 +31,10 @@ three-budget test failed. The [retrospective margins](TINYSTORIES.md#timing-sens
 are small enough for changes in precision or batch width to reverse
 the answer. The [FP16 experiment](TINYSTORIES.md#optimized-allocation-results)
 reversed the result against a broader menu that includes a cheaper learned
-ranking. Test that cheaper rule independently. Keep execution, editing
-and training as separate studies.
+ranking. The [independent batch-32 test](TINYSTORIES.md#batch-32-session-2)
+found that the cheaper rule reduced loss against mixtures at matched
+time but missed the joint criterion against executed schedules.
+Keep execution, editing and training as separate studies.
 
 **Execution and early exit.** [Graph replay](TINYSTORIES.md#replay-results-december-20)
 raised throughput by 19.2% while preserving the measured outputs.
@@ -120,7 +122,7 @@ architectural superiority over GPT-Neo or SNCM remain unresolved.
 
 ### Next experiments
 
-**January 1 priorities.** Keep the frozen revised nine-level system
+**January 2 priorities.** Keep the frozen revised nine-level system
 after the [paired decoder audit](TINYSTORIES.md#paired-decoder-results).
 Pause additional decoder fits and judge packets. The 3.5× throughput
 target belongs to the systems comparison. It provides no timing
@@ -135,25 +137,21 @@ evidence for the unedited selector. Preserve existing notebook protocols.
    at 12/16 and 8/16 on both checkpoints and scorers. The calibrated
    schedules mostly used the latent-only selector. Its advantage over
    37 alternatives without trained rankings is exploratory.
-3. **Replicate at batch 32.** [Session 1](TINYSTORIES.md#batch-32-session-1)
-   passed for latent 24 against 69 untrained controls. The full predictor
-   failed against 100 controls as forecast. Session 2 remains open.
-   Use [two independent sessions](TINYSTORIES.md#prospective-batch-32-test)
-   with fresh fits, calibration and test data. Use two rotations each.
-   Retain the full predictor against 100 alternatives. Separately test
-   latent-only at 24/32 against 69 policies without learned rankings,
-   with its own calibration and executed schedule. Report between-session
-   spread, within-session intervals and label amortization.
-   Repeat the [repetition check](TINYSTORIES.md#how-much-credit-comes-from-drafts-with-more-repeats)
-   as a secondary analysis. Withholding positive credit on drafts
-   with more repeats preserved the session 1 TinyStories gain and
-   left LM1B inconclusive. Keep the primary criteria fixed.
-4. **Predict the width before each test.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
-   picked 12/16 on both archived checkpoints, tying a fixed three-quarter
-   rule. Resampling calibration reduced the average advantage on
-   TinyStories and left it unchanged on LM1B small. Keep 24/32 as
-   the default comparison for the frozen forecast. Neither
-   the regrouped drafts nor past timings establish the best width at 32.
+3. **Batch-32 replication audited January 2.** The full predictor lost
+   against 100 controls twice. Latent 24 against 69 untrained controls
+   passed [session 1](TINYSTORIES.md#batch-32-session-1) and missed
+   [session 2](TINYSTORIES.md#batch-32-session-2) on the executed
+   schedule intervals. The matched-time and matched-loss comparisons
+   passed in both. Keep fixed-component resampling exploratory.
+   Withholding positive credit on drafts with more repeats left little
+   LM1B gain in either session. Test repetition and diversity constraints
+   before increasing scale.
+4. **Width forecast audited January 2.** The [CPU replay](TINYSTORIES.md#predicting-the-refinement-budget)
+   tied a fixed three-quarter rule at batch 16. At batch 32 all four
+   forecasts correctly advised against the full selector. The predicted
+   widths improved on 24 in point estimates, but both TinyStories
+   intervals in session 2 included zero. A positive use decision remains
+   untested.
 5. **Check scope.** The [XSum overlap audit](TINYSTORIES.md#xsum-near-duplicate-audit)
    retained a positive gain under both screens. In the [ranking replay](TINYSTORIES.md#xsum-ranking-direction),
    neither 8 nor 12 showed a clear gain over the best mixture at equal
@@ -174,9 +172,8 @@ evidence for the unedited selector. Preserve existing notebook protocols.
 
 ### Two-T4 execution order
 
-Use free T4 sessions first. Keep the two batch-32 notebooks as issued.
-Run the remaining session with checkpoint assignments swapped (up to
-11.5 hours). Audit both archives together to check for reused drafts.
+Use free T4 sessions first. The two batch-32 archives passed the joint
+audit, including the check for reused draft batches.
 The [same-panel FP16 reanalysis](TINYSTORIES.md#which-controls-changed-the-fp16-result)
 finds that adding the latent alternative changes the sign on LM1B small.
 A test of the cheap ranking and the cost of varying the count is the
@@ -209,15 +206,16 @@ keeps the [historical split](TINYSTORIES.md#xsum-subset-schedules).
 Report both time ratios, the per-device ROUGE-L changes and the pooled
 stratified 95% interval. Keep partial outputs diagnostic only.
 
-The three jobs above use up to 30.5 hours if one batch-32 session
-remains. Hold the rest of the proposed 60 hours for tests selected
-after the audit. If time overhead absorbs the gain, profile routing.
+The two remaining jobs use up to 19 hours. Retain the original
+bootstrap for both decisions. As a secondary check, also resample
+within executed schedule components at their fixed counts. Report
+both intervals and each component's frequency and mean contrast.
+If time overhead absorbs the gain, profile routing.
 If loss improves, test diversity and repetition constraints before
 scaling. A second architecture first needs reproducible paired
 continuations, a rights-cleared checkpoint and a CPU validation.
-Session 1 is complete. The XSum CPU rehearsal verified execution
-on one development batch per phase. GPU results for the remaining
-three jobs are pending.
+The XSum CPU rehearsal verified execution on one development batch
+per phase. GPU results for both jobs are pending.
 
 ### Additional hardware and transfer
 

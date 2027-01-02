@@ -337,8 +337,8 @@ for planning and excludes those costs.
 **January 1, first of two planned sessions.** The full predictor failed
 the primary comparison. The latent-only predictor passed the separate
 24/32 comparison on both checkpoints. Its comparator excludes learned
-rankings. These are different questions. Session 2 remains necessary
-for the two-session latent result and the width prediction comparison.
+rankings. These are different questions. See the [joint decision](#batch-32-session-2)
+after the second independent session.
 
 The [audit](tests/audit_batch32.py) verified the v2 archive (SHA-256
 `1314ab63c6e819e74bc96e8b445ceab3463987452e499f9808358186a41b8239`).
@@ -448,9 +448,110 @@ Flagged drafts contributed a **negative** net GPT-2 gain to the original
 average on both tasks (−.05630 and −.01765). The stress test preserves
 that group's losses while removing its wins. The result gives no causal
 estimate of the role of repetition and no reader preference estimate.
-It applies to the executed schedule only. Repeat the same
-[calculation](reproduction/batch32_quality.py) on session 2 as a
-secondary diagnostic. Leave the original decision rules unchanged.
+It applies to the executed schedule only. We repeated the same
+[calculation](reproduction/batch32_quality.py) as a secondary diagnostic.
+
+### Batch 32 session 2
+
+**January 2, joint decision.** Neither predictor passed its
+[two-session test](#prospective-batch-32-test). The full predictor lost
+against 100 controls in both sessions. Latent 24 beat the best mixture
+of 69 controls without trained rankings at matched mean time on both
+checkpoints under both scorers in both sessions. Its matched-loss time
+margins also remained positive. But all four session 2 intervals against
+the independently executed schedule included zero. That comparison
+was required. We retain the original paired bootstrap for the decision.
+
+The [joint audit](tests/audit_batch32.py) verified the second v2 archive
+(SHA-256 `d6a95beced46192eba00fee030f9eb18992021261a22c19b0f6f96c2109a3fcb`)
+alongside session 1. No fitting, calibration or test batch hash recurred.
+Worker 0 ran LM1B small and worker 1 ran TinyStories. Both passed graph
+verification with 7.15 and 8.90 GiB free, respectively. Each refit used
+4,096 new pairs, 131 calibration batches and 268 test batches with 134
+timed policies. The two sessions cover 34,304 test drafts. We checked
+the stored scores, schedules and timings without rerunning generation
+or the scorers. As in [session 1](#batch-32-session-1), all intervals
+use 10,000 paired batch draws within session. Positive values favor
+the selector. Gains are nats per scored token.
+
+| Checkpoint | Selector | Scorer | Gain vs executed (95%) | Gain at time (95%) | Margin in ms (95%) |
+|---|---|---|---:|---:|---:|
+| TinyStories | Full 17 | GPT-2 | −.00431 [−.01132, .00314] | −.00861 [−.01100, −.00636] | −1.375 [−1.750, −1.020] |
+| | | Pythia | −.00450 [−.01161, .00301] | −.00904 [−.01135, −.00689] | −1.411 [−1.773, −1.075] |
+| | Latent 24 | GPT-2 | .00980 [−.00451, .02436] | .01195 [.00895, .01432] | 1.844 [1.383, 2.213] |
+| | | Pythia | .01017 [−.00468, .02536] | .01209 [.00889, .01457] | 1.804 [1.325, 2.174] |
+| LM1B small | Full 31 | GPT-2 | −.00683 [−.01012, −.00473] | −.00643 [−.00746, −.00538] | −2.219 [−2.608, −1.820] |
+| | | Pythia | −.00667 [−.00987, −.00454] | −.00633 [−.00748, −.00515] | −2.154 [−2.562, −1.728] |
+| | Latent 24 | GPT-2 | .00814 [−.01306, .03076] | .00848 [.00561, .01129] | 1.825 [1.208, 2.433] |
+| | | Pythia | .00965 [−.01299, .03380] | .00994 [.00685, .01300] | 2.006 [1.381, 2.627] |
+
+From session 1 to 2, latent matched-time gains changed by +.00313
+and +.00222 on TinyStories and +.00011 and +.00036 on LM1B
+(GPT-2 then Pythia). These differences describe two fits and sessions.
+The intervals above do not estimate uncertainty across hardware or fits.
+
+**Forecast.** The rule recommended against using the full predictor
+in all four checkpoint sessions. Every observed full width lost on
+both scorers. The forecast hit the observed best width in two of four
+GPT-2 comparisons and one of four Pythia comparisons. In session 2
+TinyStories peaked at 17 and 10, with regret 0 and .00010 for the
+chosen 17. LM1B peaked at 25 under both scorers, with regret .00161
+and .00174 for the chosen 31. Improvement over always choosing 24
+was .00201 [−.00065, .00461] and .00171 [−.00090, .00436] on
+TinyStories, .00659 [.00434, .00881] and .00699 [.00452, .00943]
+on LM1B. The TinyStories intervals prevent a joint claim that the
+forecast improves on 24. This test includes no positive use decision.
+
+| Checkpoint | Policy | Mean ms | p95 ms | Pooled Distinct-3 (%) | Passages with repeats |
+|---|---|---:|---:|---:|---:|
+| TinyStories | Full 17 / schedule | 265.72 / 266.10 | 269.28 / 273.10 | 41.48 / 41.49 | 7,901 / 7,908 |
+| | Latent 24 / schedule | 284.10 / 284.88 | 287.52 / 304.58 | 41.14 / 41.16 | 7,604 / 7,534 |
+| LM1B small | Full 31 / schedule | 367.25 / 366.92 | 371.24 / 369.70 | 71.29 / 71.22 | 1,269 / 1,201 |
+| | Latent 24 / schedule | 346.02 / 346.20 | 349.70 / 370.12 | 71.80 / 71.84 | 1,785 / 1,697 |
+
+Full mean time ratios were .99855 and 1.00092. The TinyStories
+control used latent 19 on 201 batches and latent 12 on 67. LM1B used
+mean refinement on 267 batches and sampling at twelve on one.
+Latent ratios were .99726 and .99946. Joint fits took 209.01 and
+215.25 seconds, and complete research calibration took 4,937.23
+and 5,958.58 seconds. Charging the fits alone and assuming shared
+calibration gives 113,328 and 117,973 batches to break even using
+GPT-2 latent margins (115,857 and 107,311 under Pythia). Neither
+session measured incremental setup cost against the comparator.
+
+**Why did uncertainty grow?** The original resampling lets the
+proportions of the executed schedule vary. The experiment fixed the
+counts and shuffled their order. On TinyStories, latent 24 gained
+.13514 under GPT-2 against entropy 17 on 125 batches and lost .09977
+against random 31 on 143. On LM1B it gained .34393 against direct
+decoding on 59 batches and lost .08666 against mean refinement on 209.
+Differences between the two component means accounted for 96.2% and
+97.9% of the observed variance in paired batch gains, up from 83.4%
+and 20.5% in session 1.
+
+In a **post hoc** check we resampled paired batches within each
+component, keeping its original weight. This holds the schedule counts
+fixed and leaves point estimates unchanged. GPT-2 intervals became
+[.00702, .01260] and [.00505, .01125], Pythia [.00729, .01305] and
+[.00642, .01293]. This conditional result explains the sensitivity
+to the resampling scheme. It cannot change the planned decision.
+
+**Repetition.** The [same penalty](#how-much-credit-comes-from-drafts-with-more-repeats)
+flagged 1,273 TinyStories and 704 LM1B drafts. Withholding positive
+credit on flagged drafts gave .00904 [−.00522, .02356] and .00943
+[−.00536, .02448] on TinyStories, .00027 [−.01944, .02117] and
+.00102 [−.02000, .02346] on LM1B. Even holding component counts fixed,
+both penalized LM1B intervals included zero. The original counter found
+70 and 88 more affected passages, respectively. Requiring spaces or
+tabs between words changed those differences to +50 and −8. Both
+checkpoints lost some pooled diversity in both sessions. These are
+external loss comparisons, with no evidence here of reader preference.
+
+**FP16 replay.** For latent 24, 20 and 260 selected rows out of 6,432
+differed from whole-batch refinement. For full selection the counts
+were 34/4,556 and 858/8,308. Substituting whole-batch rows as in
+session 1 moved all eight matched-time gains by less than .00018
+nats/token, with no sign changes.
 
 ### Ranking controls for optimized execution
 
