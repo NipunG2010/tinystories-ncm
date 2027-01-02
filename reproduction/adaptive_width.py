@@ -8,7 +8,9 @@ import zipfile
 
 import numpy as np
 
+from batch32_quality import paired_panel, summarize
 from latent_quality import checked
+from main_table import mixture
 from optimized_table import envelope, interval, show
 from timing_sensitivity import weights
 
@@ -17,6 +19,8 @@ FILE = Path(__file__).with_suffix(".npz")
 SOURCE = "bf12afaa9ebfd8cf76e7390929fb14931de963d52c559c2396cc59890a87ce53"
 TESTS = (("adaptive_8", "static_8", 56), ("latent_12", "untrained_12", 37))
 SCORERS = ("gpt2", "pythia")
+SAME_COUNT = ("random_12", "entropy_12")
+COMPARATORS = ("untrained_12", *SAME_COUNT)
 
 
 def export(path):
@@ -39,9 +43,52 @@ def export(path):
             data[f"quality{w}"] = [[metrics[p][k] for k in ("distinct3", "affected", "repeats")]
                                    for a, b, _ in TESTS for p in (a, b)]
             data[f"report{w}"] = json.dumps(read("summary"))
+            counts, losses, _, _ = paired_panel(z, prefix, ("latent_12", "untrained_12"), extra=SAME_COUNT)
+            for j, key in enumerate(COMPARATORS, 1):
+                # Same two word-pair definitions and no-credit rule as at batch 32.
+                panel = summarize(counts[:, [0, j]], losses[:, [0, j]])
+                data[f"{key}_stress{w}"] = panel[:, [0, 2, 6, 15, 16]]
     np.savez_compressed(FILE, **data)
     FILE.with_suffix(".sha256").write_text(hashlib.sha256(FILE.read_bytes()).hexdigest()
                                           + "  " + FILE.name + "\n", encoding="ascii")
+
+
+def ranking_check(data, w, names, table, means, boot):
+    """Separate within-count ranking from budget choice and stress-test repeats."""
+    a = names.index("latent_12")
+    for key in COMPARATORS:
+        b = names.index(key)
+        rows = data[f"{key}_stress{w}"]
+        if rows.shape != (boot.shape[1], 5) or not np.isfinite(rows).all():
+            raise ValueError("Incomplete paired counts")
+        affected, _, flagged, gpt, pythia = rows.T
+        if (np.any(rows[:, :3] != np.floor(rows[:, :3])) or np.any(abs(affected) > 16)
+                or np.any(affected > flagged) or np.any((flagged < 0) | (flagged > 16))
+                or np.any(rows[:, 3:] < 0) or np.any(rows[flagged == 0, 3:] != 0)):
+            raise ValueError("Invalid paired counts or removed gains")
+        if key == "untrained_12":
+            totals = data[f"quality{w}"][2:, 1:]
+            np.testing.assert_array_equal(rows[:, :2].sum(0), totals[0]-totals[1])
+        print(key, "latent minus control affected, pairs, flagged", rows[:, :3].sum(0))
+        show("latent minus control ms", interval(1000*(means[:, a, 0]-means[:, b, 0])))
+        for j, (scorer, removed) in enumerate(zip(SCORERS, (gpt, pythia)), 1):
+            gain = means[:, b, j]-means[:, a, j]
+            show(scorer+" gain", interval(gain))
+            show(scorer+" no credit either", interval(gain-boot @ removed))
+    # The original 37 untrained controls plus all 18 other static learned paths.
+    menu = [j for j in range(56) if j != a]
+    tuned = means[:, names.index("tuned_12")]
+    show("latent minus tuned ms", interval(1000*(means[:, a, 0]-tuned[:, 0])))
+    for j, scorer in enumerate(SCORERS, 1):
+        show(scorer+" gain over tuned at 12", interval(tuned[:, j]-means[:, a, j]))
+        best = envelope(means[:, menu, 0], means[:, menu, j], means[:, a, 0])
+        # Independently enumerate all eligible pairs for the point estimate.
+        panel = {p: table[:, i, [0, j]] for i, p in enumerate(names[:56])}
+        mix = mixture(panel, "latent_12", [names[i] for i in menu])
+        np.testing.assert_allclose(best[0], sum(q*panel[p][:, 1].mean() for p, q in mix.items()),
+                                   atol=1e-12, rtol=0)
+        print(scorer, "best mixture among 55", mix)
+        show(scorer+" latent 12 vs 55 at matched time", interval(best-means[:, a, j]))
 
 
 def replay(data, w):
@@ -114,6 +161,7 @@ def replay(data, w):
         if passed != report[policy]["passed"]:
             raise ValueError("Decision mismatch")
         decisions.append(passed)
+    ranking_check(data, w, names, table, means, boot)
     return decisions
 
 

@@ -229,6 +229,18 @@ batches was smaller than the gap between randomly assigning those
 counts and the best static mixture at the adaptive policy's time.
 Profile dispatch separately before attributing this gap to overhead.
 
+The [fixed-count replay](TINYSTORIES.md#does-the-ranking-help-at-exactly-twelve)
+separates ranking from execution time. At twelve, latent beat entropy
+and random selection on both checkpoints under the repetition check.
+Only LM1B retained a clear raw loss advantage over mixtures of 55
+alternatives at matched time. Before another allocation run, freeze
+the candidate and control menu, including the retuned full predictor.
+Use separate calibration and fresh test batches. Compare the same
+count and the executed time-constrained schedule separately. Report
+timing drift, tail latency, diversity, both repeat measures and the
+existing no-credit sensitivity. Treat a control chosen from test
+means as a diagnostic. Do not use it to replace the executed test.
+
 ### Additional hardware and transfer
 
 If a separate GPU class is available, start with one six-hour session. The [single-GPU protocol](SPARK.md)

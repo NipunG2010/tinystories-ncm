@@ -975,6 +975,53 @@ and −.192 ms on LM1B. The replay does not enforce equal time.
 The private archive SHA-256 is
 `bf12afaa9ebfd8cf76e7390929fb14931de963d52c559c2396cc59890a87ce53`.
 
+### Does the ranking help at exactly twelve?
+
+**Exploratory replay, January 2.** We reused the 531 test batches per
+checkpoint above. Every method in the first four rows applied the same
+level-12 mean correction to twelve of sixteen level-8 drafts. This
+comparison fixes the amount of refinement. Ranking and routing still
+take different amounts of time. The last two rows use the original
+executed schedules, whose counts vary. Positive gains favor latent
+ranking. The time column is latent minus control in ms per batch.
+
+| Checkpoint and control | Time | GPT-2 gain | Pythia gain | GPT-2 with repeat check | Pythia with repeat check |
+|---|---:|---:|---:|---:|---:|
+| TinyStories random 12 | +.170 | .03046 | .02749 | .02883 [.02537, .03220] | .02572 [.02241, .02910] |
+| TinyStories entropy 12 | −.299 | .00966 | .01086 | .00862 [.00596, .01129] | .00976 [.00712, .01239] |
+| LM1B random 12 | +.040 | .02147 | .02396 | .01274 [.00936, .01603] | .01419 [.01061, .01766] |
+| LM1B entropy 12 | −.851 | .02388 | .02639 | .01411 [.01091, .01729] | .01560 [.01234, .01887] |
+| TinyStories executed | +.638 | .01802 | .01928 | .01692 [.01146, .02318] | .01811 [.01261, .02441] |
+| LM1B executed | −.786 | .01258 | .01465 | .00445 [−.01050, .01937] | .00573 [−.01041, .02161] |
+
+For each draft we withheld positive loss improvements if latent
+selection increased adjacent repeated word pairs under either word
+separator definition used at batch 32. We retained all losses and
+all drafts. This sensitivity check gives no estimate of human preference.
+Against entropy, latent selection increased total repeated pairs by
+71 on TinyStories and 97 on LM1B. Intervals are marginal paired
+95% percentiles from the same 10,000 batch draws as above.
+
+**What changes at equal mean time?** We excluded latent 12 itself
+and let the control mix the other 55 static policies, including the
+18 other trained choices. We refit the best mixture for each scorer
+in each test resample using the original losses. Both point estimates
+per checkpoint mixed retuned full 12 with latent 9. The shares on
+retuned full 12 were 99.74% on TinyStories and 90.21% on LM1B.
+
+| Latent 12 gain over 55 alternatives at matched time | GPT-2 | Pythia |
+|---|---:|---:|
+| TinyStories | .00104 [−.00082, .00312] | .00093 [−.00092, .00304] |
+| LM1B small | .00658 [.00484, .00805] | .00590 [.00403, .00773] |
+
+LM1B illustrates the cost of a better ranking. At twelve, retuned full
+reduced Pythia loss by .00286 [.00121, .00449] relative to latent
+but took .961 [.851, 1.072] ms longer. Matching mean time required
+spending some batches on a cheaper path. On TinyStories the time
+difference was only .021 [−.114, .157] ms. These are interpolations
+from measured paths. We did not run a new schedule or change either
+joint decision. [CPU replay](reproduction/README.md#adaptive-width).
+
 ### Character retention diagnostic
 
 **December 30, 2026.** Submitted a private two-T4 run of the

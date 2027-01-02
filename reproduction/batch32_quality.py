@@ -37,21 +37,22 @@ def summarize(counts, losses):
         (gain * flagged[:, :, 2:]).mean(1), removed.reshape(len(gain), 6)))
 
 
-def export_worker(z, worker):
-    prefix = f"worker{worker}/test/"
+def paired_panel(z, folder, arms, *, extra=()):
+    """Recover paired loss and repeat counts for any audited FP16 test panel."""
+    prefix = folder + "test/"
     def array(name):
         return np.load(io.BytesIO(z.read(prefix + name)), allow_pickle=False)
-    metrics = json.loads(z.read(f"worker{worker}/metrics.json"))
+    metrics = json.loads(z.read(folder + "metrics.json"))
     texts = [json.loads(line) for line in z.read(prefix + "texts.jsonl").splitlines()]
     with array("measurements.npz") as panel:
         names = panel["policies"].tolist()
-        columns = [names.index(a) for a in ARMS]
+        columns = [names.index(a) for a in (*arms, *extra)]
         indices = panel["indices"]
         ids = indices[:, columns]
     unique, inverse = np.unique(ids.ravel(), return_inverse=True)
     pairs = np.array([[len(v) for v in repeat_positions(texts[i])[1:]] for i in unique])
     counts = pairs[inverse].reshape(*ids.shape, 2)
-    for j, arm in enumerate(ARMS):
+    for j, arm in enumerate(arms):
         n = counts[:, j, :, 0]
         np.testing.assert_array_equal([n.sum(), np.count_nonzero(n)],
                                       [metrics[arm]["repeats"], metrics[arm]["affected"]])
@@ -61,10 +62,17 @@ def export_worker(z, worker):
         losses.append((nll / tokens)[ids])
     losses = np.stack(losses, axis=-1)
     np.testing.assert_allclose(losses.mean(2), array("table.npy")[:, columns, 1:], atol=1e-12, rtol=0)
-    lock = json.loads(z.read(f"worker{worker}/locked.json"))
+    return counts, losses, names, indices
+
+
+def export_worker(z, worker):
+    folder = f"worker{worker}/"
+    counts, losses, names, indices = paired_panel(z, folder, ARMS)
+    lock = json.loads(z.read(folder+"locked.json"))
     choices = lock["assignments"][ARMS[1]]
     labels = [choices[str(seed)] for seed in lock["test_seeds"]]
-    np.testing.assert_array_equal(ids[:, 1], indices[np.arange(len(ids)), [names.index(p) for p in labels]])
+    np.testing.assert_array_equal(indices[:, names.index(ARMS[1])],
+                                  indices[np.arange(len(indices)), [names.index(p) for p in labels]])
     report = json.loads(z.read(f"worker{worker}/summary.json"))[ARMS[0]]
     np.testing.assert_allclose((losses[:, 1]-losses[:, 0]).mean(axis=(0, 1)),
                                [report[s]["gain_vs_executed"][0] for s in SCORERS], atol=1e-12, rtol=0)

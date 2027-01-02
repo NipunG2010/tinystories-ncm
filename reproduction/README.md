@@ -570,6 +570,16 @@ the expected loss from permuting widths across batches. Each resample
 recomputes width frequencies and mean losses. Neither diagnostic
 changes the decision. Pooled text metrics are archived summaries.
 
+The [fixed-count check](../TINYSTORIES.md#does-the-ranking-help-at-exactly-twelve)
+uses the same paired draws. Each `*_stress` array stores five columns
+per batch for latent 12 relative to one comparator. These are changes
+in affected passages and repeated pairs, the number of passages with
+more pairs under either definition, and the positive GPT-2 and Pythia
+gains withheld on those passages divided by 16. The export reuses
+the batch-32 word-pair and loss calculations. The 55-control replay
+excludes latent 12 from the 56 static paths, checks the point estimate
+by enumerating pairs and reoptimizes each resampled mixture.
+
 With the private archive, first run `python -I tests/audit_spark.py
 adaptive-v1.zip` to check tokens, text metrics, fitted rules and schedules.
 Then append `--build adaptive-v1.zip` to the replay command to regenerate

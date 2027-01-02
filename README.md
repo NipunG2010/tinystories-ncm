@@ -104,6 +104,14 @@ untrained alternatives on TinyStories. On LM1B small the executed
 comparison was inconclusive and 59 more passages contained a repeated
 word. [Replay both comparisons on CPU](reproduction/README.md#adaptive-width).
 
+**Which drafts benefit?** In an [exploratory replay](TINYSTORIES.md#does-the-ranking-help-at-exactly-twelve)
+with every policy refining exactly twelve, ranking by draft features
+lowered both losses relative to random and entropy selection on both
+checkpoints. The gains survived withholding credit for improvements
+on passages with more repeated pairs. When the control could instead
+mix 55 alternatives at the same mean time, including learned rankings,
+only LM1B showed a clear advantage for latent 12.
+
 **Earlier FP32 comparison.**
 Across **16,640 held-out drafts**, the selector reduced average passage
 loss at nearly the same generation time as three alternatives. We compared
